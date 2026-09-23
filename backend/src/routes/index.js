@@ -15,6 +15,7 @@ router.use('/documents', require('../modules/documents/document.routes'));
 router.use('/payments', require('../modules/payments/payment.routes'));
 router.use('/emgs-payments', require('../modules/payments/emgsPayment.routes'));
 router.use('/student-payments', require('../modules/payments/studentPayment.routes'));
+router.use('/revenue', require('../modules/revenue/revenue.routes'));
 router.use('/extraction', require('../modules/ai-extraction/extraction.routes'));
 router.use('/universities', require('../modules/universities/university.routes'));
 router.use('/whatsapp', require('../modules/whatsapp/whatsapp.routes'));

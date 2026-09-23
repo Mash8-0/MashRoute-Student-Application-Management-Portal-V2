@@ -164,6 +164,23 @@ export const studentPaymentAPI = {
   reject: (transactionId, data) => api.post(`/student-payments/transactions/${transactionId}/reject`, data),
 };
 
+export const revenueAPI = {
+  summary: (params) => api.get('/revenue/summary', { params }),
+  trend: (params) => api.get('/revenue/trend', { params }),
+  byUniversity: (params) => api.get('/revenue/by-university', { params }),
+  byEarner: (params) => api.get('/revenue/by-earner', { params }),
+  earnerProfile: (type, id, params) => api.get(`/revenue/earner/${type}/${id}`, { params }),
+  entries: (params) => api.get('/revenue/entries', { params }),
+  entry: (id) => api.get(`/revenue/entries/${id}`),
+  unrecorded: () => api.get('/revenue/unrecorded'),
+  preview: (sourceType, sourceId, params) => api.get(`/revenue/preview/${sourceType}/${sourceId}`, { params }),
+  confirmPayment: (id, data) => api.post(`/revenue/confirm/payment/${id}`, data),
+  confirmEmgs: (id, data) => api.post(`/revenue/confirm/emgs/${id}`, data),
+  confirmSection: (id, data) => api.post(`/revenue/confirm/section/${id}`, data),
+  record: (sourceType, sourceId, data) => api.post(`/revenue/entries/${sourceType}/${sourceId}`, data),
+  adjust: (id, data) => api.patch(`/revenue/entries/${id}/adjust`, data),
+};
+
 // ─── LOE ──────────────────────────────────────────────────────────────────────
 export const loeAPI = {
   generate: (applicationId, data) => api.post(`/applications/${applicationId}/loe/generate`, data),

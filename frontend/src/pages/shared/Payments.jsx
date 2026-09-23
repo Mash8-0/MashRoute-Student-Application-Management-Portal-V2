@@ -12,6 +12,9 @@ import { formatDate, formatCurrency } from '../../lib/utils';
 import { toast } from '../../components/ui/toast';
 import { useAuthStore } from '../../store/authStore';
 import PaymentAccountsSettings from '../../components/settings/PaymentAccountsSettings';
+import RevenueSummaryStrip from '../../components/revenue/RevenueSummaryStrip';
+import RevenueEarningsTab from './RevenueEarningsTab';
+import PaymentRevenueBreakdownModal from '../../components/revenue/PaymentRevenueBreakdownModal';
 
 function InvoiceModal({ invoice, onClose, onSaved }) {
   const isEdit = Boolean(invoice);
@@ -144,6 +147,7 @@ export default function Payments() {
   const [editInvoice, setEditInvoice] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [activeSection, setActiveSection] = useState('invoices');
+  const [breakdownFor, setBreakdownFor] = useState(null);
   const { user } = useAuthStore();
 
   const canCreate = ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(user?.role);
@@ -168,16 +172,6 @@ export default function Payments() {
 
   useEffect(() => { fetchPayments(); }, [fetchPayments]);
   useEffect(() => { setPage(1); }, [search, statusFilter]);
-
-  const handleMarkPaid = async (id) => {
-    try {
-      await paymentAPI.markPaid(id);
-      toast.success('Payment marked as paid');
-      fetchPayments();
-    } catch {
-      toast.error('Failed to update payment');
-    }
-  };
 
   const handleDelete = async (row) => {
     if (!confirm(`Delete invoice ${row.invoiceNo}? This cannot be undone.`)) return;
@@ -241,7 +235,7 @@ export default function Payments() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => handleMarkPaid(val)}
+                onClick={() => setBreakdownFor(row)}
                 className="h-7 text-xs text-emerald-600 border-emerald-200 hover:bg-emerald-50"
               >
                 Mark Paid
@@ -288,11 +282,12 @@ export default function Payments() {
       {canManage && (
         <div className="flex gap-1 border-b border-border">
           <button onClick={() => setActiveSection('invoices')} className={`border-b-2 px-4 py-2 text-sm font-medium ${activeSection === 'invoices' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}>Invoices &amp; Payments</button>
+          <button onClick={() => setActiveSection('revenue')} className={`border-b-2 px-4 py-2 text-sm font-medium ${activeSection === 'revenue' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}>Revenue &amp; Earnings</button>
           <button onClick={() => setActiveSection('accounts')} className={`border-b-2 px-4 py-2 text-sm font-medium ${activeSection === 'accounts' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}>Payment Accounts</button>
         </div>
       )}
 
-      {activeSection === 'accounts' && canManage ? <PaymentAccountsSettings /> : <>
+      {activeSection === 'accounts' && canManage ? <PaymentAccountsSettings /> : activeSection === 'revenue' && canManage ? <RevenueEarningsTab /> : <>
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -302,15 +297,10 @@ export default function Payments() {
         <KPICard title="Overdue" value={stats?.overdue ?? '—'} icon={AlertCircle} color="red" loading={loading} />
       </div>
 
-      {/* Revenue banner */}
-      {stats?.totalRevenue !== undefined && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/20 dark:border-emerald-900 p-4">
-          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">Total Revenue Collected</p>
-          <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-1">
-            {formatCurrency(stats.totalRevenue)}
-          </p>
-        </div>
-      )}
+      {/* Compact financial summary: collected vs. gross vs. earnings vs. net —
+          replaces the old single "Total Revenue Collected" banner, which
+          conflated total student payment with actual company revenue. */}
+      {canManage && <RevenueSummaryStrip />}
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
@@ -356,6 +346,20 @@ export default function Payments() {
         <InvoiceModal
           invoice={editInvoice}
           onClose={() => setEditInvoice(null)}
+          onSaved={fetchPayments}
+        />
+      )}
+
+      {breakdownFor && (
+        <PaymentRevenueBreakdownModal
+          sourceType="PAYMENT"
+          sourceId={breakdownFor.id}
+          mode="confirm-payment"
+          studentName={breakdownFor.student?.fullName}
+          invoiceLabel={breakdownFor.invoiceNo}
+          defaultAmount={breakdownFor.amount}
+          currency={breakdownFor.currency}
+          onClose={() => setBreakdownFor(null)}
           onSaved={fetchPayments}
         />
       )}

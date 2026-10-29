@@ -1,3 +1,4 @@
+import api from '../api/axios';
 import { useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { useUIStore } from '../store/uiStore';
@@ -31,6 +32,8 @@ export const useSocket = () => {
       window.dispatchEvent(new CustomEvent('mashroute:noteAdded', { detail: data }));
     });
 
+    socket.on('notification:refresh',()=>api.get('/analytics/notifications').then(r=>setNotifications(r.data.data)).catch(()=>{}));
+    socket.on('application:refresh',data=>window.dispatchEvent(new CustomEvent('mashroute:statusChanged',{detail:data})));
     // ── Notification events ─────────────────────────────────────
     socket.on('notification:new', (notification) => {
       setNotifications([notification, ...notifications]);
@@ -41,7 +44,7 @@ export const useSocket = () => {
       socket.off('application:statusChanged');
       socket.off('application:created');
       socket.off('application:noteAdded');
-      socket.off('notification:new');
+      socket.off('notification:new');socket.off('notification:refresh');socket.off('application:refresh');
     };
   }, [isAuthenticated, user?.id]);
 

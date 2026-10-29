@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { normalizeImageUrl } from '../../lib/imageUrl';
+import { usePrivateFile, isPrivateFile } from './PrivateFile';
 
 export default function SafeImage({ src, alt = '', className = '', fallback = null }) {
   const [imgError, setImgError] = useState(false);
-  const imageUrl = useMemo(() => normalizeImageUrl(src), [src]);
+  const { url: privateUrl } = usePrivateFile(src);
+  const imageUrl = useMemo(() => isPrivateFile(src) ? privateUrl : normalizeImageUrl(src), [src, privateUrl]);
 
   useEffect(() => {
     setImgError(false);

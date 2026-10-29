@@ -132,11 +132,27 @@ model User {
 }
 
 model Student {
-  id                       String             @id @default(uuid())
+  id                       String               @id @default(uuid())
   tenantId                 String
+  companyRelationship      CompanyRelationship?
+  givenName                String?
+  surname                  String?
+  nationalityCode          String?
+  addresses                Json                 @default("{}")
+  addressLinks             Json                 @default("{}")
+  guardianContact          Json                 @default("{}")
+  legacyProfile            Json                 @default("{}")
+  selectedEnglishAttemptId String?
+  profileCompletedAt       DateTime?
+  creationKey              String?              @unique
   fullName                 String
+  revision                 Int                  @default(1)
+  profile                  Json                 @default("{}")
+  passportHistory          Json                 @default("[]")
+  qualifications           Qualification[]
+  englishAttempts          EnglishAttempt[]
   passportNumber           String?
-  dateOfBirth              DateTime?
+  dateOfBirth              DateTime?            @db.Date
   gender                   Gender?
   nationality              String?
   phone                    String?
@@ -163,18 +179,18 @@ model Student {
   mastersGrade             String?
   mastersYear              Int?
   mastersInstitution       String?
-  gpa                      Decimal?           @db.Decimal(4, 2)
-  hasIELTS                 Boolean            @default(false)
-  ieltsScore               Decimal?           @db.Decimal(3, 1)
+  gpa                      Decimal?             @db.Decimal(4, 2)
+  hasIELTS                 Boolean              @default(false)
+  ieltsScore               Decimal?             @db.Decimal(3, 1)
   ieltsExpiry              DateTime?
-  hasPTE                   Boolean            @default(false)
+  hasPTE                   Boolean              @default(false)
   pteScore                 Int?
   pteExpiry                DateTime?
-  hasMOI                   Boolean            @default(false)
+  hasMOI                   Boolean              @default(false)
   photo                    String?
-  isActive                 Boolean            @default(true)
-  createdAt                DateTime           @default(now())
-  updatedAt                DateTime           @updatedAt
+  isActive                 Boolean              @default(true)
+  createdAt                DateTime             @default(now())
+  updatedAt                DateTime             @updatedAt
   deletedAt                DateTime?
   driveFolderId            String?
   driveFolderName          String?
@@ -192,11 +208,11 @@ model Student {
   Invoice                  Invoice[]
   InvoiceRequest           InvoiceRequest[]
   payments                 Payment[]
-  assignedStaff            User?              @relation("StudentAssignedStaff", fields: [assignedStaffId], references: [id])
-  createdBy                User?              @relation("StudentCreatedBy", fields: [createdById], references: [id])
-  sourceAgent              Agent?             @relation(fields: [sourceAgentId], references: [id])
-  sourceUpdatedBy          User?              @relation("StudentSourceUpdatedBy", fields: [sourceUpdatedByUserId], references: [id])
-  tenant                   Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignedStaff            User?                @relation("StudentAssignedStaff", fields: [assignedStaffId], references: [id])
+  createdBy                User?                @relation("StudentCreatedBy", fields: [createdById], references: [id])
+  sourceAgent              Agent?               @relation(fields: [sourceAgentId], references: [id])
+  sourceUpdatedBy          User?                @relation("StudentSourceUpdatedBy", fields: [sourceUpdatedByUserId], references: [id])
+  tenant                   Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@unique([tenantId, passportNumberNormalized], name: "student_tenant_passport_normalized_unique", map: "student_tenant_passport_normalized_unique")
   @@index([tenantId])
@@ -252,10 +268,13 @@ model AgentCommission {
   applicationId        String?
   commissionType       AgentCommissionType
   currency             String                @default("MYR")
-  grossCommission      Float                 @default(0)
-  agentCommission      Float                 @default(0)
-  tenantCommission     Float                 @default(0)
-  bonusAmount          Float                 @default(0)
+  grossCommission      Decimal               @default(0) @db.Decimal(12, 2)
+  agentCommission      Decimal               @default(0) @db.Decimal(12, 2)
+  tenantCommission     Decimal               @default(0) @db.Decimal(12, 2)
+  bonusAmount          Decimal               @default(0) @db.Decimal(12, 2)
+  calculationSnapshot  Json?
+  attributionSnapshot  Json?
+  payoutMovementId     String?
   eligibilityMilestone String?
   status               AgentCommissionStatus @default(NOT_ELIGIBLE)
   expectedPayoutDate   DateTime?
@@ -333,7 +352,7 @@ model UniversityCommission {
   tenantId     String
   universityId String
   category     String
-  amount       Float      @default(0)
+  amount       Decimal    @default(0) @db.Decimal(14, 2)
   type         String     @default("FIXED")
   currency     String     @default("MYR")
   notes        String?
@@ -349,32 +368,42 @@ model UniversityCommission {
 }
 
 model Application {
-  id                                      String               @id @default(uuid())
+  emgsSubmission                          Json?
+  registrationRecord                      Json?
+  id                                      String                      @id @default(uuid())
   tenantId                                String
   studentId                               String
   universityId                            String?
   agentId                                 String?
   createdById                             String?
-  referenceNo                             String               @unique
+  admissionStage                          String                      @default("DRAFT")
+  admissionVersion                        Int                         @default(1)
+  requirementVersionId                    String?
+  qualificationIds                        Json                        @default("[]")
+  englishAttemptIds                       Json                        @default("[]")
+  offerConditions                         Json                        @default("[]")
+  submissionVersions                      SubmissionVersion[]
+  documentReviews                         ApplicationDocumentReview[]
+  referenceNo                             String                      @unique
   program                                 String?
   intake                                  String?
   intakeYear                              Int?
   country                                 String?
-  status                                  ApplicationStatus    @default(DRAFT)
-  priority                                Priority             @default(MEDIUM)
-  progressPct                             Int                  @default(0)
+  status                                  ApplicationStatus           @default(DRAFT)
+  priority                                Priority                    @default(MEDIUM)
+  progressPct                             Int                         @default(0)
   rejectionReason                         String?
   submittedAt                             DateTime?
   completedAt                             DateTime?
-  createdAt                               DateTime             @default(now())
-  updatedAt                               DateTime             @updatedAt
+  createdAt                               DateTime                    @default(now())
+  updatedAt                               DateTime                    @updatedAt
   deletedAt                               DateTime?
   acceptedAt                              DateTime?
   acceptedById                            String?
-  emgsPercentage                          Int                  @default(0)
+  emgsPercentage                          Int                         @default(0)
   invoiceIssuedAt                         DateTime?
   invoiceIssuedById                       String?
-  isAccepted                              Boolean              @default(false)
+  isAccepted                              Boolean                     @default(false)
   offerLetterUploadedAt                   DateTime?
   offerLetterUploadedById                 String?
   offerLetterUrl                          String?
@@ -383,7 +412,7 @@ model Application {
   paymentProofUrl                         String?
   paymentVerifiedAt                       DateTime?
   paymentVerifiedById                     String?
-  emgsPaymentStatus                       EmgsPaymentStatus    @default(NOT_CONFIGURED)
+  emgsPaymentStatus                       EmgsPaymentStatus           @default(NOT_CONFIGURED)
   emgsSetupDecision                       String?
   emgsNotRequiredReason                   String?
   emgsNotRequiredNote                     String?
@@ -403,7 +432,7 @@ model Application {
   evisaUploadedById                       String?
   evisaUrl                                String?
   tuitionVerificationRemarks              String?
-  tuitionVerificationStatus               String?              @default("NONE")
+  tuitionVerificationStatus               String?                     @default("NONE")
   flightDate                              DateTime?
   postEvalStatus                          String?
   emgsApprovalUploadedAt                  DateTime?
@@ -412,20 +441,20 @@ model Application {
   evalApprovalUploadedAt                  DateTime?
   evalApprovalUploadedById                String?
   evalApprovalUrl                         String?
-  commissionStatus                        String?              @default("PENDING")
+  commissionStatus                        String?                     @default("PENDING")
   commissionStatusAt                      DateTime?
-  commissionAmount                        Float?
+  commissionAmount                        Decimal?                    @db.Decimal(14, 2)
   commissionCategory                      String?
   commissionCourse                        String?
-  commissionCurrency                      String?              @default("MYR")
+  commissionCurrency                      String?                     @default("MYR")
   commissionType                          String?
-  englishProficiency                      EnglishProficiency   @default(NONE)
+  englishProficiency                      EnglishProficiency          @default(NONE)
   campus                                  String?
   campusId                                String?
   campusCode                              String?
   programmeId                             String?
   airline                                 String?
-  arrivalTimezone                         String?              @default("Asia/Kuala_Lumpur")
+  arrivalTimezone                         String?                     @default("Asia/Kuala_Lumpur")
   flightNumber                            String?
   lastPortOfEmbarkation                   String?
   malaysiaAccommodationAddress            String?
@@ -437,9 +466,9 @@ model Application {
   mdacPreviousArrivalDate                 DateTime?
   mdacProofDocumentId                     String?
   mdacProofUrl                            String?
-  mdacRequired                            Boolean              @default(true)
+  mdacRequired                            Boolean                     @default(true)
   mdacReviewNotes                         String?
-  mdacStatus                              MdacStatus           @default(REQUIRED)
+  mdacStatus                              MdacStatus                  @default(REQUIRED)
   mdacSubmittedAt                         DateTime?
   mdacVerifiedAt                          DateTime?
   mdacVerifiedById                        String?
@@ -447,21 +476,21 @@ model Application {
   intakeId                                String?
   legacyIntake                            String?
   agentCommissions                        AgentCommission[]
-  acceptedBy                              User?                @relation("AcceptedBy", fields: [acceptedById], references: [id])
-  agent                                   User?                @relation("AssignedAgent", fields: [agentId], references: [id])
-  createdBy                               User?                @relation("CreatedBy", fields: [createdById], references: [id])
-  evisaUploadedBy                         User?                @relation("EvisaUploadedBy", fields: [evisaUploadedById], references: [id])
-  intakeRecord                            Intake?              @relation(fields: [intakeId], references: [id])
-  invoiceIssuedBy                         User?                @relation("InvoiceIssuedBy", fields: [invoiceIssuedById], references: [id])
-  User_Application_mdacVerifiedByIdToUser User?                @relation("Application_mdacVerifiedByIdToUser", fields: [mdacVerifiedById], references: [id])
-  offerLetterUploadedBy                   User?                @relation("OfferLetterUploadedBy", fields: [offerLetterUploadedById], references: [id])
-  paymentProofUploadedBy                  User?                @relation("PaymentProofUploadedBy", fields: [paymentProofUploadedById], references: [id])
-  paymentVerifiedBy                       User?                @relation("PaymentVerifiedBy", fields: [paymentVerifiedById], references: [id])
-  student                                 Student              @relation(fields: [studentId], references: [id])
-  tenant                                  Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  tuitionProofUploadedBy                  User?                @relation("TuitionProofUploadedBy", fields: [tuitionProofUploadedById], references: [id])
-  tuitionVerifiedBy                       User?                @relation("TuitionVerifiedBy", fields: [tuitionVerifiedById], references: [id])
-  university                              University?          @relation(fields: [universityId], references: [id])
+  acceptedBy                              User?                       @relation("AcceptedBy", fields: [acceptedById], references: [id])
+  agent                                   User?                       @relation("AssignedAgent", fields: [agentId], references: [id])
+  createdBy                               User?                       @relation("CreatedBy", fields: [createdById], references: [id])
+  evisaUploadedBy                         User?                       @relation("EvisaUploadedBy", fields: [evisaUploadedById], references: [id])
+  intakeRecord                            Intake?                     @relation(fields: [intakeId], references: [id])
+  invoiceIssuedBy                         User?                       @relation("InvoiceIssuedBy", fields: [invoiceIssuedById], references: [id])
+  User_Application_mdacVerifiedByIdToUser User?                       @relation("Application_mdacVerifiedByIdToUser", fields: [mdacVerifiedById], references: [id])
+  offerLetterUploadedBy                   User?                       @relation("OfferLetterUploadedBy", fields: [offerLetterUploadedById], references: [id])
+  paymentProofUploadedBy                  User?                       @relation("PaymentProofUploadedBy", fields: [paymentProofUploadedById], references: [id])
+  paymentVerifiedBy                       User?                       @relation("PaymentVerifiedBy", fields: [paymentVerifiedById], references: [id])
+  student                                 Student                     @relation(fields: [studentId], references: [id])
+  tenant                                  Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tuitionProofUploadedBy                  User?                       @relation("TuitionProofUploadedBy", fields: [tuitionProofUploadedById], references: [id])
+  tuitionVerifiedBy                       User?                       @relation("TuitionVerifiedBy", fields: [tuitionVerifiedById], references: [id])
+  university                              University?                 @relation(fields: [universityId], references: [id])
   notes                                   ApplicationNote[]
   documents                               Document[]
   EmailLog                                EmailLog[]
@@ -487,36 +516,45 @@ model Application {
 }
 
 model Document {
-  id                 String          @id @default(uuid())
+  id                 String                      @id @default(uuid())
   tenantId           String
   studentId          String
   applicationId      String?
   uploadedById       String?
   type               DocumentType
-  status             DocumentStatus  @default(PENDING)
+  status             DocumentStatus              @default(PENDING)
+  title              String?
+  qualificationId    String?
+  englishAttemptId   String?
+  uploadKey          String?                     @unique
+  qualification      Qualification?              @relation("QualificationEvidence", fields: [qualificationId], references: [id], onDelete: Restrict)
+  englishAttempt     EnglishAttempt?             @relation("EnglishEvidence", fields: [englishAttemptId], references: [id], onDelete: Restrict)
   originalName       String
   fileName           String
+  previousDocumentId String?                     @unique
+  version            Int                         @default(1)
+  reviews            ApplicationDocumentReview[]
   fileUrl            String
   fileSize           Int?
   mimeType           String?
   publicId           String?
   expiryDate         DateTime?
   notes              String?
-  isActive           Boolean         @default(true)
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
+  isActive           Boolean                     @default(true)
+  createdAt          DateTime                    @default(now())
+  updatedAt          DateTime                    @updatedAt
   deletedAt          DateTime?
   driveFolderId      String?
   driveViewLink      String?
-  fileSource         String?         @default("local")
+  fileSource         String?                     @default("local")
   documentStage      String?
   rejectedReason     String?
-  verificationStatus String?         @default("NONE")
+  verificationStatus String?                     @default("NONE")
   verifiedAt         DateTime?
   verifiedById       String?
-  application        Application?    @relation(fields: [applicationId], references: [id])
-  student            Student         @relation(fields: [studentId], references: [id])
-  uploadedBy         User?           @relation("DocumentUploader", fields: [uploadedById], references: [id])
+  application        Application?                @relation(fields: [applicationId], references: [id])
+  student            Student                     @relation(fields: [studentId], references: [id])
+  uploadedBy         User?                       @relation("DocumentUploader", fields: [uploadedById], references: [id])
   extractionLogs     ExtractionLog[]
   Payment            Payment[]
 
@@ -736,7 +774,15 @@ model EmgsPaymentReversal {
 model PaymentWorkflowTask {
   id            String    @id @default(uuid())
   tenantId      String
-  applicationId String
+  applicationId String?
+  studentId     String?
+  ownerId       String?
+  dueAt         DateTime?
+  priority      String    @default("MEDIUM")
+  description   String?
+  evidence      String?
+  history       Json      @default("[]")
+  revision      Int       @default(1)
   taskType      String
   title         String
   status        String    @default("PENDING")
@@ -916,37 +962,37 @@ model StudentPaymentCredit {
 }
 
 model RevenueEntry {
-  id                     String                  @id @default(uuid())
+  id                     String                 @id @default(uuid())
   tenantId               String
   studentId              String
   applicationId          String?
   universityId           String?
   sourceType             RevenueSourceType
   sourceId               String
-  paymentCategory        RevenuePaymentCategory  @default(OTHER)
-  companyRevenueCategory CompanyRevenueCategory  @default(OTHER_INCOME)
+  paymentCategory        RevenuePaymentCategory @default(OTHER)
+  companyRevenueCategory CompanyRevenueCategory @default(OTHER_INCOME)
   description            String?
-  currency               String                  @default("MYR")
-  amountReceived         Decimal                 @db.Decimal(12, 2)
-  universityPayable      Decimal                 @default(0) @db.Decimal(12, 2)
-  directCost             Decimal                 @default(0) @db.Decimal(12, 2)
-  grossRevenue           Decimal                 @db.Decimal(12, 2)
+  currency               String                 @default("MYR")
+  amountReceived         Decimal                @db.Decimal(12, 2)
+  universityPayable      Decimal                @default(0) @db.Decimal(12, 2)
+  directCost             Decimal                @default(0) @db.Decimal(12, 2)
+  grossRevenue           Decimal                @db.Decimal(12, 2)
   agentId                String?
-  agentCommission        Decimal                 @default(0) @db.Decimal(12, 2)
-  agentCommissionId      String?                 @unique
+  agentCommission        Decimal                @default(0) @db.Decimal(12, 2)
+  agentCommissionId      String?                @unique
   staffId                String?
-  staffIncentive         Decimal                 @default(0) @db.Decimal(12, 2)
-  staffIncentiveId       String?                 @unique
-  otherExpense           Decimal                 @default(0) @db.Decimal(12, 2)
-  refundAmount           Decimal                 @default(0) @db.Decimal(12, 2)
-  netRevenue             Decimal                 @db.Decimal(12, 2)
-  status                 RevenueStatus           @default(CONFIRMED)
+  staffIncentive         Decimal                @default(0) @db.Decimal(12, 2)
+  staffIncentiveId       String?                @unique
+  otherExpense           Decimal                @default(0) @db.Decimal(12, 2)
+  refundAmount           Decimal                @default(0) @db.Decimal(12, 2)
+  netRevenue             Decimal                @db.Decimal(12, 2)
+  status                 RevenueStatus          @default(CONFIRMED)
   paymentDate            DateTime
-  revenueDate            DateTime                @default(now())
+  revenueDate            DateTime               @default(now())
   createdByUserId        String
   updatedByUserId        String?
-  createdAt              DateTime                @default(now())
-  updatedAt              DateTime                @updatedAt
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
 
   @@unique([sourceType, sourceId])
   @@index([tenantId, revenueDate])
@@ -959,24 +1005,27 @@ model RevenueEntry {
 }
 
 model StaffIncentive {
-  id                  String               @id @default(uuid())
-  tenantId            String
-  staffUserId         String
-  studentId           String
-  applicationId       String?
-  universityId        String?
-  revenueEntryId      String?              @unique
-  currency            String               @default("MYR")
-  incentiveAmount     Decimal              @db.Decimal(12, 2)
-  status              EarningStatus        @default(PENDING)
+  calculationSnapshot  Json?
+  attributionSnapshot  Json?
+  payoutMovementId     String?
+  id                   String        @id @default(uuid())
+  tenantId             String
+  staffUserId          String
+  studentId            String
+  applicationId        String?
+  universityId         String?
+  revenueEntryId       String?       @unique
+  currency             String        @default("MYR")
+  incentiveAmount      Decimal       @db.Decimal(12, 2)
+  status               EarningStatus @default(PENDING)
   eligibilityMilestone String?
-  approvedByUserId    String?
-  paidAt              DateTime?
-  paymentReference    String?
-  internalNotes       String?
-  createdByUserId     String
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @updatedAt
+  approvedByUserId     String?
+  paidAt               DateTime?
+  paymentReference     String?
+  internalNotes        String?
+  createdByUserId      String
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
 
   @@index([tenantId, staffUserId, status])
   @@index([tenantId, status])
@@ -1114,7 +1163,7 @@ model LOE {
   fileUrl            String?
   uploadedFileUrl    String?
   scholarshipPct     Float       @default(50)
-  tuitionPerYear     Float       @default(18020)
+  tuitionPerYear     Decimal     @default(18020) @db.Decimal(14, 2)
   programDuration    String      @default("2.5 Years")
   facultyName        String      @default("School of Social Science")
   englishRequirement String      @default("English Placement Test required")
@@ -1297,6 +1346,7 @@ model IntakeSetting {
 }
 
 model Invoice {
+  paymentSectionId       String?
   id                     String                  @id
   tenantId               String
   applicationId          String?
@@ -1498,6 +1548,8 @@ enum AgentCommissionType {
 }
 
 enum AgentCommissionStatus {
+  ON_HOLD
+  REVERSED
   NOT_ELIGIBLE
   PENDING
   ELIGIBLE
@@ -1538,7 +1590,19 @@ enum ApplicationStatus {
   EMGS_PROCESSING
 }
 
+enum CompanyRelationship {
+  STAFF
+  AGENT
+  REFERRAL_PARTNER
+  PARTNER
+}
+
 enum DocumentType {
+  HEALTH_DECLARATION
+  STATEMENT_OF_PURPOSE
+  UNIVERSITY_APPLICATION_FORM
+  SIGNED_OFFER_LETTER
+  UNIVERSITY_RELEVANT_FORM
   PASSPORT
   SSC_CERTIFICATE
   HSC_CERTIFICATE
@@ -1718,6 +1782,10 @@ enum RevenueStatus {
 }
 
 enum EarningStatus {
+  SCHEDULED
+  ON_HOLD
+  REJECTED
+  REVERSED
   PENDING
   ELIGIBLE
   APPROVED
@@ -1814,4 +1882,240 @@ enum MdacStatus {
   SUBMITTED
   VERIFIED
   NEEDS_REVIEW
+}
+
+model Qualification {
+  id                String     @id @default(uuid())
+  tenantId          String
+  studentId         String
+  requestKey        String?    @unique
+  archivedAt        DateTime?
+  legacyData        Json?
+  evidenceDocuments Document[] @relation("QualificationEvidence")
+  legacyKey         String?    @unique
+  countryCode       String?
+  level             String
+  name              String
+  institution       String?
+  awardingBody      String?
+  country           String?
+  fieldOfStudy      String?
+  startedAt         DateTime?
+  endedAt           DateTime?
+  completionYear    Int?
+  resultType        String?
+  result            String?
+  gradingScale      String?
+  status            String     @default("COMPLETED")
+  documentIds       Json       @default("[]")
+  version           Int        @default(1)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  student           Student    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, studentId])
+}
+
+model EnglishAttempt {
+  id                String     @id @default(uuid())
+  tenantId          String
+  studentId         String
+  requestKey        String?    @unique
+  archivedAt        DateTime?
+  scoreScale        String?
+  testMode          String?
+  publishedAt       DateTime?  @db.Date
+  legacyData        Json?
+  evidenceDocuments Document[] @relation("EnglishEvidence")
+  legacyKey         String?    @unique
+  testType          String
+  reference         String?
+  testedAt          DateTime?
+  expiresAt         DateTime?  @db.Date
+  overallScore      String?
+  componentScores   Json?
+  status            String     @default("COMPLETED")
+  documentIds       Json       @default("[]")
+  version           Int        @default(1)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  student           Student    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, studentId])
+}
+
+model RequirementVersion {
+  id             String   @id @default(uuid())
+  tenantId       String
+  universityId   String
+  campusId       String?
+  programmeId    String?
+  intakeId       String?
+  version        Int
+  scopeKey       String
+  title          String
+  rules          Json
+  maintainedById String
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, scopeKey, version])
+  @@index([tenantId, universityId])
+}
+
+model SubmissionVersion {
+  id                 String      @id @default(uuid())
+  tenantId           String
+  applicationId      String
+  version            Int
+  snapshot           Json
+  declaration        String
+  channel            String
+  reference          String
+  evidenceDocumentId String
+  submittedAt        DateTime
+  recordedById       String
+  createdAt          DateTime    @default(now())
+  application        Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+
+  @@unique([applicationId, version])
+  @@index([tenantId, applicationId])
+}
+
+model ApplicationDocumentReview {
+  id            String       @id @default(uuid())
+  tenantId      String
+  applicationId String?
+  documentId    String
+  status        String       @default("UNDER_REVIEW")
+  reason        String?
+  reviewerId    String
+  createdAt     DateTime     @default(now())
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  document      Document     @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, applicationId, documentId, createdAt])
+}
+
+model NotificationEvent {
+  id            String    @id @default(uuid())
+  tenantId      String
+  applicationId String?
+  eventKey      String    @unique
+  eventType     String
+  payload       Json
+  status        String    @default("PENDING")
+  attempts      Int       @default(0)
+  availableAt   DateTime  @default(now())
+  processedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([status, availableAt])
+}
+
+model NotificationDelivery {
+  nextAttemptAt DateTime @default(now())
+  id            String   @id @default(uuid())
+  tenantId      String
+  eventId       String
+  recipientId   String
+  channel       String
+  status        String   @default("QUEUED")
+  providerId    String?  @unique
+  attempts      Int      @default(0)
+  lastError     String?
+  updatedAt     DateTime @updatedAt
+  createdAt     DateTime @default(now())
+
+  @@unique([eventId, recipientId, channel])
+  @@index([tenantId, recipientId])
+}
+
+model WebhookReceipt {
+  id         String   @id
+  provider   String
+  receivedAt DateTime @default(now())
+}
+
+model WorkerLease {
+  id        String   @id
+  owner     String
+  expiresAt DateTime
+}
+
+model CommunicationConsent {
+  id            String    @id @default(uuid())
+  tenantId      String
+  recipientId   String
+  recipientType String
+  channel       String
+  address       String
+  categories    Json
+  consentAt     DateTime
+  source        String
+  recordedById  String
+  optedOutAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@unique([tenantId, recipientId, channel])
+}
+
+model FinanceMovement {
+  reversesMovementId String?  @unique
+  id                 String   @id @default(uuid())
+  tenantId           String
+  applicationId      String?
+  entitlementId      String?
+  kind               String
+  amount             Decimal  @db.Decimal(12, 2)
+  currency           String
+  evidenceDocumentId String
+  reference          String
+  reason             String
+  verifiedById       String
+  occurredAt         DateTime
+  createdAt          DateTime @default(now())
+
+  @@unique([tenantId, kind, reference])
+  @@index([tenantId, currency, kind])
+}
+
+model FinancialProofClaim {
+  id            String   @id
+  tenantId      String
+  referenceKey  String?  @unique
+  transactionId String   @unique
+  ledger        String
+  createdAt     DateTime @default(now())
+}
+
+model EntitlementRule {
+  id              String   @id @default(uuid())
+  tenantId        String
+  universityId    String
+  programmeId     String?
+  recipientType   String
+  calculationType String
+  basisName       String
+  rate            Decimal  @db.Decimal(12, 2)
+  currency        String
+  milestone       String
+  scopeKey        String
+  version         Int
+  maintainedById  String
+  createdAt       DateTime @default(now())
+
+  @@unique([tenantId, scopeKey, version])
+  @@index([tenantId, universityId])
+}
+
+model FinanceEvidence {
+  id           String   @id @default(uuid())
+  tenantId     String
+  fileUrl      String
+  mimeType     String
+  originalName String
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  @@index([tenantId])
 }

@@ -1,3 +1,5 @@
+import PrivatePreview from '../../components/common/PrivateFile';
+import AdmissionsPanel from '../../components/workspace/AdmissionsPanel';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -151,7 +153,7 @@ function IWantToMenu({ app, user, onAction }) {
             className="absolute right-0 top-full mt-1.5 z-50 min-w-[200px] rounded-xl border border-border bg-background shadow-xl"
           >
             <div className="p-1.5 space-y-0.5">
-              {actions.map((action) => {
+              {actions.filter(action => !['accept','update-status','verify-payment','verify-tuition','commission-paid','commission-status'].includes(action.id)).map((action) => {
                 const Icon = action.icon;
                 const isRed = action.variant === 'danger';
                 const isPrimary = action.variant === 'primary';
@@ -233,6 +235,7 @@ function WorkflowTimeline({ app }) {
 // ─── EMGS Progress ────────────────────────────────────────────────────────────
 
 function EmgsProgress({ pct }) {
+  if(!EMGS_STAGES.some(stage=>stage.pct===pct))return <p className="rounded border p-3 text-sm">Legacy internal progress value requires reconciliation. Record the confirmed official EMGS percentage and the separate post-eVAL stage with evidence.</p>;
   const currentStage = EMGS_STAGES.findLast((s) => s.pct <= pct) || EMGS_STAGES[0];
   const nextStage = EMGS_STAGES.find((s) => s.pct > pct);
 
@@ -362,9 +365,10 @@ function FileUploadModal({ title, onClose, onUpload, uploading }) {
 
 // ─── EMGS Update Modal ────────────────────────────────────────────────────────
 
-function EmgsModal({ current, onClose, onUpdate, saving }) {
+function EmgsModal({ current, onClose, onUpdate, saving, documents = [] }) {
   const STEPS = EMGS_STAGES.map((s) => s.pct);
   const [pct, setPct] = useState(current || 0);
+  const [source,setSource]=useState('EMGS portal'),[evidenceDocumentId,setEvidenceDocumentId]=useState('');
   const [notes, setNotes] = useState('');
 
   return (
@@ -392,7 +396,7 @@ function EmgsModal({ current, onClose, onUpdate, saving }) {
             </select>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium">Notes (optional)</label>
+            <label className="block text-xs font-medium">Official source<input className="w-full rounded border bg-background p-2" value={source} onChange={e=>setSource(e.target.value)}/></label><label className="block text-xs font-medium mt-2">Application evidence<select className="w-full rounded border bg-background p-2" value={evidenceDocumentId} onChange={e=>setEvidenceDocumentId(e.target.value)}><option value="">Choose evidence</option>{documents.filter(d=>d.applicationId).map(d=><option key={d.id} value={d.id}>{d.originalName}</option>)}</select></label><label className="mb-1.5 block text-xs font-medium mt-2">Notes (optional)</label>
             <textarea
               className="h-16 w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
               value={notes}
@@ -403,7 +407,7 @@ function EmgsModal({ current, onClose, onUpdate, saving }) {
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">
           <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button size="sm" onClick={() => onUpdate(pct, notes)} disabled={saving}>
+          <Button size="sm" onClick={() => onUpdate(pct, notes, {source,evidenceDocumentId})} disabled={saving||!source||!evidenceDocumentId}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <TrendingUp className="h-4 w-4" />}
             {saving ? 'Saving...' : 'Update Progress'}
           </Button>
@@ -622,10 +626,10 @@ export default function ApplicationDetail() {
     }
   };
 
-  const handleUpdateEmgs = async (percentage, notes) => {
+  const handleUpdateEmgs = async (percentage, notes, evidence) => {
     setProcessing(true);
     try {
-      const res = await applicationAPI.updateEmgs(id, percentage, notes);
+      const res = await applicationAPI.updateEmgs(id, percentage, notes, evidence);
       setApplication(res.data.data);
       setShowEmgsModal(false);
       toast.success(`EMGS progress updated to ${percentage}%`);
@@ -838,8 +842,8 @@ export default function ApplicationDetail() {
               <div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setEmailPreviewWidth(emailPreviewWidth === 'desktop' ? 'mobile' : 'desktop')}>{emailPreviewWidth === 'desktop' ? 'Mobile preview' : 'Desktop preview'}</Button><Button variant="outline" size="sm" onClick={() => setEmailPreview(null)}>Close</Button><Button size="sm" disabled={processing} onClick={handleSendOfferLetterEmail}>{processing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}Send Notification</Button></div>
             </div>
             <div className="grid min-h-0 flex-1 gap-4 overflow-auto bg-muted/30 p-4 lg:grid-cols-[1fr_280px]">
-              <div className="mx-auto w-full overflow-hidden rounded-xl border bg-white transition-all" style={{ maxWidth: emailPreviewWidth === 'mobile' ? 390 : 760 }}><iframe title="Rendered Offer Letter email" srcDoc={emailPreview.html} className="h-[68vh] w-full border-0" sandbox="allow-popups" /></div>
-              <aside className="space-y-4 rounded-xl border bg-background p-4 text-sm"><div><p className="font-semibold">Attachment</p><p className="text-muted-foreground">{emailPreview.attachmentIncluded ? 'Official PDF included' : 'Omitted due to size; secure link included'}</p></div><div><p className="font-semibold">Plain-text preview</p><pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-muted p-3 text-xs">{emailPreview.text}</pre></div><p className="text-xs text-muted-foreground">Opening this preview does not send email or create an active access token.</p></aside>
+              <div className="mx-auto w-full overflow-hidden rounded-xl border bg-white transition-all" style={{ maxWidth: emailPreviewWidth === 'mobile' ? 390 : 760 }}><PrivatePreview title="Rendered Offer Letter email" srcDoc={emailPreview.html} className="h-[68vh] w-full border-0" sandbox="allow-popups" /></div>
+              <aside className="space-y-4 rounded-xl border bg-background p-4 text-sm"><div><p className="font-semibold">Attachment</p><p className="text-muted-foreground">{emailPreview.attachmentIncluded ? 'Official PDF included' : 'Unavailable; email cannot be sent without the official PDF'}</p></div><div><p className="font-semibold">Plain-text preview</p><pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-muted p-3 text-xs">{emailPreview.text}</pre></div><p className="text-xs text-muted-foreground">Opening this preview does not send email or create an active access token.</p></aside>
             </div>
           </div>
         </div>
@@ -874,11 +878,8 @@ export default function ApplicationDetail() {
               </div>
             </div>
             <div className="flex-1 bg-muted/30 overflow-hidden">
-              <iframe
-                src={(() => {
-                  const m = previewFile.url.match(/[?&]id=([\w-]+)/);
-                  return m ? `https://drive.google.com/file/d/${m[1]}/preview` : previewFile.url;
-                })()}
+              <PrivatePreview
+                src={previewFile.url}
                 title={previewFile.label}
                 className="h-full w-full border-0"
                 allow="autoplay"
@@ -958,6 +959,7 @@ export default function ApplicationDetail() {
         )}
       </AnimatePresence>
 
+      <AdmissionsPanel applicationId={id} onChange={fetchApplication} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* ── Left column ── */}
         <div className="space-y-6 lg:col-span-2">
@@ -1124,10 +1126,7 @@ export default function ApplicationDetail() {
                   <div className="flex-1">
                     <p className="text-sm font-semibold text-amber-800">Awaiting Acceptance</p>
                     <p className="text-xs text-amber-700 mt-0.5 mb-3">Review and accept this application to begin the workflow.</p>
-                    <Button size="sm" onClick={handleAccept} disabled={processing} className="w-full">
-                      {processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                      Accept Application
-                    </Button>
+                    <p className="text-sm text-muted-foreground">Use Admissions to review readiness and record the next action.</p>
                   </div>
                 </div>
               </CardContent>
@@ -1426,7 +1425,7 @@ export default function ApplicationDetail() {
                         <p className="text-xs font-semibold">
                           {formatStatusLabel(h.toStatus)}
                           {h.emgsPercentage !== null && h.emgsPercentage !== undefined && (
-                            <span className="ml-1 text-primary">({h.emgsPercentage}%)</span>
+                            <span className="ml-1 text-primary">({EMGS_STAGES.some(stage=>stage.pct===h.emgsPercentage)?`${h.emgsPercentage}%`:'Legacy internal stage'})</span>
                           )}
                         </p>
                         <p className="text-[10px] text-muted-foreground">
@@ -1471,7 +1470,7 @@ export default function ApplicationDetail() {
         />
       )}
       {showEmgsModal && (
-        <EmgsModal
+        <EmgsModal documents={application.documents||[]}
           current={app.emgsPercentage || 0}
           onClose={() => setShowEmgsModal(false)}
           onUpdate={handleUpdateEmgs}

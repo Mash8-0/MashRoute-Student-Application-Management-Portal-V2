@@ -48,7 +48,7 @@ export default function TuitionPaymentSetupModal({ application, onClose, onConfi
     setSaving(true);
     try {
       await applicationAPI.openTuitionPayment(application.id, form);
-      toast.success('Tuition payment opened, folio generated, and email sent');
+      toast.success('Tuition fee and invoice created. Notifications follow consent settings.');
       onClose();
       await onConfigured?.();
     } catch (err) {

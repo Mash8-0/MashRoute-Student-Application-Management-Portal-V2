@@ -83,6 +83,9 @@ async function resolveRecipients(application, cfg) {
  * @param {object} [extra]  extra template context, e.g. { arrivalDate, commission }
  */
 async function notifyEvent(event, application, extra = {}) {
+  // Application updates commit a durable event; the worker resolves consent and delivery.
+  return;
+
   const def = EVENTS[event];
   if (!def || !application?.tenantId) return;
 

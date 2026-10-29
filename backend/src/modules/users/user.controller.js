@@ -21,17 +21,17 @@ const getUser = asyncHandler(async (req, res) => {
 });
 
 const updateUser = asyncHandler(async (req, res) => {
-  const tenantId = req.user.tenantId;
-  const user = await userService.updateUser(req.params.id, tenantId, req.body);
+  const tenantId = req.tenantId;
+  const user = await userService.updateUser(req.params.id, tenantId, req.body, req.user);
   return ApiResponse.success(res, user, 'User updated');
 });
 
 const resetUserPassword = asyncHandler(async (req, res) => {
   const { newPassword } = req.body;
-  if (!newPassword || newPassword.length < 8) {
-    return ApiResponse.error(res, 'New password must be at least 8 characters', 400);
+  if (!newPassword || newPassword.length < 12) {
+    return ApiResponse.error(res, 'New password must be at least 12 characters', 400);
   }
-  await userService.resetUserPassword(req.params.id, newPassword);
+  await userService.resetUserPassword(req.params.id, newPassword, req.tenantId, req.user);
   return ApiResponse.success(res, null, 'Password reset successfully');
 });
 
@@ -39,7 +39,7 @@ const deleteUser = asyncHandler(async (req, res) => {
   if (req.params.id === req.user.id) {
     return ApiResponse.error(res, 'Cannot delete your own account', 400);
   }
-  await userService.deleteUser(req.params.id);
+  await userService.deleteUser(req.params.id, req.tenantId, req.user);
   return ApiResponse.success(res, null, 'User deleted');
 });
 

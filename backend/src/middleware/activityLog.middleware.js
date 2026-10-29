@@ -20,12 +20,12 @@ const logActivity = (action, entity) => async (req, res, next) => {
             action,
             entity,
             entityId: entityId || null,
-            newValue: req.body ? sanitizeBody(req.body) : null,
+            newValue: req.body ? (entity === 'Student' ? {changedFields:Object.keys(req.body).filter(k=>!['revision','creationKey'].includes(k))} : sanitizeBody(req.body)) : null,
             ipAddress: req.ip,
             userAgent: req.headers['user-agent']?.substring(0, 255),
           },
         })
-        .catch((err) => logger.error('Activity log failed:', err));
+        .catch((err) => logger.error('Activity log write failed'));
     }
     return originalJson(data);
   };
@@ -34,12 +34,10 @@ const logActivity = (action, entity) => async (req, res, next) => {
 };
 
 const sanitizeBody = (body) => {
-  const sensitive = ['password', 'token', 'secret', 'refreshToken'];
-  const cleaned = { ...body };
-  sensitive.forEach((key) => {
-    if (cleaned[key]) cleaned[key] = '[REDACTED]';
-  });
-  return cleaned;
+  const sensitive = /password|token|secret|passport|document|extracted|content|accountNumber/i;
+  const clean = (value) => Array.isArray(value) ? value.map(clean) : value && typeof value === 'object'
+    ? Object.fromEntries(Object.entries(value).map(([key, val]) => [key, sensitive.test(key) ? '[REDACTED]' : clean(val)])) : value;
+  return clean(body);
 };
 
 module.exports = { logActivity };

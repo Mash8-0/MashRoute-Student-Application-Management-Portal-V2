@@ -1,3 +1,6 @@
+import Finance from './pages/shared/Finance';
+import Communications from './pages/shared/Communications';
+import Tasks from './pages/shared/Tasks';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 
@@ -90,6 +93,8 @@ function Home() {
   return isAuthenticated ? <RoleRedirect /> : <Landing />;
 }
 
+function WorkDashboard() { const role = useAuthStore(s => s.user?.role); return role === 'TENANT_ADMIN' ? <Dashboard /> : <Tasks />; }
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -126,12 +131,15 @@ export default function App() {
         {/* Tenant Admin + Staff app routes */}
         <Route
           element={
-            <ProtectedRoute roles={['TENANT_ADMIN', 'STAFF']}>
+            <ProtectedRoute roles={['TENANT_ADMIN', 'STAFF', 'REGISTERED_AGENT']}>
               <AppLayout />
             </ProtectedRoute>
           }
         >
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/finance" element={<Finance />} />
+          <Route path="/communications" element={<Communications />} />
+          <Route path="/tasks" element={<Tasks />} />
+          <Route path="/dashboard" element={<WorkDashboard />} />
 
           {/* Students — order matters: /students/new must come before /students/:id */}
           <Route path="/students" element={<Students />} />
@@ -146,8 +154,8 @@ export default function App() {
           <Route path="/applications/:id/edit" element={<ApplicationForm />} />
 
           {/* Other modules */}
-          <Route path="/payments" element={<Payments />} />
-          <Route path="/commission" element={<Commission />} />
+          <Route path="/payments" element={<Navigate to="/finance" replace />} />
+          <Route path="/commission" element={<Navigate to="/finance" replace />} />
           <Route path="/agents" element={<Agents />} />
           <Route path="/users" element={<Users />} />
           <Route path="/universities" element={<Universities />} />

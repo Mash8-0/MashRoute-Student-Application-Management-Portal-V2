@@ -54,11 +54,12 @@ function normalizePhone(raw) {
  * @throws  when not configured or the recipient number is invalid
  */
 async function sendWhatsAppTemplate(to, templateName, variables = [], opts = {}) {
+  if(process.env.OUTBOUND_MESSAGING_ENABLED!=='true')throw Object.assign(new Error('Outbound messaging is disabled'),{safe:'OUTBOUND_DISABLED'});
   if (!isConfigured()) {
     throw new Error('WhatsApp is not configured (missing WHATSAPP_PHONE_NUMBER_ID / WHATSAPP_ACCESS_TOKEN)');
   }
   const phone = normalizePhone(to);
-  if (!phone) throw new Error(`Invalid recipient phone: ${to}`);
+  if (!phone) throw new Error('Invalid recipient phone');
 
   const components = [];
   const params = (variables || []).filter((v) => v !== undefined && v !== null).map((v) => ({ type: 'text', text: String(v) }));

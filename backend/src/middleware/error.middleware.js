@@ -1,30 +1,57 @@
-const logger = require('../config/logger');
+const logger = require("../config/logger");
 
 const errorMiddleware = (err, req, res, next) => {
-  logger.error(`${req.method} ${req.originalUrl} - ${err.message}`, { stack: err.stack });
+  logger.error("Request failed", {
+    method: req.method,
+    code: err.code || err.statusCode || "INTERNAL_ERROR",
+  });
+
+  if (err.code === "LIMIT_FILE_SIZE")
+    return res
+      .status(413)
+      .json({
+        success: false,
+        field: "file",
+        message: "File exceeds the configured upload size limit",
+      });
 
   // Prisma-specific errors
-  if (err.code === 'P2002') {
+  if (err.code === "P2034") {
+    return res
+      .status(409)
+      .json({
+        success: false,
+        message: "This record changed during your request. Refresh and retry.",
+      });
+  }
+  if (err.code === "P2002") {
     return res.status(409).json({
       success: false,
-      message: 'A record with this value already exists',
+      message: "A record with this value already exists",
       field: err.meta?.target?.[0],
     });
   }
-  if (err.code === 'P2025') {
-    return res.status(404).json({ success: false, message: 'Record not found' });
+  if (err.code === "P2025") {
+    return res
+      .status(404)
+      .json({ success: false, message: "Record not found" });
   }
-  if (err.code === 'P2003') {
-    return res.status(400).json({ success: false, message: 'Related record not found' });
+  if (err.code === "P2003") {
+    return res
+      .status(400)
+      .json({ success: false, message: "Related record not found" });
   }
 
   const statusCode = err.statusCode || err.status || 500;
   const message =
-    process.env.NODE_ENV === 'production' && statusCode === 500
-      ? 'Internal server error'
-      : err.message || 'Something went wrong';
+    process.env.NODE_ENV === "production" && statusCode === 500
+      ? "Internal server error"
+      : err.message || "Something went wrong";
 
   const response = { success: false };
+  if (err.errors) response.errors = err.errors;
+  if (err.issues) response.issues = err.issues;
+  if (err.field) response.field = err.field;
   if (err.code) response.code = err.code;
   response.message = message;
 

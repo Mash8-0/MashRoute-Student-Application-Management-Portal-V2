@@ -75,14 +75,14 @@ async function resolveSource(tenantId, sourceType, sourceId, requireFinalStatus 
     if (!row) throw { statusCode: 404, message: 'Payment not found' };
     if (requireFinalStatus && row.status !== 'PAID') throw { statusCode: 409, message: 'Payment must be marked paid before recording revenue' };
     const application = row.applicationId ? await prisma.application.findFirst({ where: { id: row.applicationId, tenantId } }) : null;
-    return { studentId: row.studentId, applicationId: row.applicationId, universityId: application?.universityId || null, currency: row.currency, amountReceived: String(row.amount), paymentDate: row.paidAt || new Date(), description: row.description || null, defaultCategory: 'OTHER', program: application?.program || null };
+    return { studentId: row.studentId, applicationId: row.applicationId, universityId: application?.universityId || null, destinationType: row.destinationType, currency: row.currency, amountReceived: String(row.amount), paymentDate: row.paidAt || new Date(), description: row.description || null, defaultCategory: 'OTHER', program: application?.program || null };
   }
   if (sourceType === 'EMGS_TRANSACTION') {
     const row = await prisma.emgsPaymentTransaction.findFirst({ where: { id: sourceId, tenantId } });
     if (!row) throw { statusCode: 404, message: 'EMGS payment transaction not found' };
     if (requireFinalStatus && row.status !== 'VERIFIED') throw { statusCode: 409, message: 'Transaction must be verified before recording revenue' };
     const application = await prisma.application.findFirst({ where: { id: row.applicationId, tenantId } });
-    return { studentId: row.studentId, applicationId: row.applicationId, universityId: application?.universityId || null, currency: row.currency, amountReceived: String(row.amount), paymentDate: row.paymentDate, description: 'EMGS Fee', defaultCategory: 'EMGS', program: application?.program || null };
+    return { studentId: row.studentId, applicationId: row.applicationId, universityId: application?.universityId || null, destinationType: row.destinationType, currency: row.currency, amountReceived: String(row.amount), paymentDate: row.paymentDate, description: 'EMGS Fee', defaultCategory: 'EMGS', program: application?.program || null };
   }
   if (sourceType === 'SECTION_TRANSACTION') {
     const row = await prisma.paymentSectionTransaction.findFirst({ where: { id: sourceId, tenantId } });
@@ -105,7 +105,7 @@ async function resolveSource(tenantId, sourceType, sourceId, requireFinalStatus 
       const top = Object.entries(byCode).sort((a, b) => (b[1] > a[1] ? 1 : -1))[0];
       guessCategory = FEE_CODE_TO_CATEGORY[top?.[0]] || 'OTHER';
     }
-    return { studentId: row.studentId, applicationId: row.applicationId, universityId: application?.universityId || null, currency: row.currency, amountReceived: String(row.amount), paymentDate: row.paymentDate, description: section?.customLabel || section?.category || section?.sectionType || null, defaultCategory: guessCategory, program: application?.program || null };
+    return { studentId: row.studentId, applicationId: row.applicationId, universityId: application?.universityId || null, destinationType: row.destinationType, currency: row.currency, amountReceived: String(row.amount), paymentDate: row.paymentDate, description: section?.customLabel || section?.category || section?.sectionType || null, defaultCategory: guessCategory, program: application?.program || null };
   }
   throw { statusCode: 400, message: 'Invalid revenue source type' };
 }
@@ -154,6 +154,10 @@ async function recordRevenue({ tenantId, actorId, actorRole, sourceType, sourceI
   if (!['TENANT_ADMIN', 'SUPER_ADMIN'].includes(actorRole)) throw { statusCode: 403, message: 'Only Tenant Admin can record or edit revenue breakdowns' };
   const source = await resolveSource(tenantId, sourceType, sourceId);
 
+  if (source.destinationType && source.destinationType !== 'TENANT_ACCOUNT') throw { statusCode: 409, message: 'Direct university or EMGS payments are not company collections. Record commission income separately.' };
+  if (input.amountReceived != null && toCents(input.amountReceived) !== toCents(source.amountReceived)) throw { statusCode: 400, message: 'Revenue collections must match the verified source amount' };
+  if (input.currency && input.currency !== source.currency) throw { statusCode: 400, message: 'Revenue currency must match the verified source' };
+  if (input.universityPayable == null) throw { statusCode: 400, message: 'Explicit university liability allocation is required, including zero when appropriate' };
   const currency = String(input.currency || source.currency || 'MYR').toUpperCase();
   const paymentCategory = PAYMENT_CATEGORIES.includes(input.paymentCategory) ? input.paymentCategory : source.defaultCategory;
   const companyRevenueCategory = COMPANY_REVENUE_CATEGORIES.includes(input.companyRevenueCategory) ? input.companyRevenueCategory : 'OTHER_INCOME';
@@ -189,6 +193,7 @@ async function recordRevenue({ tenantId, actorId, actorRole, sourceType, sourceI
 
   return prisma.$transaction(async (tx) => {
     const existing = await tx.revenueEntry.findUnique({ where: { sourceType_sourceId: { sourceType, sourceId } } });
+    if (existing) return existing; // Repeated confirmation cannot rewrite earned attribution.
     const data = {
       tenantId, studentId: source.studentId, applicationId: source.applicationId, universityId: source.universityId,
       sourceType, sourceId, paymentCategory, companyRevenueCategory, description: input.description ?? source.description,

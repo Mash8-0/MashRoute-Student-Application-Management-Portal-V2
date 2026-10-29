@@ -164,7 +164,7 @@ class ExtractionService {
           processingMs: Date.now() - startTime,
         },
       });
-      logger.error(`Extraction failed for ${documentId}:`, err);
+      logger.error('Document extraction failed');
       throw { statusCode: 500, message: `Extraction failed: ${err.message}` };
     }
   }

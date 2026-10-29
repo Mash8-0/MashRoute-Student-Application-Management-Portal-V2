@@ -61,10 +61,13 @@ export default function ApplicationForm() {
 
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
+  const [admissionVersion,setAdmissionVersion]=useState(1);
   const [students, setStudents] = useState([]);
   const [universities, setUniversities] = useState([]);
   const [agents, setAgents] = useState([]);
   const [studentSearch, setStudentSearch] = useState('');
+  const [universitySearch,setUniversitySearch]=useState('');
+  const [programmeSearch,setProgrammeSearch]=useState('');
   const [studentDocs, setStudentDocs] = useState([]);
   const [commissions, setCommissions] = useState([]);
   const [policy, setPolicy] = useState(null);
@@ -173,10 +176,10 @@ export default function ApplicationForm() {
       setConfiguredIntakes([]);
       return;
     }
-    intakeAPI.available({ universityId: selectedUnivId })
+    intakeAPI.available({ universityId: selectedUnivId, search:programmeSearch })
       .then((res) => setConfiguredIntakes(res.data.data || []))
       .catch(() => setConfiguredIntakes([]));
-  }, [selectedUnivId]);
+  }, [selectedUnivId,programmeSearch]);
 
   // Keep the dependent selects in sync when editing an application. Older
   // applications may have stale campus/programme IDs, while intakeId still
@@ -228,18 +231,20 @@ export default function ApplicationForm() {
   const requiredDone = REQUIRED_DOC_TYPES.every((t) => uploadedTypes.has(t));
   // Gate submission only for NEW applications with a selected student
   const docGateActive = !isEdit && Boolean(selectedStudentId);
-  const submitBlocked = docGateActive && !requiredDone;
+  const submitBlocked = false; // Drafts can be saved before the application checklist is complete.
 
   // Load reference data — load each independently so one failing (e.g. STAFF
   // lacks permission to list users) never blocks the universities dropdown.
   useEffect(() => {
-    universityAPI.list({ limit: 200 })
-      .then((res) => setUniversities(res.data.data || []))
-      .catch(() => {});
+
     userAPI.list({ role: 'STAFF', limit: 200 })
       .then((res) => setAgents(res.data.data || []))
       .catch(() => {});
   }, []);
+
+  useEffect(()=>{const timer=setTimeout(()=>{universityAPI.list({search:universitySearch,limit:30}).then(r=>setUniversities(old=>[...new Map([...old.filter(v=>v.id===selectedUnivId),...(r.data.data||[])].map(v=>[v.id,v])).values()])).catch(()=>{});},250);return()=>clearTimeout(timer);},[universitySearch,selectedUnivId]);
+  useEffect(()=>{if(selectedStudentId&&!students.some(s=>s.id===selectedStudentId))studentAPI.get(selectedStudentId).then(r=>setStudents(old=>[...old.filter(s=>s.id!==selectedStudentId),r.data.data])).catch(()=>{});},[selectedStudentId,students]);
+  useEffect(()=>{if(selectedUnivId&&!universities.some(u=>u.id===selectedUnivId))universityAPI.get(selectedUnivId).then(r=>setUniversities(old=>[...old.filter(u=>u.id!==selectedUnivId),r.data.data])).catch(()=>{});},[selectedUnivId,universities]);
 
   // Search students
   useEffect(() => {
@@ -282,7 +287,7 @@ export default function ApplicationForm() {
   useEffect(() => {
     if (!isEdit) return;
     applicationAPI.get(id).then((res) => {
-      const a = res.data.data;
+      const a = res.data.data; setAdmissionVersion(a.admissionVersion);
       if (a.student && !students.some((s) => s.id === a.student.id)) {
         setStudents((prev) => [a.student, ...prev.filter((s) => s.id !== a.student.id)]);
       }
@@ -346,7 +351,7 @@ export default function ApplicationForm() {
     };
     try {
       if (isEdit) {
-        await applicationAPI.update(id, payload);
+        await applicationAPI.update(id, {...payload,admissionVersion});
         toast.success('Application updated');
         navigate(`/applications/${id}`);
       } else {
@@ -471,9 +476,11 @@ export default function ApplicationForm() {
           <Card>
             <CardHeader><CardTitle>Application Details</CardTitle></CardHeader>
             <CardContent className="space-y-4">
+              <label className="mb-3 block text-sm">Find a configured programme<Input value={programmeSearch} onChange={e=>setProgrammeSearch(e.target.value)} placeholder="Search course or intake"/></label>
               <div className="grid grid-cols-2 gap-4">
                 {/* Row 1 — University / Country */}
                 <Field label="University" error={errors.universityId?.message}>
+                  <Input aria-label="Search universities" placeholder="Search universities" value={universitySearch} onChange={e=>setUniversitySearch(e.target.value)} className="mb-2"/>
                   <select
                     {...register('universityId', {
                       onChange: () => {

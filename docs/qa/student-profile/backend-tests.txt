@@ -1,0 +1,176 @@
+✔ direct student saves without an agent (1.75475ms)
+✔ direct student rejects stale agent id (29.283ms)
+✔ agent sources require an agent (0.182167ms)
+✔ all supported agent source categories are accepted (0.154792ms)
+✔ unknown source is rejected (0.123708ms)
+✔ commission student names are masked (0.188917ms)
+✔ admin status workflow permits any backward jump (1.79375ms)
+✔ admin status workflow still prevents skipping forward stages (18.774458ms)
+✔ admin may reject at any point and recover a rejected application (0.205333ms)
+✔ money values use exact two-decimal normalization without floats (7.962333ms)
+✔ account numbers are masked for list responses (23.703167ms)
+✔ account numbers are encrypted at rest and can be revealed with the configured key (1.893209ms)
+✔ status derivation uses allocations and never treats proof upload as paid (6.593208ms)
+✔ duplicate proof hashes and transaction references are rejected server-side (0.476542ms)
+✔ verification creates exactly one allocation and one receipt per transaction (0.4555ms)
+✔ reversals preserve verified history instead of editing allocations (0.747333ms)
+✔ finance routes expose account lifecycle and proof review without registered-agent access (0.343917ms)
+✔ student payment UI manages the EMGS ledger without leaving the student (0.32875ms)
+✔ schema and migration enforce application ledger and idempotent active EMGS fee (1.081708ms)
+✔ EMGS routes remain finance-role protected and tenant context is server-derived (0.240375ms)
+✔ offer-letter upload preserves evidence without fabricating an admissions decision (0.572792ms)
+✔ frontend presents setup, postpone, and not-required decisions after offer upload (0.593708ms)
+MDAC eligibility tests passed
+✔ tests/mdac-eligibility.test.js (82.240583ms)
+✔ Offer Letter Issued subject and terminology are exact and safe (2.225292ms)
+✔ salutations use stored gender only and bold the complete salutation (20.317042ms)
+✔ approved offer email body is preserved and interpolated HTML is escaped (0.472333ms)
+✔ fallbacks and attachment filename are sanitized (0.296958ms)
+✔ attachment validation rejects unsafe files and blocks oversized PDFs (0.8605ms)
+✔ recipient authorization is tenant-scoped and Agent sharing requires explicit policy (2.480959ms)
+✔ delivery attaches the PDF, records provider ID, audits Agent sharing, and is idempotent (4.626417ms)
+✔ explicit Send Notification creates a new audited delivery attempt (1.159125ms)
+✔ secure token validates exact document and rejects expired, revoked, modified, and cross-tenant access (0.662583ms)
+✔ secure preview security headers and admin preview do not mint live tokens (0.595542ms)
+✔ cross-tenant/wrong-student document and unauthorized initiator prevent delivery (0.55875ms)
+✔ temporary failures are sanitized, logged, and safely retryable (1.282208ms)
+✔ registered agent resource scope follows the linked active source agent (1.730958ms)
+✔ upload stores document without sending; protected send is a separate confirmation (0.828666ms)
+✔ Resend integration keeps credentials server-side and passes verified sender, Reply-To, and attachments (0.256917ms)
+20:53:52 [[31merror[39m]: Request failed
+20:53:52 [[31merror[39m]: Request failed
+20:53:52 [[31merror[39m]: Request failed
+20:53:52 [[31merror[39m]: Request failed
+▶ platform HTTP boundaries, submissions, document history and finance invariants
+  ✔ tenant admins cannot elevate themselves, change foreign users, reset or delete foreign accounts (77.265209ms)
+20:53:52 [[31merror[39m]: Request failed
+20:53:52 [[31merror[39m]: Request failed
+20:53:52 [[31merror[39m]: Request failed
+20:53:52 [[31merror[39m]: Request failed
+  ✔ search cannot overwrite staff scope; details, notes, updates and OCR reject unrelated/cross-tenant actors (161.357083ms)
+  ✔ two applications retain independent requirements and internal approval never records submission (116.412042ms)
+20:53:52 [[31merror[39m]: Request failed
+20:53:52 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+  ✔ private downloads, document review permissions and immutable submission profile (317.714166ms)
+  ✔ verified allocations, concurrency, reversal and currencies are coherent (269.768125ms)
+  ✔ new drafts have tasks, agency ownership is enforced and shared contacts stay reviewable (103.115ms)
+20:53:53 [[31merror[39m]: Request failed
+  ✔ invoice line changes, issue, revisions and cancellation preserve authoritative fees (336.904125ms)
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+  ✔ EMGS invoice publication, private proof upload and cross-ledger deduplication (226.019875ms)
+  ✔ education and follow-up backfills are resumable without inventing history (697.2245ms)
+  ✔ consent and opt-out gate delivery; provider failure cannot undo a business change (50.256959ms)
+  ✔ webhook signatures, duplicate receipts and out-of-order statuses are enforced over HTTP (15.728291ms)
+  ✔ socket rooms are derived from the authenticated user; arbitrary joins have no effect (91.493375ms)
+20:53:54 [[31merror[39m]: Request failed
+20:53:54 [[31merror[39m]: Request failed
+20:53:54 [[31merror[39m]: Request failed
+20:53:54 [[31merror[39m]: Request failed
+  ✔ entitlement rules, exact payouts and reversals preserve company earnings (151.449167ms)
+  ✔ university offer queues the approved attachment template and rechecks sharing (366.246958ms)
+20:53:55 [[31merror[39m]: Request failed
+20:53:55 [[31merror[39m]: Request failed
+20:53:55 [[31merror[39m]: Request failed
+20:53:55 [[31merror[39m]: Request failed
+  ✔ EMGS submission policy, evidence, duplicate progress and historical export work independently (111.382ms)
+  ✔ malformed outbox events retry with a bound without blocking healthy events (65.409208ms)
+  ✔ personal earnings totals include later pages without exposing case data (10.737625ms)
+20:53:55 [[31merror[39m]: Request failed
+  ✔ outbox retries do not duplicate notifications and attribution survives reassignment (13.976917ms)
+✔ platform HTTP boundaries, submissions, document history and finance invariants (5211.736541ms)
+✔ money values use exact two-decimal normalization without floats (2.457542ms)
+✔ acceptance example: RM26,000 payment with RM23,000 university payable and RM700 agent commission (30.637125ms)
+✔ gross revenue formula is amount received minus university payable minus direct cost (0.414ms)
+✔ net revenue formula subtracts commission, incentive, other expense, and refund from gross (0.227333ms)
+✔ university payable exceeding amount received is rejected unless explicitly acknowledged as a loss (0.303666ms)
+✔ commission and expenses exceeding gross revenue are rejected unless explicitly acknowledged as a loss (0.36225ms)
+✔ percentage commission rate is applied against gross revenue, not amount received (0.39575ms)
+✔ revenue is idempotent per source transaction (one entry per sourceType+sourceId) (0.666708ms)
+✔ revenue calculation runs inside a Serializable transaction and writes an audit log entry (1.485125ms)
+✔ recording revenue requires the underlying payment to already be paid/verified (1.124791ms)
+✔ preview response never leaks raw BigInt cents (JSON.stringify cannot serialize BigInt) (0.662375ms)
+✔ preview works before the underlying payment is marked paid/verified (live breakdown modal) (0.276708ms)
+✔ only Tenant Admin (or Super Admin) can record or adjust revenue (0.492208ms)
+✔ existing verify()/markAsPaid() flows are called unmodified rather than reimplemented (0.253125ms)
+✔ routes are tenant-scoped and Staff/Agent do not reach admin-only aggregate endpoints without service-level checks (0.281708ms)
+✔ Staff and Agent scoping is derived server-side from assigned students, not client-supplied (0.212875ms)
+✔ field sanitization hides university payable, direct cost, and net revenue from non-admin viewers (0.179417ms)
+✔ staff/agent only see their own earning amount, not other earners' commission or incentive (0.195417ms)
+✔ agent-visible student names are masked, matching the existing commission module convention (0.174583ms)
+✔ schema stores money as Decimal, never Float, on the new revenue tables (0.277541ms)
+✔ every revenue record is tenant-scoped (0.279042ms)
+✔ the migration is additive only — no DROP, no column removal, no data rewrite (0.256709ms)
+✔ auto-created commission/incentive lands as Pending and reuses the existing AgentCommission ledger (0.197291ms)
+✔ status email uses the responsive MashRoute design with dynamic details and CTA (1.744667ms)
+✔ status email escapes dynamic values and keeps a complete plain-text fallback (31.49625ms)
+✔ payment notifications use the event status instead of stale workflow status (0.468709ms)
+✔ EMGS progress emails are restricted to the requested milestone stages (0.522083ms)
+✔ tuition confirmation uses the canonical invoice ledger and durable event update (0.428625ms)
+✔ tuition workflow supports staff request and admin-only folio generation (1.827625ms)
+✔ admins can delete EMGS approval, eVAL approval, and eVisa workflow files (1.061916ms)
+✔ No SST preserves the entered amount (2.492208ms)
+✔ SST Included extracts tax deterministically (25.736417ms)
+✔ Add SST defaults to 6 percent (0.200084ms)
+✔ Custom SST uses the saved rate snapshot (0.157208ms)
+✔ money parsing rejects floating point precision beyond minor units (0.520625ms)
+✔ schema defines separate section, transaction and receipt statuses (0.735541ms)
+✔ Initial fees remain separate lines and Other sections are repeatable (0.50075ms)
+✔ verification requires explicit allocations and uses serializable isolation (0.285667ms)
+✔ proof and review states do not increase verified totals (0.238542ms)
+✔ routes enforce tenant context and block registered agents (0.360958ms)
+✔ migration creates tenant-scoped atomic financial numbering (0.254875ms)
+▶ six-step student profile HTTP and persistence
+  ✔ create retries return one student and historical fields survive patches (155.393083ms)
+20:53:52 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+  ✔ all company relationships persist without role or case access changes (412.169042ms)
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+  ✔ dates, canonical contacts, normalized passports and single names validate (68.0235ms)
+20:53:53 [[31merror[39m]: Request failed
+  ✔ cascades, manual fallback, inherited chains and unlinking persist (70.811375ms)
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+  ✔ repeatable academic records validate, retry safely, edit independently and archive with references (201.892792ms)
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+20:53:53 [[31merror[39m]: Request failed
+  ✔ profile gate, file formats, private upload history and repeated relevant documents (381.790875ms)
+20:53:53 [[31merror[39m]: Request failed
+  ✔ English conditionals and selected evidence do not reuse or delete historical files (156.848084ms)
+20:53:54 [[31merror[39m]: Request failed
+20:53:54 [[31merror[39m]: Request failed
+20:53:54 [[31merror[39m]: Request failed
+20:53:54 [[31merror[39m]: Request failed
+  ✔ cross-student IDs cannot be used for records or document associations (31.932958ms)
+✔ six-step student profile HTTP and persistence (3252.749667ms)
+✔ date-only validation rejects impossible/future dates and preserves UTC calendar dates (2.741084ms)
+✔ all address links are one-way, resolved from current sources without contact copying (16.309625ms)
+✔ numeric and original academic grades remain distinct with preserved precision (0.642292ms)
+✔ English types clear hidden values and pending results allow unknown data (1.626541ms)
+✔ optional contacts validate without assuming WhatsApp or changing existing legacy numbers (8.661667ms)
+✔ profile completion requires four uploaded groups and only the selected English evidence (0.778458ms)
+WhatsApp webhook route tests passed
+✔ tests/whatsapp-webhook.test.js (1721.130833ms)
+ℹ tests 114
+ℹ suites 0
+ℹ pass 114
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5337.749125

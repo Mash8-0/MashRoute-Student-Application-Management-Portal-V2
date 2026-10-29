@@ -63,28 +63,7 @@ const io = new Server(httpServer, {
 // Attach io to app so services can emit events via req.app.get('io')
 app.set('io', io);
 
-io.on('connection', (socket) => {
-  logger.info(`Socket connected: ${socket.id}`);
-
-  // Join a room per tenant so events are scoped
-  socket.on('join:tenant', (tenantId) => {
-    if (tenantId) {
-      socket.join(`tenant:${tenantId}`);
-      logger.info(`Socket ${socket.id} joined tenant:${tenantId}`);
-    }
-  });
-
-  // Join personal room for user-specific notifications
-  socket.on('join:user', (userId) => {
-    if (userId) {
-      socket.join(`user:${userId}`);
-    }
-  });
-
-  socket.on('disconnect', () => {
-    logger.info(`Socket disconnected: ${socket.id}`);
-  });
-});
+require('./security/socket').installSocketAuth(io);
 
 // ─── Security ─────────────────────────────────────────────────────────────────
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
@@ -124,12 +103,14 @@ if (process.env.NODE_ENV === 'production') {
 // ─── Middleware ───────────────────────────────────────────────────────────────
 app.use(compression());
 app.use(cookieParser());
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '10mb', verify: (req, _res, buffer) => { req.rawBody = buffer; } }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+// Private student files are served only by authenticated resource endpoints.
+app.use('/uploads', (_req, res) => res.status(401).json({ success: false, message: 'Use an authenticated document download' }));
 
 if (process.env.NODE_ENV !== 'test') {
-  app.use(morgan('combined', { stream: { write: (msg) => logger.http(msg.trim()) } }));
+  morgan.token('url', (req) => req.path.replace(/(\/offer-letter\/view\/)[^/]+/, '$1[REDACTED]'));
+  app.use(morgan(':method :url :status :response-time ms', { stream: { write: (msg) => logger.http(msg.trim()) } }));
 }
 
 // ─── Health ───────────────────────────────────────────────────────────────────
@@ -162,6 +143,7 @@ app.use(errorMiddleware);
 
 // ─── Start ────────────────────────────────────────────────────────────────────
 httpServer.listen(PORT, () => {
+  require('./modules/communications/events').startWorkers(io);
   logger.info(`🚀 MashRoute API on port ${PORT} [${process.env.NODE_ENV || 'development'}]`);
   logger.info(`📡 API: http://localhost:${PORT}/api/${API_VERSION}`);
   logger.info(`🔌 Socket.io: enabled`);
@@ -173,6 +155,6 @@ process.on('SIGTERM', () => {
   httpServer.close(() => process.exit(0));
 });
 
-process.on('unhandledRejection', (reason) => logger.error('Unhandled Rejection:', reason));
+process.on('unhandledRejection', (reason) => logger.error('Unhandled asynchronous operation failed'));
 
 module.exports = { app, io };

@@ -44,3 +44,7 @@ Thumbs.db
 logs/
 **/logs/
 npm-debug.log*
+
+# Browser test artifacts (reviewed screenshots live in docs/qa)
+frontend/test-results/
+frontend/playwright-report/

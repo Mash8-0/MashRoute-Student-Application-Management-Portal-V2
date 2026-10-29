@@ -55,8 +55,8 @@ test('proof and review states do not increase verified totals', () => {
 
 test('routes enforce tenant context and block registered agents', () => {
   const routes = fs.readFileSync(path.join(__dirname, '../src/modules/payments/studentPayment.routes.js'), 'utf8');
-  assert.match(routes, /authenticate, tenantContext, authorize\('SUPER_ADMIN', 'TENANT_ADMIN', 'STAFF'\)/);
-  assert.doesNotMatch(routes, /REGISTERED_AGENT/); assert.doesNotMatch(routes, /req\.body\.tenantId/);
+  assert.match(routes, /authenticate, tenantContext, authorize\('SUPER_ADMIN', 'TENANT_ADMIN', 'STAFF', 'REGISTERED_AGENT'\)/);
+  assert.match(routes, /resourceParam/); assert.doesNotMatch(routes, /req\.body\.tenantId/);
 });
 
 test('migration creates tenant-scoped atomic financial numbering', () => {

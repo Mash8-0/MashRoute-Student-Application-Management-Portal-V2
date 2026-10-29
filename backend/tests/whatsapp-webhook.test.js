@@ -115,8 +115,8 @@ async function main() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ object: 'whatsapp_business_account', entry: [] }),
       },
-      status: 200,
-      body: 'OK',
+      status: 403,
+      body: 'Forbidden',
     });
 
     console.log('WhatsApp webhook route tests passed');

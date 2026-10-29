@@ -82,7 +82,7 @@ async function list(tenantId, query, availableOnly = false, userId = null) {
   for (const key of ['universityId', 'campusId', 'programmeId', 'intakeType', 'status']) if (query[key]) where[key] = query[key];
   if (query.intakeMonth) where.intakeMonth = integer(query.intakeMonth, 'intakeMonth', { min: 1, max: 12, nullable: false });
   if (query.intakeYear) where.intakeYear = integer(query.intakeYear, 'intakeYear', { min: 2020, max: 2200, nullable: false });
-  if (query.search) where.OR = ['programmeName', 'campusName', 'notes'].map((field) => ({ [field]: { contains: query.search, mode: 'insensitive' } }));
+  if (query.search) where.AND = [{ OR: ['programmeName', 'campusName', 'notes'].map((field) => ({ [field]: { contains: query.search, mode: 'insensitive' } })) }];
   if (availableOnly) {
     const now = new Date();
     Object.assign(where, {
@@ -90,7 +90,7 @@ async function list(tenantId, query, availableOnly = false, userId = null) {
       isAvailableForInternationalStudents: true,
       status: { in: ['OPEN', 'CLOSING_SOON', 'UPCOMING'] },
       OR: [{ internationalApplicationDeadline: null }, { internationalApplicationDeadline: { gte: now } }],
-      AND: [{ OR: [{ availableSeats: null }, { availableSeats: { gt: 0 } }] }],
+      AND: [...(where.AND || []), { OR: [{ availableSeats: null }, { availableSeats: { gt: 0 } }] }],
     });
   }
   const rows = await prisma.intake.findMany({

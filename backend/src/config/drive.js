@@ -23,8 +23,7 @@ function getDriveClient() {
 
   if (!clientId || !clientSecret || !refreshToken) {
     throw new Error(
-      'Google Drive: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN must be set in .env.\n' +
-      `Visit ${getRedirectUrl().replace('/callback', '/url')} to complete the one-time authorisation.`
+      'Google Drive credentials are not configured. Complete the operator setup in docs/UPGRADE_RELEASE.md.'
     );
   }
 

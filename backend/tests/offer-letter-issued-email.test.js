@@ -19,9 +19,9 @@ const baseProps = {
 
 test('Offer Letter Issued subject and terminology are exact and safe', () => {
   assert.equal(EVENT_TYPE, 'OFFER_LETTER_ISSUED');
-  assert.equal(buildSubject(baseProps), 'Notification: Offer Letter Issued — Ahmad Rahman | A12345678');
-  assert.equal(buildSubject({ ...baseProps, passportNumber: null }), 'Notification: Offer Letter Issued — Ahmad Rahman | MR-1001');
-  assert.equal(buildSubject({ ...baseProps, studentName: 'Alex\r\nBcc: bad@example.com' }), 'Notification: Offer Letter Issued — Alex Bcc: bad@example.com | A12345678');
+  assert.equal(buildSubject(baseProps), 'Notification: Offer Letter Received — Ahmad Rahman | A12345678');
+  assert.equal(buildSubject({ ...baseProps, passportNumber: null }), 'Notification: Offer Letter Received — Ahmad Rahman | MR-1001');
+  assert.equal(buildSubject({ ...baseProps, studentName: 'Alex\r\nBcc: bad@example.com' }), 'Notification: Offer Letter Received — Alex Bcc: bad@example.com | A12345678');
   const output = `${renderHtml(baseProps)}\n${renderText(baseProps)}`;
   assert.equal(output.toLowerCase().includes(['offer letter', 'received'].join(' ')), false);
   assert.doesNotMatch(output, /{{[^}]+}}|\bundefined\b|\bnull\b/);
@@ -36,21 +36,17 @@ test('salutations use stored gender only and bold the complete salutation', () =
   assert.match(renderHtml(baseProps), /Dear <strong[^>]*>Mr\. Ahmad Rahman<\/strong>,/);
 });
 
-test('MashRoute responsive HTML includes secure CTA and real dynamic content', () => {
+test('approved offer email body is preserved and interpolated HTML is escaped', () => {
   const html = renderHtml({ ...baseProps, studentName: '<img src=x onerror=alert(1)>' });
-  const text = renderText(baseProps);
-  assert.match(html, /CONGRATULATIONS!/);
-  assert.match(html, /STUDENT DETAILS/);
-  assert.match(html, /OPEN OFFER LETTER/);
-  assert.match(html, /linear-gradient\(90deg,#10D9F5/);
-  assert.match(html, /@media only screen and \(max-width:640px\)/);
-  assert.match(html, /max-width:640px/);
-  assert.match(html, /alt="Offer Letter Issued"/);
+  assert.match(html, /Congratulations!/);
+  assert.match(html, /Student Details/);
+  assert.match(html, /Please find the attached Offer Letter for your reference/);
+  assert.match(html, /The official Offer Letter is also attached to this email/);
+  assert.match(html, /Kind regards,/);
+  assert.match(html, /Do not share the Offer Letter or student information with unauthorized persons/i);
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
-  assert.match(html, /href="https:\/\/mashroute\.com\/api\/v1\/offer-letter\/view\/opaque-high-entropy-token/);
-  assert.doesNotMatch(html, /<script|<button|drive\.google|student-1|doc-1/i);
-  assert.match(text, /CONGRATULATIONS!/);
-  assert.match(text, /https:\/\/mashroute\.com\/api\/v1\/offer-letter\/view\//);
+  assert.doesNotMatch(html, /<script|<button|drive\.google/i);
+  assert.match(renderText(baseProps), /responsible agent or MashRoute support team/);
 });
 
 test('fallbacks and attachment filename are sanitized', () => {
@@ -60,17 +56,14 @@ test('fallbacks and attachment filename are sanitized', () => {
   assert.equal(offerLetterFilename({ studentName: '../Ahmad Rahman', passportNumber: 'A/123', studentId: 'x' }), 'Offer-Letter-Ahmad-Rahman-A-123.pdf');
 });
 
-test('attachment validation rejects unsafe files and safely omits oversized PDFs', () => {
+test('attachment validation rejects unsafe files and blocks oversized PDFs', () => {
   const doc = { type: 'OFFER_LETTER', status: 'UPLOADED', isActive: true, deletedAt: null, mimeType: 'application/pdf' };
   assert.doesNotThrow(() => validateAttachment(doc, { mimetype: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }));
   assert.throws(() => validateAttachment({ ...doc, type: 'PASSPORT' }, { mimetype: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }), /completed Offer Letter/);
   assert.throws(() => validateAttachment(doc, { mimetype: 'image/png', buffer: Buffer.from('png') }), /must be a PDF/);
   assert.throws(() => validateAttachment(doc, { mimetype: 'application/pdf', buffer: Buffer.alloc(0) }), /file is missing/);
   const oversized = Buffer.alloc(10 * 1024 * 1024 + 1); oversized.write('%PDF-');
-  assert.equal(validateAttachment(doc, { mimetype: 'application/pdf', buffer: oversized }).attachmentIncluded, false);
-  const omittedHtml = renderHtml({ ...baseProps, attachmentIncluded: false });
-  assert.match(omittedHtml, /Please view your Offer Letter securely using the button below\./);
-  assert.doesNotMatch(omittedHtml, /Please find the attached Offer Letter/);
+  assert.throws(() => validateAttachment(doc, { mimetype: 'application/pdf', buffer: oversized }), /exceeds attachment size/);
   assert.throws(() => validateAttachment(doc, { mimetype: 'application/pdf', buffer: Buffer.from('not a pdf') }), /not a valid PDF/);
 });
 
@@ -110,12 +103,13 @@ function mockDb(application) {
   const document = { id: 'doc-1', tenantId: 'tenant-1', studentId: 'student-1', applicationId: 'app-1', type: 'OFFER_LETTER', status: 'UPLOADED', isActive: true, deletedAt: null, mimeType: 'application/pdf' };
   return {
     logs, audits, tokens,
+    communicationConsent:{findUnique:async({where})=>{const recipient=resolveRecipients(application).find(r=>(r.consentId||r.recordId)===where.tenantId_recipientId_channel.recipientId);return recipient?{address:recipient.email,categories:['APPLICATION_UPDATES'],consentAt:new Date(),source:'TEST_FIXTURE'}:null;}},
     application: { findFirst: async ({ where }) => where.tenantId === application.tenantId ? application : null },
     user: { findFirst: async ({ where }) => where.id === 'admin-1' && where.OR?.some((clause) => clause.tenantId === 'tenant-1') ? application.offerLetterUploadedBy : null },
     document: { findFirst: async ({ where }) => Object.entries(where).every(([key, value]) => document[key] === value) ? document : null },
     emailLog: {
       findFirst: async ({ where }) => logs.find((row) => Object.entries(where).every(([key, value]) => row[key] === value)) || null,
-      create: async ({ data }) => { const row = { ...data }; logs.push(row); return row; },
+      create: async ({ data }) => { const row = { createdAt:new Date(), ...data }; logs.push(row); return row; },
       update: async ({ where, data }) => {
         const row = logs.find((item) => item.id === where.id);
         for (const [key, value] of Object.entries(data)) row[key] = value?.increment ? (row[key] || 0) + value.increment : value;
@@ -146,7 +140,7 @@ test('delivery attaches the PDF, records provider ID, audits Agent sharing, and 
   assert.equal(db.logs[0].status, 'SENT');
   assert.equal(db.logs[0].body.includes('%PDF'), false);
   assert.equal(db.tokens.length, 1);
-  assert.match(sends[0].html, /OPEN OFFER LETTER/);
+  assert.match(sends[0].html, /Please find the attached Offer Letter for your reference\./);
   assert.equal(sends[0].html.includes('doc-1'), false);
   assert.equal(db.audits[0].action, 'OFFER_LETTER_SHARED_BY_EMAIL');
   assert.equal(application.student.sourceAgent.linkedUserId, 'registered-agent-1');
@@ -218,16 +212,10 @@ test('temporary failures are sanitized, logged, and safely retryable', async () 
   assert.equal(db.logs[0].status, 'SENT');
 });
 
-test('Registered Agent remains blocked except for assigned tuition-payment requests', () => {
-  for (const route of ['students/student.routes.js', 'documents/document.routes.js']) {
-    const source = fs.readFileSync(path.join(__dirname, `../src/modules/${route}`), 'utf8');
-    assert.match(source, /router\.use\(authenticate, tenantContext, authorize\('SUPER_ADMIN', 'TENANT_ADMIN', 'STAFF'\)\)/);
-    assert.doesNotMatch(source, /authorize\([^)]*REGISTERED_AGENT/);
-  }
-  const applicationRoutes = fs.readFileSync(path.join(__dirname, '../src/modules/applications/application.routes.js'), 'utf8');
-  assert.match(applicationRoutes, /router\.use\(authenticate, tenantContext\)/);
-  assert.match(applicationRoutes, /tuition-request', authorize\('STAFF', 'REGISTERED_AGENT'\)/);
-  assert.match(applicationRoutes, /router\.use\(authorize\('SUPER_ADMIN', 'TENANT_ADMIN', 'STAFF'\)\)/);
+test('registered agent resource scope follows the linked active source agent', () => {
+  const access = require('../src/security/access');
+  assert.deepEqual(access.studentScope({ id: 'agent-user', role: 'REGISTERED_AGENT' }), { sourceAgent: { linkedUserId: 'agent-user', status: 'ACTIVE' } });
+  assert.deepEqual(access.applicationScope({ id: 'agent-user', role: 'REGISTERED_AGENT' }), { student: { sourceAgent: { linkedUserId: 'agent-user', status: 'ACTIVE' } } });
 });
 
 test('upload stores document without sending; protected send is a separate confirmation', () => {
@@ -237,7 +225,7 @@ test('upload stores document without sending; protected send is a separate confi
   const uploadFlow = serviceSource.slice(uploadStart, uploadEnd);
   const statusFlow = serviceSource.slice(serviceSource.indexOf('async updateStatus'), uploadStart);
   assert.match(uploadFlow, /prisma\.document\.create/);
-  assert.match(uploadFlow, /prisma\.application\.update/);
+  assert.match(uploadFlow, /atomicApplicationUpdate/);
   assert.doesNotMatch(uploadFlow, /sendOfferLetterIssued\s*\(/);
   assert.doesNotMatch(statusFlow, /sendOfferLetterIssued\s*\(/);
   const routes = fs.readFileSync(path.join(__dirname, '../src/modules/applications/application.routes.js'), 'utf8');

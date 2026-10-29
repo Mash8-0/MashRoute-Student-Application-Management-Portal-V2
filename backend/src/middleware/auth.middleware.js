@@ -1,6 +1,7 @@
 const { verifyAccessToken } = require('../utils/tokenUtils');
 const ApiResponse = require('../utils/apiResponse');
 const prisma = require('../config/database');
+const { Prisma } = require('@prisma/client');
 
 const authenticate = async (req, res, next) => {
   try {
@@ -31,11 +32,20 @@ const authenticate = async (req, res, next) => {
 
     if (!user) return ApiResponse.unauthorized(res, 'User not found');
     if (!user.isActive) return ApiResponse.unauthorized(res, 'Account deactivated');
-    if (user.tenantId && user.tenant?.status === 'SUSPENDED') {
+    if (user.tenantId && user.tenant?.status !== 'ACTIVE') {
       return ApiResponse.forbidden(res, 'Tenant account is suspended');
     }
 
     req.user = user;
+    const originalJson = res.json.bind(res);
+    res.json = (body) => {
+      const filter = (value) => {
+        if (Array.isArray(value)) return value.filter(v => !v?.isPrivate || ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(user.role) || v.authorId === user.id).map(filter);
+        if (!value || typeof value !== 'object' || value instanceof Date || Prisma.Decimal.isDecimal(value)) return value;
+        return Object.fromEntries(Object.entries(value).map(([key, val]) => [key, filter(val)]));
+      };
+      return originalJson(filter(body));
+    };
     next();
   } catch (err) {
     if (err.name === 'TokenExpiredError') {

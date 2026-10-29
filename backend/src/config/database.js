@@ -5,7 +5,7 @@ const globalForPrisma = globalThis;
 const prisma =
   globalForPrisma.prisma ||
   new PrismaClient({
-    log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+    log: [], // ORM errors can include input values; report sanitized codes at the HTTP boundary.
   });
 
 if (process.env.NODE_ENV !== 'production') {

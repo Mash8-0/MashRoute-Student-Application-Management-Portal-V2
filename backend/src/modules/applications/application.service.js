@@ -1,3 +1,4 @@
+const { atomicApplicationUpdate } = require('../communications/events');
 const path = require('path');
 const fs = require('fs').promises;
 const crypto = require('crypto');
@@ -185,27 +186,35 @@ class ApplicationService {
       }
     }
 
-    const application = await prisma.application.create({
+    const actor=await prisma.user.findUnique({where:{id:userId}});
+    const student=await require('../../security/access').student(actor,tenantId,data.studentId);
+    const ownerId=actor.role==='REGISTERED_AGENT'?student.assignedStaffId:(data.agentId||student.assignedStaffId||userId);
+    const application = await prisma.$transaction(async tx=>{
+    const created=await tx.application.create({
       data: {
         tenantId, studentId: data.studentId, universityId: academicData.universityId || data.universityId,
-        agentId: data.agentId || userId, createdById: userId, referenceNo,
+        agentId: ownerId, createdById: userId, referenceNo,
         program: data.program, intake: data.intake,
         intakeYear: data.intakeYear ? parseInt(data.intakeYear) : null,
         ...academicData,
         country: data.country,
         englishProficiency: normalizeEnglishProficiency(data.englishProficiency),
         priority: data.priority || 'MEDIUM',
-        status: 'SUBMITTED', progressPct: 0,
+        status: 'DRAFT', admissionStage: 'DRAFT', progressPct: 0,
       },
       include: this._baseInclude(),
     });
 
-    await this._recordStatusHistory(application.id, userId, null, 'SUBMITTED', 'Application submitted');
+    await tx.paymentWorkflowTask.create({data:{id:`admissions:${created.id}:1`,tenantId,studentId:created.studentId,applicationId:created.id,ownerId:ownerId||userId,taskType:'ADMISSIONS_NEXT_ACTION',title:'Select requirements and prepare internal review',dueAt:new Date(Date.now()+3*86400000),createdById:userId}});
+    await tx.notificationEvent.create({data:{tenantId,applicationId:created.id,eventKey:`${created.id}:CREATED`,eventType:'APPLICATION_CREATED',payload:{stage:'DRAFT'}}});
+    await tx.statusHistory.create({data:{applicationId:created.id,changedById:userId,toStatus:'DRAFT',notes:'Application draft created'}});
+    return created;
+    });
 
     if (io) {
       io.to(`tenant:${tenantId}`).emit('application:created', {
         id: application.id, referenceNo: application.referenceNo,
-        studentName: application.student?.fullName, status: 'SUBMITTED',
+        studentName: application.student?.fullName, status: 'DRAFT',
       });
     }
 
@@ -231,7 +240,7 @@ class ApplicationService {
       ...(intake && { intake }),
       ...(country && { country }),
       ...(studentId && { studentId }),
-      ...(userRole === 'STAFF' && { agentId: userId }),
+      AND: [require('../../security/access').applicationScope({ role: userRole, id: userId })],
       ...(search && {
         OR: [
           { referenceNo: { contains: search, mode: 'insensitive' } },
@@ -285,7 +294,7 @@ class ApplicationService {
 
   async getApplication(id, tenantId, userId, userRole) {
     const where = { id, ...(tenantId && { tenantId }), deletedAt: null };
-    if (userRole === 'STAFF') where.agentId = userId;
+    where.AND = [require('../../security/access').applicationScope({ role: userRole, id: userId })];
 
     const application = await prisma.application.findFirst({
       where, include: this._detailInclude(),
@@ -297,7 +306,9 @@ class ApplicationService {
   // ─── Update basic fields ───────────────────────────────────────────────────
 
   async updateApplication(id, tenantId, data) {
-    await this._assertExists(id, tenantId);
+    const current = await this._assertExists(id, tenantId);
+    require('../workspace/workspace.service').assertRevision(current.admissionVersion,data.admissionVersion);
+    if (!['DRAFT','ACTION_REQUIRED'].includes(current.admissionStage)) throw { statusCode: 409, message: 'Return the application for correction before changing selections' };
     const updateData = {};
     const hasField = (field) => Object.prototype.hasOwnProperty.call(data, field);
 
@@ -319,9 +330,9 @@ class ApplicationService {
     if (hasField('priority')) updateData.priority = data.priority;
     if (hasField('rejectionReason')) updateData.rejectionReason = data.rejectionReason;
 
-    return prisma.application.update({
-      where: { id },
-      data: updateData,
+    return atomicApplicationUpdate({
+      where: { id, admissionVersion:data.admissionVersion },
+      data: { ...updateData, admissionVersion: { increment: 1 } },
       include: this._baseInclude(),
     });
   }
@@ -344,7 +355,7 @@ class ApplicationService {
 
     const oldStatus = application.status;
 
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
       where: { id },
       data: {
         isAccepted: true,
@@ -413,7 +424,7 @@ class ApplicationService {
 
     const progressPct = STATUS_PROGRESS[newStatus] ?? application.progressPct;
 
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
       where: { id },
       data: {
         status: newStatus, progressPct,
@@ -461,7 +472,7 @@ class ApplicationService {
 
     const application = await this._assertExists(id, tenantId);
 
-    if (!['AWAITING_OFFER_LETTER', 'OFFER_LETTER_ISSUED'].includes(application.status)) {
+    if (!['SUBMITTED_TO_UNIVERSITY','UNDER_UNIVERSITY_REVIEW','CONDITIONAL_OFFER','FULL_OFFER_ISSUED'].includes(application.admissionStage) && !['AWAITING_OFFER_LETTER', 'OFFER_LETTER_ISSUED'].includes(application.status)) {
       throw { statusCode: 400, message: 'Offer Letter can only be uploaded when awaiting or issuing the Offer Letter' };
     }
 
@@ -491,11 +502,10 @@ class ApplicationService {
       },
     });
 
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
       where: { id },
       data: {
-        status: 'OFFER_LETTER_ISSUED',
-        progressPct: STATUS_PROGRESS.OFFER_LETTER_ISSUED,
+        // Uploading evidence alone does not assert an admissions decision.
         offerLetterUrl: fileUrl,
         offerLetterUploadedById: userId,
         offerLetterUploadedAt: new Date(),
@@ -503,7 +513,7 @@ class ApplicationService {
       include: this._detailInclude(),
     });
     if (application.status !== 'OFFER_LETTER_ISSUED') {
-      await this._recordStatusHistory(id, userId, application.status, 'OFFER_LETTER_ISSUED', 'Offer Letter uploaded successfully');
+      await this._recordStatusHistory(id, userId, application.status, application.status, 'Offer Letter evidence uploaded; admissions confirmation required');
     }
     whatsapp.notify('offer_letter_uploaded', updated);
     return updated;
@@ -556,7 +566,7 @@ class ApplicationService {
       },
     });
 
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
       where: { id },
       data: {
         paymentProofUrl: fileUrl,
@@ -626,9 +636,9 @@ class ApplicationService {
       orderBy: { createdAt: 'desc' },
     }) : null;
     if (document) await documentService.deleteDocument(document.id, tenantId);
-    if (!document) await this._deleteStoredWorkflowFile(fileUrl);
+    // Retain unlinked legacy bytes as well; clearing the active workflow must not erase historical evidence.
 
-    return prisma.application.update({
+    return atomicApplicationUpdate({
       where: { id },
       data: definition.clear,
       include: this._detailInclude(),
@@ -651,7 +661,7 @@ class ApplicationService {
       throw { statusCode: 400, message: 'Payment is already verified' };
     }
 
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
       where: { id },
       data: {
         paymentVerifiedById: userId,
@@ -681,68 +691,22 @@ class ApplicationService {
     }
 
     const oldStatus = application.status;
-
-    const updated = await prisma.application.update({
-      where: { id },
-      data: {
-        invoiceIssuedById: userId,
-        invoiceIssuedAt: new Date(),
-        status: 'EMGS_PROCESSING',
-        progressPct: STATUS_PROGRESS['EMGS_PROCESSING'],
-        emgsPercentage: 0,
-      },
+    let emgsInvoice = await prisma.invoice.findFirst({
+      where: { tenantId, applicationId: id, invoiceType: 'EMGS', status: { notIn: ['CANCELLED', 'AMENDED'] } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!emgsInvoice) throw { statusCode: 422, message: 'Create the EMGS invoice in payment setup first' };
+    if (emgsInvoice.status === 'DRAFT') {
+      emgsInvoice = await require('../invoices/invoice.service').generateInvoice(emgsInvoice.id, tenantId, { id: userId, role: userRole, tenantId });
+    }
+    if (!emgsInvoice.pdfUrl) throw { statusCode: 422, message: 'The historical invoice needs PDF reconciliation before processing can start' };
+    // Publish the PDF first. A storage failure leaves a retryable draft and no workflow change.
+    const updated = await atomicApplicationUpdate({
+      where: { id, invoiceIssuedAt: null, emgsPaymentStatus: { in: ['FULLY_PAID', 'OVERPAID', 'NOT_REQUIRED'] } },
+      data: { invoiceIssuedById: userId, invoiceIssuedAt: new Date(), status: 'EMGS_PROCESSING', progressPct: STATUS_PROGRESS.EMGS_PROCESSING, emgsPercentage: 0 },
+      auditContext: { actorId: userId, action: 'EMGS_INVOICE_ISSUED', invoiceId: emgsInvoice.id },
       include: this._detailInclude(),
     });
-
-    // The EMGS payment ledger creates its invoice as a draft during payment
-    // setup. Issuing it here publishes that same invoice instead of leaving the
-    // financial record in DRAFT while the application enters EMGS processing.
-    await prisma.invoice.updateMany({
-      where: { tenantId, applicationId: id, invoiceType: 'EMGS', status: 'DRAFT' },
-      data: { status: 'ISSUED', issuedAt: new Date(), issuedById: userId },
-    });
-
-    // Generate the issued EMGS folio and expose it in the student's Documents
-    // tab, matching the tuition-folio workflow.
-    const emgsInvoice = await prisma.invoice.findFirst({
-      where: { tenantId, applicationId: id, invoiceType: 'EMGS', status: 'ISSUED' },
-      orderBy: { createdAt: 'desc' },
-      include: { InvoiceItem: { orderBy: { sortOrder: 'asc' } }, Payment: true },
-    });
-    if (emgsInvoice && !emgsInvoice.pdfUrl) {
-      const pdfApplication = await prisma.application.findFirst({
-        where: { id, tenantId },
-        include: { student: true, university: true, tenant: true },
-      });
-      const { generateInvoicePdf } = require('../../services/invoicePdf');
-      const pdfPath = await generateInvoicePdf({
-        invoice: { ...emgsInvoice, items: emgsInvoice.InvoiceItem },
-        payment: emgsInvoice.Payment,
-        application: pdfApplication,
-        tenant: pdfApplication.tenant,
-      });
-      const ctx = await this._namingContext(pdfApplication);
-      const stored = await this._uploadNamed(
-        { path: pdfPath, originalname: `${emgsInvoice.invoiceNo}.pdf`, mimetype: 'application/pdf', _keepOnDisk: false },
-        `EMGS Folio ${ctx.passport} ${ctx.name}`,
-        pdfApplication,
-        ctx,
-      );
-      await fs.unlink(pdfPath).catch(() => {});
-      await prisma.$transaction(async (tx) => {
-        await tx.document.updateMany({
-          where: { tenantId, applicationId: id, type: 'INVOICE', deletedAt: null, notes: { startsWith: 'Generated EMGS folio' } },
-          data: { deletedAt: new Date(), isActive: false },
-        });
-        await tx.document.create({ data: {
-          tenantId, studentId: pdfApplication.studentId, applicationId: id, uploadedById: userId,
-          type: 'INVOICE', status: 'UPLOADED', originalName: `${emgsInvoice.invoiceNo}.pdf`, fileName: `${emgsInvoice.invoiceNo}.pdf`,
-          fileUrl: stored.fileUrl, mimeType: 'application/pdf', publicId: stored.publicId,
-          fileSource: stored.publicId ? 'google_drive' : 'local', documentStage: 'payment', notes: `Generated EMGS folio ${emgsInvoice.invoiceNo}`,
-        } });
-        await tx.invoice.update({ where: { id: emgsInvoice.id }, data: { pdfUrl: stored.fileUrl, generatedByUserId: userId } });
-      });
-    }
 
     await this._recordStatusHistory(id, userId, oldStatus, 'EMGS_PROCESSING',
       notes || 'Invoice issued — EMGS workflow started', 0);
@@ -764,7 +728,7 @@ class ApplicationService {
 
   // ─── Update EMGS Progress (TENANT_ADMIN only) ─────────────────────────────
 
-  async updateEmgsProgress(id, tenantId, userId, userRole, percentage, notes, io) {
+  async updateEmgsProgress(id, tenantId, userId, userRole, percentage, notes, io, evidence = {}) {
     if (userRole !== 'TENANT_ADMIN' && userRole !== 'SUPER_ADMIN') {
       throw { statusCode: 403, message: 'Only Tenant Admin can update EMGS progress' };
     }
@@ -776,9 +740,11 @@ class ApplicationService {
 
     const application = await this._assertExists(id, tenantId);
 
-    if (!application.invoiceIssuedAt) {
-      throw { statusCode: 400, message: 'Invoice must be issued before EMGS progress can be updated' };
-    }
+    if(!application.emgsSubmission)throw {statusCode:422,message:'Record the confirmed EMGS submission reference and evidence first'};
+    if(!String(evidence.source||'').trim())throw {statusCode:400,message:'Record the official update source'};
+    const proof=await require('../../security/access').document({id:userId,role:userRole,tenantId},tenantId,evidence.evidenceDocumentId);
+    if(proof.applicationId!==id)throw {statusCode:400,message:'Use evidence from this application'};
+
     if (application.status !== 'EMGS_PROCESSING' && application.status !== 'COMPLETED') {
       throw { statusCode: 400, message: 'Application must be in EMGS Processing stage' };
     }
@@ -789,7 +755,8 @@ class ApplicationService {
     // at "Awaiting for eVisa" (only if it hasn't been started yet).
     const autoPostEval = pct === 70 && !application.postEvalStatus ? { postEvalStatus: 'AWAITING_EVISA' } : {};
 
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
+      auditContext:{actorId:userId,action:'EMGS_PROGRESS_RECORDED',source:String(evidence.source).slice(0,300),evidenceDocumentId:proof.id,percentage:pct,recordedAt:new Date().toISOString()},
       where: { id },
       data: {
         emgsPercentage: pct,
@@ -841,6 +808,7 @@ class ApplicationService {
 
     const application = await this._assertExists(id, tenantId);
 
+    if (!EMGS_STEPS.includes(application.emgsPercentage)) throw { statusCode: 422, message: 'Reconcile the legacy internal EMGS value against official evidence first' };
     if ((application.emgsPercentage || 0) < 70) {
       throw { statusCode: 400, message: 'eVAL Approved (70%) must be reached before the post-eVAL workflow.' };
     }
@@ -854,19 +822,22 @@ class ApplicationService {
     if ((status === 'UNDER_ARRIVAL' || status === 'ARRIVAL_COMPLETED') && !application.evisaUrl) {
       throw { statusCode: 400, message: 'Upload the eVisa document before moving to this stage.' };
     }
-    // Completing arrival requires the flight ticket and a verified tuition payment.
+    const paymentPolicy = await require('../workspace/operationsPolicy')(application);
+    // Arrival confirmation retains its own evidence and configured payment prerequisites.
     if (status === 'ARRIVAL_COMPLETED') {
       if (!application.flightTicketUrl) {
         throw { statusCode: 400, message: 'Upload the flight ticket before completing arrival.' };
       }
-      if (application.tuitionVerificationStatus !== 'VERIFIED') {
+      if (paymentPolicy.emgsPaymentTiming === 'BEFORE_ARRIVAL' && !['FULLY_PAID', 'OVERPAID', 'NOT_REQUIRED'].includes(application.emgsPaymentStatus)) throw { statusCode: 422, message: 'Verify EMGS fees before confirming arrival under this application policy' };
+      if (paymentPolicy.tuitionBeforeArrival && application.tuitionVerificationStatus !== 'VERIFIED') {
         throw { statusCode: 400, message: 'Tuition payment must be verified before completing arrival.' };
       }
     }
 
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
       where: { id },
-      data: { postEvalStatus: status },
+      data: { postEvalStatus: status, ...(status === 'ARRIVAL_COMPLETED' ? { arrivalStatus: 'ARRIVED' } : {}) },
+      auditContext: { actorId: userId, action: 'POST_EVAL_STAGE_RECORDED', stage: status, source: 'Authorized operator confirmation' },
       include: this._baseInclude(),
     });
 
@@ -897,9 +868,9 @@ class ApplicationService {
     if (arrivalDate) data.arrivalDate = new Date(arrivalDate);
     if (flightDate) data.flightDate = new Date(flightDate);
 
-    data.arrivalStatus = 'ARRIVED';
+    if (!application.arrivalStatus || application.arrivalStatus === 'PLANNED') data.arrivalStatus = 'PLANNED';
 
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
       where: { id },
       data,
       include: this._baseInclude(),
@@ -924,7 +895,7 @@ class ApplicationService {
     const ctx = await this._namingContext(application);
     const { fileUrl } = await this._uploadNamed(file, `eVisa ${ctx.passport} ${ctx.name} ${ctx.univId}`, application, ctx);
 
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
       where: { id },
       data: {
         evisaUrl: fileUrl,
@@ -944,7 +915,7 @@ class ApplicationService {
     // Drive: EMGS Approval {Passport} {Name} {University ID}
     const ctx = await this._namingContext(application);
     const { fileUrl } = await this._uploadNamed(file, `EMGS Approval ${ctx.passport} ${ctx.name} ${ctx.univId}`, application, ctx);
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
       where: { id },
       data: { emgsApprovalUrl: fileUrl, emgsApprovalUploadedById: userId, emgsApprovalUploadedAt: new Date() },
       include: this._baseInclude(),
@@ -960,7 +931,7 @@ class ApplicationService {
     // Drive: eVal {Passport} {Name} {University ID}
     const ctx = await this._namingContext(application);
     const { fileUrl } = await this._uploadNamed(file, `eVal ${ctx.passport} ${ctx.name} ${ctx.univId}`, application, ctx);
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
       where: { id },
       data: { evalApprovalUrl: fileUrl, evalApprovalUploadedById: userId, evalApprovalUploadedAt: new Date() },
       include: this._baseInclude(),
@@ -981,7 +952,7 @@ class ApplicationService {
     const ctx = await this._namingContext(application);
     const { fileUrl } = await this._uploadNamed(file, `Tuition Payment ${ctx.passport} ${ctx.name} ${ctx.date}`, application, ctx);
 
-    return prisma.application.update({
+    return atomicApplicationUpdate({
       where: { id },
       data: {
         tuitionProofUrl: fileUrl,
@@ -1010,111 +981,16 @@ class ApplicationService {
     });
   }
 
-  async openTuitionPayment(id, tenantId, userId, userRole, data) {
-    if (!['TENANT_ADMIN', 'SUPER_ADMIN'].includes(userRole)) throw { statusCode: 403, message: 'Only admins can open tuition payment and generate the folio.' };
-    const application = await prisma.application.findFirst({ where: { id, tenantId, deletedAt: null }, include: { student: true, university: true, tenant: true } });
-    if (!application) throw { statusCode: 404, message: 'Application not found' };
-    if (!application.evisaUrl || !application.emgsApprovalUrl || !application.evalApprovalUrl) throw { statusCode: 400, message: 'eVisa, EMGS Approval, and eVAL Approval must all be uploaded first.' };
-    const amount = Number(data.amount);
-    if (!Number.isFinite(amount) || amount <= 0) throw { statusCode: 400, message: 'A valid tuition amount is required.' };
-    const dueDate = new Date(data.dueDate);
-    if (Number.isNaN(dueDate.getTime())) throw { statusCode: 400, message: 'A valid tuition due date is required.' };
-    const currency = String(data.currency || 'MYR').toUpperCase();
-    const accountType = data.accountType === 'UNIVERSITY_ACCOUNT' ? 'UNIVERSITY_ACCOUNT' : 'TENANT_ACCOUNT';
-    const destinationAccount = await prisma.paymentDestinationAccount.findFirst({ where: {
-      id: data.destinationAccountId, tenantId, accountType, currency, isActive: true, archivedAt: null,
-      ...(accountType === 'UNIVERSITY_ACCOUNT' ? { universityId: application.universityId } : {}),
-    } });
-    if (!destinationAccount) throw { statusCode: 400, message: 'Select an eligible active payment account for this destination and currency.' };
-    const paymentAccountSnapshot = {
-      accountType: destinationAccount.accountType, accountLabel: destinationAccount.label,
-      accountHolderName: destinationAccount.accountHolderName, bankName: destinationAccount.bankName,
-      maskedAccountNumber: destinationAccount.maskedAccountNumber, protectedAccountNumber: destinationAccount.accountNumber,
-      currency: destinationAccount.currency,
-      branchName: destinationAccount.branchName, swiftBic: destinationAccount.swiftBic,
-      iban: destinationAccount.iban, routingNumber: destinationAccount.routingNumber,
-      paymentInstructions: destinationAccount.paymentInstructions,
-    };
-
-    const result = await prisma.$transaction(async (tx) => {
-      let payment = await tx.payment.findFirst({ where: { tenantId, applicationId: id, paymentType: 'TUITION' }, orderBy: { createdAt: 'desc' } });
-      if (payment) payment = await tx.payment.update({ where: { id: payment.id }, data: { amount, currency, dueDate, description: 'Tuition Fees', notes: data.notes || null } });
-      else payment = await tx.payment.create({ data: { tenantId, studentId: application.studentId, applicationId: id, amount, currency, dueDate, status: 'PENDING', paymentType: 'TUITION', description: 'Tuition Fees', notes: data.notes || null, submittedByUserId: userId, submittedByRole: userRole } });
-      await tx.invoice.updateMany({ where: { tenantId, applicationId: id, invoiceType: 'TUITION', status: { not: 'CANCELLED' } }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelledById: userId } });
-      const invoiceId = crypto.randomUUID();
-      const invoiceNo = `TUI-${new Date().getUTCFullYear()}-${invoiceId.slice(0, 8).toUpperCase()}`;
-      const invoice = await tx.invoice.create({ data: {
-        id: invoiceId, tenantId, applicationId: id, studentId: application.studentId, paymentId: payment.id,
-        invoiceNo, displayInvoiceNo: invoiceNo, invoiceType: 'TUITION', amount, subtotal: amount, grandTotal: amount,
-        currency, status: 'DRAFT', dueDate, updatedAt: new Date(), createdById: userId,
-        studentName: application.student.fullName, passportNo: application.student.passportNumber,
-        studentEmail: application.student.email, studentPhone: application.student.phone,
-        universityName: application.university?.name, programmeName: application.program, intake: application.intake,
-        referenceNo: application.referenceNo, tenantName: application.tenant.name, tenantEmail: application.tenant.email,
-        tenantPhone: application.tenant.phone, tenantAddress: application.tenant.address,
-        paymentDestinationType: accountType, destinationAccountId: destinationAccount.id, paymentAccountSnapshot,
-        notes: data.notes || 'Please pay the tuition fees by the due date and upload payment proof in MashRoute.',
-      } });
-      await tx.invoiceItem.create({ data: { id: crypto.randomUUID(), invoiceId, description: data.description || 'Tuition Fees', quantity: 1, unitPrice: amount, amount, updatedAt: new Date() } });
-      await tx.invoiceRequest.updateMany({ where: { tenantId, applicationId: id, requestStatus: 'REQUESTED' }, data: { requestStatus: 'COMPLETED', reviewedBy: userId, reviewedAt: new Date(), updatedAt: new Date() } });
-      return { payment, invoice };
-    });
-
-    const { generateInvoicePdf } = require('../../services/invoicePdf');
-    const invoiceWithItems = { ...result.invoice, items: [{ description: data.description || 'Tuition Fees', quantity: 1, unitPrice: amount, amount }] };
-    const pdfPath = await generateInvoicePdf({ invoice: invoiceWithItems, payment: result.payment, application, tenant: application.tenant });
-    const ctx = await this._namingContext(application);
-    const localInvoiceDir = path.resolve(__dirname, '../../../uploads/temp');
-    await fs.mkdir(localInvoiceDir, { recursive: true });
-    const localInvoicePath = path.join(localInvoiceDir, `${result.invoice.invoiceNo}.pdf`);
-    await fs.copyFile(pdfPath, localInvoicePath);
-    await fs.unlink(pdfPath).catch(() => {});
-    const stored = await this._uploadNamed({ path: localInvoicePath, originalname: `${result.invoice.invoiceNo}.pdf`, mimetype: 'application/pdf', _keepOnDisk: false }, `Tuition Folio ${ctx.passport} ${ctx.name}`, application, ctx);
-    const issuedAt = new Date();
-    const invoice = await prisma.$transaction(async (tx) => {
-      // Only the current folio should appear in Documents. Keep superseded rows
-      // as soft-deleted history when a revised tuition folio is generated.
-      await tx.document.updateMany({
-        where: { tenantId, applicationId: id, type: 'TUITION_INVOICE', deletedAt: null },
-        data: { deletedAt: issuedAt, isActive: false },
-      });
-      await tx.document.create({
-        data: {
-          tenantId,
-          studentId: application.studentId,
-          applicationId: id,
-          uploadedById: userId,
-          type: 'TUITION_INVOICE',
-          status: 'UPLOADED',
-          originalName: `${result.invoice.invoiceNo}.pdf`,
-          fileName: `${result.invoice.invoiceNo}.pdf`,
-          fileUrl: stored.fileUrl,
-          mimeType: 'application/pdf',
-          publicId: stored.publicId,
-          fileSource: stored.publicId ? 'google_drive' : 'local',
-          documentStage: 'tuition',
-          notes: `Generated tuition folio ${result.invoice.invoiceNo}`,
-        },
-      });
-      return tx.invoice.update({
-        where: { id: result.invoice.id },
-        data: { status: 'ISSUED', pdfUrl: stored.fileUrl, issuedAt, issuedById: userId, generatedByUserId: userId },
-      });
-    });
-    const updated = await prisma.application.update({ where: { id }, data: { tuitionInvoiceIssuedAt: new Date(), tuitionInvoiceIssuedById: userId }, include: this._detailInclude() });
-
-    try {
-      const attachments = await Promise.all([
-        readWorkflowEmailAttachment(updated.evisaUrl, 'eVisa.pdf'),
-        readWorkflowEmailAttachment(updated.emgsApprovalUrl, 'EMGS Approval.pdf'),
-        readWorkflowEmailAttachment(updated.evalApprovalUrl, 'eVAL Approval.pdf'),
-        readWorkflowEmailAttachment(invoice.pdfUrl, 'Tuition Fees Folio.pdf'),
-      ]);
-      const totalBytes = attachments.reduce((sum, attachment) => sum + attachment.content.length, 0);
-      if (totalBytes > EVISA_ATTACHMENTS_TOTAL_MAX_BYTES) throw new Error('Combined approval and tuition folio attachments exceed the email size limit');
-      emailNotify.notify('evisa_approved', updated, { title: 'eVisa Approved — Tuition Payment Opened', subject: 'MashRoute: eVisa Approved and Tuition Fees Folio', status: 'TUITION PAYMENT OPEN', message: 'The eVisa is approved and tuition payment is now open. The eVisa, EMGS Approval, eVAL Approval, and tuition fees folio are attached.', attachments });
-    } catch (error) { console.error('[email] tuition folio notification skipped:', error?.message || error); }
-    return { application: updated, invoice };
+  async openTuitionPayment(id,tenantId,userId,userRole,data) {
+    if(!['TENANT_ADMIN','SUPER_ADMIN'].includes(userRole))throw {statusCode:403,message:'Finance administrator required'};
+    const application=await this._assertExists(id,tenantId);
+    if(!application.evisaUrl||!application.emgsApprovalUrl||!application.evalApprovalUrl)throw {statusCode:422,message:'Record eVisa, EMGS approval and eVAL evidence first'};
+    if(await prisma.paymentFeeSection.count({where:{tenantId,applicationId:id,category:'TUITION_FEE',status:{not:'CANCELLED'}}}))throw {statusCode:409,message:'Review the existing tuition fee in the student payments workspace'};
+    const service=require('../invoices/invoice.service');const actor={id:userId,role:userRole,tenantId};
+    const draft=await service.createDraft(tenantId,actor,{...data,applicationId:id,invoiceType:'TUITION'});
+    const invoice=await service.generateInvoice(draft.id,tenantId,actor);
+    const updated=await atomicApplicationUpdate({where:{id},data:{tuitionInvoiceIssuedAt:new Date(),tuitionInvoiceIssuedById:userId},include:this._detailInclude()});
+    return {application:updated,invoice};
   }
 
   // ─── Verify / Reject Tuition (TENANT_ADMIN only) ──────────────────────────
@@ -1133,7 +1009,7 @@ class ApplicationService {
     const now = new Date();
 
     if (action === 'reject') {
-      return prisma.application.update({
+      return atomicApplicationUpdate({
         where: { id },
         data: {
           tuitionVerificationStatus: 'REJECTED',
@@ -1146,7 +1022,7 @@ class ApplicationService {
     }
 
     // Verify (approve) → also issue the tuition invoice as before
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
       where: { id },
       data: {
         tuitionVerificationStatus: 'VERIFIED',
@@ -1176,7 +1052,7 @@ class ApplicationService {
     }
     await this._assertExists(id, tenantId);
 
-    const updated = await prisma.application.update({
+    const updated = await atomicApplicationUpdate({
       where: { id },
       data: { commissionStatus: status, commissionStatusAt: new Date() },
       include: this._baseInclude(),
@@ -1197,14 +1073,14 @@ class ApplicationService {
       include: { author: { select: { firstName: true, lastName: true, avatar: true } } },
     });
     if (io) {
-      io.to(`tenant:${tenantId}`).emit('application:noteAdded', { applicationId, note });
+      io.to(`user:${authorId}`).emit('application:noteAdded', { applicationId });
     }
     return note;
   }
 
   async getNotes(applicationId, tenantId, userId, userRole) {
     const where = { applicationId };
-    if (userRole === 'STAFF') {
+    if (!['TENANT_ADMIN', 'SUPER_ADMIN'].includes(userRole)) {
       where.OR = [{ isPrivate: false }, { authorId: userId }];
     }
     return prisma.applicationNote.findMany({
@@ -1231,7 +1107,7 @@ class ApplicationService {
       throw { statusCode: 403, message: 'Only Tenant Admin can delete applications' };
     }
     await this._assertExists(id, tenantId);
-    return prisma.application.update({ where: { id }, data: { deletedAt: new Date() } });
+    return atomicApplicationUpdate({ where: { id }, data: { deletedAt: new Date() } });
   }
 
   async restoreApplication(id, tenantId) {
@@ -1243,7 +1119,7 @@ class ApplicationService {
     if (application.student.deletedAt) {
       throw { statusCode: 409, message: 'Restore the student profile before restoring this application' };
     }
-    return prisma.application.update({
+    return atomicApplicationUpdate({
       where: { id },
       data: { deletedAt: null },
       include: this._listInclude(),
@@ -1251,6 +1127,8 @@ class ApplicationService {
   }
 
   async permanentlyDeleteApplication(id, tenantId) {
+    throw { statusCode: 409, message: 'Applications retain financial, document and submission history; use archive instead' };
+
     const application = await prisma.application.findFirst({
       where: { id, ...(tenantId && { tenantId }), deletedAt: { not: null } },
       select: { id: true },

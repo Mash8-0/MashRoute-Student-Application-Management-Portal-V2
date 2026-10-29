@@ -136,13 +136,13 @@ export default function Dashboard() {
           onClick={() => goStatus('VISA_APPROVED')}
         />
         <KPICard
-          title="Revenue"
-          value={loading ? '—' : formatCurrency(overview.totalRevenue)}
+          title="Company finance"
+          value="View balances"
           icon={CreditCard}
           color="purple"
           loading={loading}
           subtitle={`${overview.paidInvoices || 0} paid invoices`}
-          onClick={() => navigate('/payments')}
+          onClick={() => navigate('/finance')}
         />
       </div>
 

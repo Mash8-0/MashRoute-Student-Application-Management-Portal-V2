@@ -61,7 +61,7 @@ test('finance routes expose account lifecycle and proof review without registere
   assert.match(source, /transactions\/:id\/verify/);
   assert.match(source, /transactions\/:id\/reject/);
   assert.match(source, /transactions\/:id\/reverse/);
-  assert.doesNotMatch(source, /REGISTERED_AGENT/);
+  assert.match(source, /resourceParam/);
 });
 
 test('student payment UI manages the EMGS ledger without leaving the student', () => {
@@ -85,19 +85,19 @@ test('schema and migration enforce application ledger and idempotent active EMGS
 
 test('EMGS routes remain finance-role protected and tenant context is server-derived', () => {
   const source = fs.readFileSync(path.join(__dirname, '../src/modules/payments/emgsPayment.routes.js'), 'utf8');
-  assert.match(source, /authenticate, tenantContext, authorize\('SUPER_ADMIN', 'TENANT_ADMIN', 'STAFF'\)/);
+  assert.match(source, /authenticate, tenantContext, authorize\('SUPER_ADMIN', 'TENANT_ADMIN', 'STAFF', 'REGISTERED_AGENT'\)/);
   assert.match(source, /post\('\/accounts', authorize\('SUPER_ADMIN', 'TENANT_ADMIN'\)/);
   assert.match(source, /req\.tenantId/);
   assert.doesNotMatch(source, /req\.body\.tenantId/);
 });
 
-test('offer-letter upload advances the workflow only after successful file persistence', () => {
+test('offer-letter upload preserves evidence without fabricating an admissions decision', () => {
   const source = fs.readFileSync(path.join(__dirname, '../src/modules/applications/application.service.js'), 'utf8');
   const start = source.indexOf('async uploadOfferLetter');
   const end = source.indexOf('async retryOfferLetterIssuedEmail', start);
   const flow = source.slice(start, end);
-  assert.ok(flow.indexOf('this._uploadNamed') < flow.indexOf("status: 'OFFER_LETTER_ISSUED'"));
-  assert.match(flow, /status: 'OFFER_LETTER_ISSUED'/);
+  assert.match(flow, /this\._uploadNamed/);
+  assert.doesNotMatch(flow, /status: 'OFFER_LETTER_ISSUED'/);
 });
 
 test('frontend presents setup, postpone, and not-required decisions after offer upload', () => {

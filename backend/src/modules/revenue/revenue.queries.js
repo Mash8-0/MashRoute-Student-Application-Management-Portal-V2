@@ -24,7 +24,7 @@ async function resolveViewer(tenantId, user) {
 }
 
 function scopedWhere(tenantId, viewer, filters = {}) {
-  const where = { tenantId };
+  const where = { tenantId, currency: filters.currency || 'MYR', status: { notIn: ['CANCELLED','REFUNDED'] } };
   if (viewer.studentIds) where.studentId = { in: viewer.studentIds.length ? viewer.studentIds : ['__none__'] };
   if (filters.dateFrom || filters.dateTo) where.revenueDate = { ...(filters.dateFrom && { gte: new Date(filters.dateFrom) }), ...(filters.dateTo && { lte: new Date(filters.dateTo) }) };
   if (filters.universityId) where.universityId = filters.universityId;

@@ -67,22 +67,6 @@ async function auditAccess(result, req, db = prisma) {
   if (result.allowed) await db.offerLetterAccessToken.update({ where: { id: record.id }, data: { openedAt: new Date(), lastAccessedAt: new Date(), accessCount: { increment: 1 } } });
 }
 
-async function readDocument(document) {
-  if (document.fileSource !== 'google_drive' && !/^https?:\/\//i.test(document.fileUrl || '')) {
-    const uploadsRoot = path.resolve(process.cwd(), 'uploads');
-    const candidate = path.resolve(process.cwd(), String(document.fileUrl || '').replace(/^\/+/, ''));
-    if (!candidate.startsWith(`${uploadsRoot}${path.sep}`)) throw new Error('Document storage path is not permitted');
-    return fs.readFile(candidate);
-  }
-  const url = new URL(document.fileUrl);
-  const hosts = ['drive.google.com', 'www.googleapis.com', 'lh3.googleusercontent.com', 'mashroute.com', 'www.mashroute.com', ...String(process.env.OFFER_LETTER_STORAGE_HOSTS || '').split(',').map((v) => v.trim()).filter(Boolean)];
-  if (url.protocol !== 'https:' || !hosts.includes(url.hostname)) throw new Error('Document storage host is not permitted');
-  const response = await fetch(url, { signal: AbortSignal.timeout(10000), redirect: 'error' });
-  if (!response.ok) throw new Error('Document could not be loaded');
-  const buffer = Buffer.from(await response.arrayBuffer());
-  const max = Number(process.env.OFFER_LETTER_PREVIEW_MAX_BYTES) || 20 * 1024 * 1024;
-  if (buffer.length > max) throw new Error('Document exceeds preview size limit');
-  return buffer;
-}
+async function readDocument(document) { return require('../security/privateFiles').readStoredFile(document); }
 
 module.exports = { ACTION, TOKEN_VERSION, tokenHash, ttlHours, createAccess, revokeForRecipient, validateAccess, auditAccess, readDocument };

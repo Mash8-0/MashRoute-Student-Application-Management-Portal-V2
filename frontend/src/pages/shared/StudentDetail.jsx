@@ -1,3 +1,7 @@
+import StudentProfilePanel from '../../components/students/StudentProfilePanel';
+import StudentCommunication from '../../components/workspace/StudentCommunication';
+import WorkspaceOverview from '../../components/workspace/WorkspaceOverview';
+import EducationEditor from '../../components/workspace/EducationEditor';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Edit, Plus, FileText, Loader2, Trash2, Receipt, CheckCircle2, CreditCard, Upload, Eye, ShieldCheck } from 'lucide-react';
@@ -44,13 +48,13 @@ function AcademicRow({ label, institution, grade, year }) {
 export default function StudentDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams,setSearchParams] = useSearchParams();
   const { user } = useAuthStore();
   const [student, setStudent] = useState(null);
   const [applications, setApplications] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState(searchParams.get('tab') === 'payment' ? 'payment' : 'overview');
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'overview');
   const [selectedPaymentApplicationId, setSelectedPaymentApplicationId] = useState(searchParams.get('tuitionApp') || '');
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [deletingDoc, setDeletingDoc] = useState(null);
@@ -59,7 +63,7 @@ export default function StudentDetail() {
   const [transferTo, setTransferTo] = useState('');
   const [transferring, setTransferring] = useState(false);
 
-  const canEdit = ['TENANT_ADMIN', 'STAFF', 'SUPER_ADMIN'].includes(user?.role);
+  const canEdit = ['TENANT_ADMIN', 'STAFF', 'SUPER_ADMIN', 'REGISTERED_AGENT'].includes(user?.role);
   const canDelete = ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(user?.role);
   const canTransfer = ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(user?.role);
   const canVerifyPayment = ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(user?.role);
@@ -188,7 +192,7 @@ export default function StudentDetail() {
 
   if (!student) return null;
 
-  const tabs = ['overview', 'applications', 'payment', 'documents'];
+  const tabs = ['overview', 'profile', 'education and english', 'applications', 'documents', 'payment', 'communication', 'activity'];
 
   // Workflow documents uploaded against this student's applications (offer letter,
   // payment, EMGS/eVAL approvals, eVisa, flight ticket, tuition proof).
@@ -223,7 +227,7 @@ export default function StudentDetail() {
           </p>
           <p className="mt-0.5 inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
             {studentUniqueId(student)}
-          </p>
+          </p><p className="mt-1 text-xs text-muted-foreground">Source: {student.sourceAgent?.displayName||student.sourceType?.replaceAll('_',' ')||'Needs review'} · Counsellor: {student.assignedStaff?`${student.assignedStaff.firstName} ${student.assignedStaff.lastName}`:'Unassigned'} · {applications.filter(a=>!['WITHDRAWN','REJECTED','OFFER_DECLINED'].includes(a.admissionStage)).length} active applications</p>
         </div>
         {canEdit && (
           <div className="flex items-center gap-2">
@@ -250,11 +254,11 @@ export default function StudentDetail() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-border">
+      <div className="flex gap-1 overflow-x-auto border-b border-border">
         {tabs.map((tab) => (
           <button
             key={tab}
-            onClick={() => setActiveTab(tab)}
+            onClick={() => {setActiveTab(tab);setSearchParams(p=>{p.set('tab',tab);return p;});}}
             className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium capitalize transition-colors border-b-2 -mb-px ${
               activeTab === tab ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
@@ -271,129 +275,11 @@ export default function StudentDetail() {
       </div>
 
       {/* ── Overview Tab ── */}
-      {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)]">
-          <Card className={`h-full ${!canTransfer ? 'lg:col-span-2' : ''}`}>
-            <CardHeader><CardTitle>Personal Information</CardTitle></CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
-                {[
-                  ['Full Name', student.fullName],
-                  ['Passport No.', student.passportNumber],
-                  ['Nationality', student.nationality],
-                  ['Date of Birth', formatDate(student.dateOfBirth)],
-                  ['Gender', student.gender],
-                  ['Email', student.email],
-                  ['Phone', student.phone],
-                  ['City / Country', [student.city, student.country].filter(Boolean).join(', ') || '—'],
-                  ['Emergency Contact', student.emergencyContact],
-                  ['Emergency Phone', student.emergencyPhone],
-                  ['Sponsor Name', student.sponsorName],
-                  ['Sponsor Contact', student.sponsorContact],
-                ].map(([label, value]) => (
-                  <div key={label} className="min-w-0">
-                    <p className="text-xs text-muted-foreground">{label}</p>
-                    <p className="break-words font-medium">{value || '—'}</p>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {canTransfer && <div className="space-y-6">
-            {canTransfer && (
-              <Card>
-                <CardHeader><CardTitle>Ownership</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Current owner</p>
-                    <p className="font-medium">
-                      {student.createdBy
-                        ? `${student.createdBy.firstName} ${student.createdBy.lastName}`
-                        : 'Unassigned'}
-                      {student.createdBy?.role === 'TENANT_ADMIN' && (
-                        <span className="ml-1 text-xs text-muted-foreground">(admin)</span>
-                      )}
-                    </p>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Staff see only the students assigned to them. Transfer to hand this profile to another staff / agent.
-                  </p>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <select
-                      value={transferTo}
-                      onChange={(e) => setTransferTo(e.target.value)}
-                      className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <option value="">Select staff / agent...</option>
-                      {staff.map((s) => (
-                        <option key={s.id} value={s.id}>{s.firstName} {s.lastName}</option>
-                      ))}
-                    </select>
-                    <Button size="sm" onClick={handleTransfer} disabled={transferring || !transferTo || transferTo === student.createdById}>
-                      {transferring ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                      Transfer
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            <Card>
-            <CardHeader><CardTitle>Agent &amp; Source</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              {student.sourceType === 'DIRECT_STUDENT' ? <p className="font-medium">Direct Student — No Agent Involved</p> : <><div><p className="text-xs text-muted-foreground">Source</p><p className="font-medium">{student.sourceType?.replaceAll('_',' ') || 'Historical / Unknown'}</p></div><div><p className="text-xs text-muted-foreground">Agent</p><p className="font-medium">{student.sourceAgent?.displayName || '—'}</p><p className="text-xs text-muted-foreground">{student.sourceAgent?.agencyName || student.sourceAgent?.email || student.sourceAgent?.phone || ''}</p></div></>}
-              <div><p className="text-xs text-muted-foreground">Assigned Internal Staff</p><p>{student.assignedStaff ? `${student.assignedStaff.firstName} ${student.assignedStaff.lastName}` : 'Unassigned'}</p></div>
-              {student.sourceUpdatedAt && <p className="text-xs text-muted-foreground">Last changed {formatDate(student.sourceUpdatedAt)}{student.sourceUpdatedBy ? ` by ${student.sourceUpdatedBy.firstName} ${student.sourceUpdatedBy.lastName}` : ''}</p>}
-            </CardContent>
-            </Card>
-          </div>}
-
-          <Card className="h-full">
-              <CardHeader><CardTitle>Academic Background</CardTitle></CardHeader>
-              <CardContent className="space-y-3">
-                <AcademicRow label="SSC / O-Level" institution={student.sscInstitution} grade={student.sscGrade} year={student.sscYear} />
-                <AcademicRow label="HSC / A-Level" institution={student.hscInstitution} grade={student.hscGrade} year={student.hscYear} />
-                <AcademicRow label="Diploma" institution={student.diplomaInstitution} grade={student.diplomaGrade} year={student.diplomaYear} />
-                <AcademicRow label="Bachelor's Degree" institution={student.bachelorInstitution} grade={student.bachelorGrade} year={student.bachelorYear} />
-                <AcademicRow label="Master's Degree" institution={student.mastersInstitution} grade={student.mastersGrade} year={student.mastersYear} />
-                {student.gpa && (
-                  <div className="pt-1">
-                    <p className="text-xs text-muted-foreground">Overall GPA / CGPA</p>
-                    <p className="text-sm font-semibold text-primary">{student.gpa}</p>
-                  </div>
-                )}
-                {!student.sscInstitution && !student.hscInstitution && !student.bachelorInstitution && !student.diplomaInstitution && !student.mastersInstitution && (
-                  <p className="text-sm text-muted-foreground py-2">No academic records added.</p>
-                )}
-              </CardContent>
-          </Card>
-
-          <Card className="h-full">
-              <CardHeader><CardTitle>English Proficiency</CardTitle></CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-                  <div>
-                    <p className="text-xs text-muted-foreground">IELTS</p>
-                    <p className="font-medium">
-                      {student.hasIELTS
-                        ? `Yes — ${student.ieltsScore || '?'} band${student.ieltsExpiry ? ` (exp. ${formatDate(student.ieltsExpiry)})` : ''}`
-                        : 'No'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">PTE Academic</p>
-                    <p className="font-medium">{student.hasPTE ? `Yes — ${student.pteScore || '?'}` : 'No'}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">MOI Certificate</p>
-                    <p className="font-medium">{student.hasMOI ? 'Yes' : 'No'}</p>
-                  </div>
-                </div>
-              </CardContent>
-          </Card>
-        </div>
-      )}
+      {activeTab === 'overview' && <WorkspaceOverview studentId={id}/>}
+      {activeTab === 'activity' && <WorkspaceOverview studentId={id} section="activity"/>}
+      {activeTab === 'education and english' && <div className="space-y-8"><EducationEditor studentId={id}/><EducationEditor studentId={id} kind="english"/></div>}
+      {activeTab === 'communication' && <StudentCommunication studentId={id}/>}
+      {activeTab === 'profile' && <StudentProfilePanel student={student} canEdit={canEdit}/>}
 
       {/* ── Applications Tab ── */}
       {activeTab === 'applications' && (
@@ -563,22 +449,8 @@ export default function StudentDetail() {
       {/* ── Documents Tab ── */}
       {activeTab === 'documents' && (
         <div className="space-y-4">
-          <DocumentTimeline
-            documents={documents}
-            canDelete={canDelete}
-            onRefresh={fetchAll}
-          />
-          <DocumentUploadSection
-            student={student}
-            documents={documents}
-            canUpload={canEdit}
-            canDelete={canDelete}
-            extraDocs={appDocs}
-            onRefresh={async () => {
-              const dRes = await documentAPI.list(id);
-              setDocuments(dRes.data.data || []);
-            }}
-          />
+
+          <StudentProfilePanel student={student} mode="documents" canEdit={canEdit} onRefresh={fetchAll}/>
         </div>
       )}
     </div>

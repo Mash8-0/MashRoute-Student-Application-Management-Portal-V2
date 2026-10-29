@@ -1,27 +1,47 @@
-import { Outlet } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { useLocation } from 'react-router-dom';
-import Sidebar from '../components/common/Sidebar';
-import Navbar from '../components/common/Navbar';
-import { Toaster } from '../components/ui/toast';
-import { useSocket } from '../hooks/useSocket';
+import { useEffect, useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "../components/ui/dialog";
+import { Outlet } from "react-router-dom";
+import { motion } from "framer-motion";
+import { useLocation } from "react-router-dom";
+import Sidebar from "../components/common/Sidebar";
+import Navbar from "../components/common/Navbar";
+import { Toaster } from "../components/ui/toast";
+import { useSocket } from "../hooks/useSocket";
 
 export default function AppLayout() {
   useSocket(); // initialise real-time connection for this session
   const location = useLocation();
+  const [mobileMenu, setMobileMenu] = useState(false);
+  useEffect(() => setMobileMenu(false), [location.pathname]);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      <Sidebar />
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <Navbar />
+    <div className="flex h-dvh overflow-hidden bg-background">
+      <div className="hidden h-full md:block">
+        <Sidebar />
+      </div>
+      <Dialog open={mobileMenu} onOpenChange={setMobileMenu}>
+        <DialogContent className="left-0 top-0 h-dvh w-[280px] max-w-[90vw] translate-x-0 translate-y-0 gap-0 rounded-none p-0 md:hidden">
+          <DialogTitle className="sr-only">Main navigation</DialogTitle>
+          <DialogDescription className="sr-only">
+            Choose a MashRoute workspace.
+          </DialogDescription>
+          <Sidebar mobile onNavigate={() => setMobileMenu(false)} />
+        </DialogContent>
+      </Dialog>
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <Navbar onMenu={() => setMobileMenu(true)} />
         <main className="flex-1 overflow-y-auto">
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.15 }}
-            className="p-6 space-y-6"
+            className="p-3 space-y-6 sm:p-6"
           >
             <Outlet />
           </motion.div>

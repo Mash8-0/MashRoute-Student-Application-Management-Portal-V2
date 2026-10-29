@@ -29,12 +29,13 @@ class PaymentService {
     });
   }
 
-  async listPayments(tenantId, query) {
+  async listPayments(tenantId, query, actor) {
     const { page, limit, skip } = getPagination(query);
     const { status, studentId, applicationId, search } = query;
 
     const where = {
       ...(tenantId && { tenantId }),
+      AND: [require('../../security/access').admin(actor) ? {} : { student: require('../../security/access').studentScope(actor) }],
       ...(status && { status }),
       ...(studentId && { studentId }),
       ...(applicationId && { applicationId }),
@@ -76,19 +77,13 @@ class PaymentService {
   }
 
   async markAsPaid(id, tenantId, receiptUrl) {
-    await this.getPayment(id, tenantId);
-    return prisma.payment.update({
-      where: { id },
-      data: {
-        status: 'PAID',
-        paidAt: new Date(),
-        receiptUrl,
-      },
-    });
+    throw { statusCode: 409, message: 'Submit payment proof and verify it through the application payment ledger' };
   }
 
   async updatePayment(id, tenantId, data) {
-    await this.getPayment(id, tenantId);
+    const current = await this.getPayment(id, tenantId);
+    if (current.status !== 'PENDING' || current.verifiedAt || current.paidAt) throw { statusCode: 409, message: 'Posted payments require a reasoned adjustment or reversal' };
+    if (data.status && data.status !== 'PENDING') throw { statusCode: 409, message: 'Use payment verification workflow' };
     return prisma.payment.update({
       where: { id },
       data: {
@@ -103,8 +98,7 @@ class PaymentService {
   }
 
   async deletePayment(id, tenantId) {
-    await this.getPayment(id, tenantId);
-    return prisma.payment.delete({ where: { id } });
+    throw { statusCode: 409, message: 'Financial records cannot be hard-deleted' };
   }
 
   async getPaymentStats(tenantId) {

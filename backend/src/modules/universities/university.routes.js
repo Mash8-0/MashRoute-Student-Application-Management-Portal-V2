@@ -10,6 +10,11 @@ const { tenantContext } = require('../../middleware/tenant.middleware');
 
 router.use(authenticate, tenantContext, authorize('SUPER_ADMIN', 'TENANT_ADMIN', 'STAFF'));
 
+const access = require('../../security/access');
+router.param('id', async (req, res, next, id) => {
+  try { await access.university(req.user, req.tenantId, id, { owned: req.method !== 'GET' && !req.path.endsWith('/commissions') }); next(); } catch (err) { next(err); }
+});
+
 const ASSIGN_INCLUDE = { assignedTenants: { select: { id: true, name: true } } };
 
 // ─── Multer (logo uploads) ──────────────────────────────────────────────────────

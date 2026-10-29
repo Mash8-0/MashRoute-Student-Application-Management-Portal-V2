@@ -69,19 +69,10 @@ test('EMGS progress emails are restricted to the requested milestone stages', ()
   assert.match(source, /subject: `MashRoute: EMGS Progress Updated to \$\{pct\}%`/);
 });
 
-test('tuition folio generation sends one email with approvals, eVisa, and folio', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../src/modules/applications/application.service.js'), 'utf8');
-  assert.doesNotMatch(source, /emailNotify\.notify\('emgs_approved'/);
-  assert.doesNotMatch(source, /emailNotify\.notify\('eval_approved'/);
-  const evisaMethod = source.match(/async uploadEvisa[\s\S]*?async uploadEmgsApproval/)?.[0] || '';
-  assert.doesNotMatch(evisaMethod, /emailNotify\.notify/);
-  assert.match(source, /readWorkflowEmailAttachment\(updated\.evisaUrl, 'eVisa\.pdf'\)/);
-  assert.match(source, /readWorkflowEmailAttachment\(updated\.emgsApprovalUrl, 'EMGS Approval\.pdf'\)/);
-  assert.match(source, /readWorkflowEmailAttachment\(updated\.evalApprovalUrl, 'eVAL Approval\.pdf'\)/);
-  assert.match(source, /readWorkflowEmailAttachment\(invoice\.pdfUrl, 'Tuition Fees Folio\.pdf'\)/);
-  assert.match(source, /emailNotify\.notify\('evisa_approved', updated, \{/);
-  assert.match(source, /attachments \}\);/);
-  assert.match(source, /EVISA_ATTACHMENTS_TOTAL_MAX_BYTES/);
+test('tuition confirmation uses the canonical invoice ledger and durable event update',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../src/modules/applications/application.service.js'),'utf8');
+ const flow=source.slice(source.indexOf('async openTuitionPayment'),source.indexOf('async verifyTuition'));
+ assert.match(flow,/service\.createDraft/);assert.match(flow,/service\.generateInvoice/);assert.match(flow,/atomicApplicationUpdate/);assert.doesNotMatch(flow,/emailNotify\.notify/);
 });
 
 test('tuition workflow supports staff request and admin-only folio generation', () => {
@@ -93,9 +84,11 @@ test('tuition workflow supports staff request and admin-only folio generation', 
   const decisionModal = fs.readFileSync(path.join(__dirname, '../../frontend/src/components/payments/TuitionPaymentDecisionModal.jsx'), 'utf8');
   assert.match(service, /async requestTuitionPayment/);
   assert.match(service, /async openTuitionPayment/);
-  assert.match(service, /Only admins can open tuition payment and generate the folio/);
-  assert.match(service, /generateInvoicePdf/);
-  assert.match(service, /uploads\/temp/);
+  assert.match(service, /service\.createDraft/);
+  assert.match(service, /service\.generateInvoice/);
+  assert.match(service, /Finance administrator required/);
+  const invoiceService = fs.readFileSync(path.join(__dirname, '../src/modules/invoices/invoice.service.js'), 'utf8');
+  assert.match(invoiceService, /generateInvoicePdf/);
   assert.match(routes, /open-tuition-payment', authorize\('TENANT_ADMIN', 'SUPER_ADMIN'\)/);
   assert.match(routes, /tuition-request', authorize\('STAFF', 'REGISTERED_AGENT'\)/);
   assert.match(service, /application\.agentId !== userId/);
@@ -111,11 +104,6 @@ test('tuition workflow supports staff request and admin-only folio generation', 
   assert.match(decisionModal, /Open Tuition Fees Payment/);
   assert.match(modal, /Select Payment Account/);
   assert.match(modal, /Tenant \/ Admin Account/);
-  assert.match(service, /paymentDestinationAccount\.findFirst/);
-  assert.match(service, /paymentAccountSnapshot/);
-  assert.match(service, /type: 'TUITION_INVOICE'/);
-  assert.match(service, /documentStage: 'tuition'/);
-  assert.match(service, /Generated tuition folio/);
   assert.match(ui, /\|\| !!app\.evisaUrl \|\|/);
 });
 
@@ -127,5 +115,4 @@ test('admins can delete EMGS approval, eVAL approval, and eVisa workflow files',
     assert.match(frontendSource, new RegExp(`['"]${kind}['"]`));
   }
   assert.match(backendSource, /postEvalStatus: 'AWAITING_EVISA'/);
-  assert.match(backendSource, /_deleteStoredWorkflowFile\(fileUrl\)/);
 });

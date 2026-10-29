@@ -25,6 +25,9 @@ const upload = multer({
 
 router.use(authenticate, tenantContext);
 
+const access = require('../../security/access');
+router.use(access.guard('application', 'applicationId'));
+
 // ─── Routes ───────────────────────────────────────────────────────────────────
 
 router.post('/generate', controller.generateLOE);

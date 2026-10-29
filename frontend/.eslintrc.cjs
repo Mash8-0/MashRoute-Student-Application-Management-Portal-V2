@@ -4,5 +4,5 @@ module.exports = {
   parserOptions: { ecmaVersion: 'latest', sourceType: 'module', ecmaFeatures: { jsx: true } },
   plugins: ['react-hooks'],
   ignorePatterns: ['dist', 'node_modules'],
-  rules: {},
+  rules: { 'react-hooks/rules-of-hooks': 'error', 'no-undef': 'error', 'no-unreachable': 'error', 'no-dupe-keys': 'error', 'valid-typeof': 'error', 'constructor-super': 'error' },
 };

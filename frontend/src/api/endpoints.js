@@ -104,7 +104,7 @@ export const applicationAPI = {
   deleteWorkflowDocument: (id, kind) => api.delete(`/applications/${id}/workflow-document/${kind}`),
   verifyPayment: (id, notes) => api.post(`/applications/${id}/verify-payment`, { notes }),
   issueInvoice: (id, notes) => api.post(`/applications/${id}/issue-invoice`, { notes }),
-  updateEmgs: (id, percentage, notes) => api.patch(`/applications/${id}/emgs`, { percentage, notes }),
+  updateEmgs: (id, percentage, notes, evidence = {}) => api.patch(`/applications/${id}/emgs`, { percentage, notes, ...evidence }),
   // Post-eVAL workflow status (separate from EMGS %): AWAITING_EVISA | EVISA_APPROVED | UNDER_ARRIVAL | ARRIVAL_COMPLETED
   updatePostEval: (id, status) => api.patch(`/applications/${id}/post-eval`, { status }),
   uploadEvisa: (id, formData) => api.post(`/applications/${id}/evisa`, formData, {

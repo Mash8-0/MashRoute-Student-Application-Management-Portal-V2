@@ -3,8 +3,23 @@ const prisma = require('../../config/database');
 const { getPagination, getPaginationMeta } = require('../../utils/pagination');
 
 class UserService {
+  assertRole(role, actor) {
+    if (role === undefined) return;
+    if (!['SUPER_ADMIN', 'TENANT_ADMIN', 'STAFF', 'REGISTERED_AGENT'].includes(role)) throw { statusCode: 400, message: 'Invalid role' };
+    if (role === 'SUPER_ADMIN' && actor?.role !== 'SUPER_ADMIN') throw { statusCode: 403, message: 'Cannot assign SUPER_ADMIN role' };
+  }
+  async assertManageable(id, tenantId, actor) {
+    const { admin, tenantScope } = require('../../security/access');
+    if (!admin(actor)) throw { statusCode: 403, message: 'Insufficient permissions' };
+    const target = await prisma.user.findFirst({ where: { id, deletedAt: null, ...tenantScope(actor, tenantId) } });
+    if (!target || (actor.role !== 'SUPER_ADMIN' && target.role === 'SUPER_ADMIN')) throw { statusCode: 404, message: 'User not found' };
+    return target;
+  }
+
   async createUser(tenantId, data, creatorRole) {
     const { email, password, firstName, lastName, phone, role, agentCategory } = data;
+    this.assertRole(role, { role: creatorRole });
+    if (!tenantId || !email || !firstName || !lastName) throw { statusCode: 400, message: 'Tenant, email and name are required' };
     const { isValidCategory } = require('../../utils/agentCategories');
 
     // TENANT_ADMIN cannot create SUPER_ADMIN
@@ -98,7 +113,9 @@ class UserService {
     return user;
   }
 
-  async updateUser(id, tenantId, data) {
+  async updateUser(id, tenantId, data, actor) {
+    await this.assertManageable(id, tenantId, actor);
+    this.assertRole(data.role, actor);
     const { firstName, lastName, phone, role, isActive, avatar, agentCategory } = data;
     const { isValidCategory } = require('../../utils/agentCategories');
     return prisma.user.update({
@@ -114,7 +131,9 @@ class UserService {
     });
   }
 
-  async resetUserPassword(id, newPassword) {
+  async resetUserPassword(id, newPassword, tenantId, actor) {
+    await this.assertManageable(id, tenantId, actor);
+    if (typeof newPassword !== "string" || newPassword.length < 12) throw { statusCode: 400, message: "Password must contain at least 12 characters" };
     const hashed = await bcrypt.hash(newPassword, 12);
     return prisma.user.update({
       where: { id },
@@ -122,7 +141,8 @@ class UserService {
     });
   }
 
-  async deleteUser(id) {
+  async deleteUser(id, tenantId, actor) {
+    await this.assertManageable(id, tenantId, actor);
     return prisma.user.update({
       where: { id },
       data: { deletedAt: new Date(), isActive: false, refreshToken: null },

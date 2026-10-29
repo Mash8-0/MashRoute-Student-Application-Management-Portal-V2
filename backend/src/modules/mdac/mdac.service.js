@@ -475,8 +475,9 @@ class MdacService {
       select: { id: true },
     });
     if (existing) return 0;
-    await prisma.notification.create({
-      data: {
+    const deliveryId=require('crypto').createHash('sha256').update(`${userId}:${idempotencyKey}`).digest('hex');
+    await prisma.notification.upsert({
+      where:{id:deliveryId},update:{},create: {id:deliveryId,
         tenantId: application.tenantId,
         userId,
         applicationId: application.id,

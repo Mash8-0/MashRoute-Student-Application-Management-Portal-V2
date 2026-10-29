@@ -5,7 +5,7 @@ const { tenantContext } = require('../../middleware/tenant.middleware');
 
 router.use(authenticate, tenantContext);
 router.get('/available', controller.available);
-router.post('/late-approvals', controller.requestApproval);
+router.post('/late-approvals', require('../../security/access').relationships, controller.requestApproval);
 router.get('/late-approvals', authorize('TENANT_ADMIN', 'SUPER_ADMIN'), controller.listApprovals);
 router.patch('/late-approvals/:id', authorize('TENANT_ADMIN', 'SUPER_ADMIN'), controller.reviewApproval);
 router.get('/settings', authorize('TENANT_ADMIN', 'SUPER_ADMIN'), controller.getSetting);

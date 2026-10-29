@@ -6,6 +6,12 @@ const ROOT_FOLDER_ID = () => (process.env.GOOGLE_DRIVE_FOLDER_ID || '').trim();
 
 function _localFallback(file) {
   const uploadsRoot = path.resolve(__dirname, '../../uploads');
+  fs.mkdirSync(path.join(uploadsRoot, 'private'), { recursive: true });
+  // A successful local upload must outlive request-temp cleanup.
+  if (!path.resolve(file.path).startsWith(path.join(uploadsRoot, 'private') + path.sep)) {
+    const destination = path.join(uploadsRoot, 'private', require('crypto').randomUUID() + path.extname(file.originalname));
+    fs.copyFileSync(file.path, destination); file = { ...file, path: destination };
+  }
   const rel = path.relative(uploadsRoot, file.path).replace(/\\/g, '/');
   // Use an absolute URL so files are viewable from the frontend's origin too.
   const base = (process.env.PUBLIC_API_URL || process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 3001}`).replace(/\/$/, '');
@@ -51,6 +57,7 @@ async function getOrCreateStudentFolder(drive, folderName, existingFolderId) {
  * @returns {{ fileUrl, driveFileId, viewUrl, driveFolderId }}
  */
 async function uploadStudentDocument(file, docTitle, folderName, existingFolderId = null) {
+  require('../security/fileValidation').validateFile(file);
   if (!isDriveConfigured()) return _localFallback(file);
   if (!ROOT_FOLDER_ID()) return _localFallback(file);
 
@@ -75,13 +82,7 @@ async function uploadStudentDocument(file, docTitle, folderName, existingFolderI
       supportsAllDrives: true,
     });
     const fileId = response.data.id;
-
-    // Make publicly readable
-    await drive.permissions.create({
-      fileId,
-      requestBody: { role: 'reader', type: 'anyone' },
-      supportsAllDrives: true,
-    });
+    // Student and financial files remain private; downloads use the authenticated Drive client.
 
     if (!file._keepOnDisk) fs.unlink(file.path, () => {});
 
@@ -94,7 +95,7 @@ async function uploadStudentDocument(file, docTitle, folderName, existingFolderI
   } catch (err) {
     // Drive down / refresh token expired → degrade to local storage instead of
     // failing the upload (matches uploadToDrive / uploadNamedDocument behaviour).
-    console.warn(`[driveUpload] Student doc upload failed (${err?.message}); using local storage fallback.`);
+    console.warn('[driveUpload] Storage provider unavailable; retained private local copy.');
     return _localFallback(file);
   }
 }
@@ -110,6 +111,7 @@ async function uploadStudentDocument(file, docTitle, folderName, existingFolderI
  * @returns {{ fileUrl, driveFileId, viewUrl, driveFolderId }}
  */
 async function uploadNamedDocument(file, exactBaseName, folderName, existingFolderId = null) {
+  require('../security/fileValidation').validateFile(file);
   if (!isDriveConfigured() || !ROOT_FOLDER_ID()) return _localFallback(file);
 
   try {
@@ -128,11 +130,7 @@ async function uploadNamedDocument(file, exactBaseName, folderName, existingFold
     });
     const fileId = response.data.id;
 
-    await drive.permissions.create({
-      fileId,
-      requestBody: { role: 'reader', type: 'anyone' },
-      supportsAllDrives: true,
-    });
+    // Student and financial files remain private; downloads use the authenticated Drive client.
 
     if (!file._keepOnDisk) fs.unlink(file.path, () => {});
 
@@ -143,7 +141,7 @@ async function uploadNamedDocument(file, exactBaseName, folderName, existingFold
       driveFolderId: folderId,
     };
   } catch (err) {
-    console.warn(`[driveUpload] Named upload failed (${err?.message}); using local storage fallback.`);
+    console.warn('[driveUpload] Storage provider unavailable; retained private local copy.');
     return _localFallback(file);
   }
 }
@@ -152,6 +150,7 @@ async function uploadNamedDocument(file, exactBaseName, folderName, existingFold
  * Generic upload (for non-student files: offer letters, payment proofs, LOE).
  */
 async function uploadToDrive(file, category = 'uploads') {
+  require('../security/fileValidation').validateFile(file);
   if (!isDriveConfigured()) return _localFallback(file);
 
   try {
@@ -167,11 +166,7 @@ async function uploadToDrive(file, category = 'uploads') {
     });
     const fileId = response.data.id;
 
-    await drive.permissions.create({
-      fileId,
-      requestBody: { role: 'reader', type: 'anyone' },
-      supportsAllDrives: true,
-    });
+    // Student and financial files remain private; downloads use the authenticated Drive client.
 
     if (!file._keepOnDisk) fs.unlink(file.path, () => {});
 
@@ -185,7 +180,7 @@ async function uploadToDrive(file, category = 'uploads') {
     // Drive may be temporarily unavailable or the OAuth token expired
     // (invalid_grant). Rather than fail the whole operation, keep the file in
     // local project storage so signup / company creation still succeeds.
-    console.warn(`[driveUpload] Drive upload failed (${err?.message}); using local storage fallback.`);
+    console.warn('[driveUpload] Storage provider unavailable; retained private local copy.');
     return _localFallback(file);
   }
 }

@@ -18,7 +18,8 @@ function getResendClient() {
   return new Resend(process.env.RESEND_API_KEY);
 }
 
-async function sendNotificationEmail({ to, subject, html, text, from, replyTo, attachments }) {
+async function sendNotificationEmail({ to, subject, html, text, from, replyTo, attachments, idempotencyKey }) {
+  if(process.env.OUTBOUND_MESSAGING_ENABLED!=='true')throw Object.assign(new Error('Outbound messaging is disabled'),{safe:'OUTBOUND_DISABLED'});
   const recipient = normalizeEmail(to);
   if (!recipient) throw new Error('Recipient email is required');
   if (!isValidEmail(recipient)) throw new Error('Invalid recipient email');
@@ -33,14 +34,14 @@ async function sendNotificationEmail({ to, subject, html, text, from, replyTo, a
     html,
     text,
     ...(attachments?.length && { attachments }),
-  });
+  }, idempotencyKey ? { idempotencyKey } : undefined);
 
   if (error) {
     console.error('Resend email error:', {
-      message: error.message,
+      code: error.name,
       name: error.name,
     });
-    throw new Error(error.message || 'Failed to send email');
+    throw Object.assign(new Error('Email provider rejected the request'),{status:error.statusCode,code:error.name});
   }
 
   return data;
@@ -70,8 +71,7 @@ async function sendNotificationEmailSafe({ recipients, subject, html, text, atta
       results.push({ email, success: true, result });
     } catch (error) {
       console.error('Email notification failed:', {
-        email,
-        message: error.message,
+        code: error.name,
       });
       results.push({ email, success: false, error: error.message });
     }

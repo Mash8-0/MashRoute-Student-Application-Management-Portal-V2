@@ -1,3 +1,4 @@
+import PrivatePreview from '../common/PrivateFile';
 import { useState } from 'react';
 import { FileText, CheckCircle2, Eye, Download, Trash2, Loader2, X, Clock } from 'lucide-react';
 import { STAGES, DOC_TITLE_BY_TYPE } from '../../lib/documentStages';
@@ -39,7 +40,7 @@ function PreviewModal({ file, onClose }) {
           </div>
         </div>
         <div className="flex-1 bg-muted/30 overflow-hidden">
-          <iframe src={getPreviewUrl(file.fileUrl)} title={file.title} className="h-full w-full border-0" allow="autoplay" />
+          <PrivatePreview src={file.fileUrl} title={file.title} className="h-full w-full border-0" allow="autoplay" />
         </div>
       </div>
     </div>

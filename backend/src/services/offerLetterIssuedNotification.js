@@ -52,7 +52,7 @@ function resolveRecipients(application) {
 
   const sourceAgent = application.student.sourceAgent;
   if (policy.agent && sourceAgent?.status === 'ACTIVE' && sourceAgent.tenantId === application.tenantId) {
-    add({ type: 'AGENT', recordId: sourceAgent.id, tenantId: sourceAgent.tenantId, name: sourceAgent.displayName, email: sourceAgent.email });
+    add({ type: 'AGENT', recordId: sourceAgent.id, consentId:sourceAgent.linkedUserId||sourceAgent.id, tenantId: sourceAgent.tenantId, name: sourceAgent.displayName, email: sourceAgent.email });
   }
 
   if (policy.staff) {
@@ -97,8 +97,9 @@ async function prepareLog(db, data) {
     recipientRecordId: data.recipientRecordId,
   };
   const existing = await db.emailLog.findFirst({ where: uniqueWhere });
-  if (existing?.status === 'SENT') return { log: existing, skip: true };
+  if (['SENT','SENDING','RETRYING'].includes(existing?.status)) return { log: existing, skip: true };
   if (existing) {
+    if(existing.attemptCount>=3 || Date.now()-new Date(existing.createdAt||0).getTime()>23*3600000)return {log:existing,skip:true};
     return {
       log: await db.emailLog.update({
         where: { id: existing.id },
@@ -151,6 +152,8 @@ async function sendOfferLetterIssued({ applicationId, tenantId, documentId, init
   const results = [];
 
   for (const recipient of recipients) {
+    const consent=await db.communicationConsent.findUnique({where:{tenantId_recipientId_channel:{tenantId,recipientId:recipient.consentId||recipient.recordId,channel:'EMAIL'}}});
+    if(!require('../modules/communications/events').consentAllows(consent,'APPLICATION_UPDATES',recipient.email)){results.push({recipientType:recipient.type,status:'SUPPRESSED',reason:'CONSENT_REQUIRED_OR_OPTED_OUT'});continue;}
     const props = {
       recipientType: recipient.type, recipientName: recipient.name, recipientEmail: recipient.email,
       studentId: application.student.id, studentName: application.student.fullName, studentGender: application.student.gender,
@@ -181,7 +184,7 @@ async function sendOfferLetterIssued({ applicationId, tenantId, documentId, init
       }, db);
       props.secureUrl = secure.url;
       const provider = await sendEmail({
-        to: recipient.email, subject, html: renderHtml(props), text: renderText(props),
+        idempotencyKey:prepared.log.id, to: recipient.email, subject, html: renderHtml(props), text: renderText(props),
         replyTo: isValidEmail(initiator.email) ? initiator.email : undefined,
         attachments: attachmentDecision.attachmentIncluded ? [{ filename: attachmentFileName, content: file.buffer, contentType: 'application/pdf' }] : [],
       });

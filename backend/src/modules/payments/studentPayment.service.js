@@ -113,15 +113,18 @@ async function configure(applicationId, tenantId, actorId, data) {
   }, { isolationLevel: 'Serializable' });
 }
 
-async function recalculate(tx, sectionId, tenantId) {
+async function recalculate(tx, sectionId, tenantId, persist = true) {
   const lines = await tx.paymentFeeLine.findMany({ where: { sectionId, tenantId } });
   const transactions = await tx.paymentSectionTransaction.findMany({ where: { sectionId, tenantId } });
-  const allocations = await tx.paymentSectionAllocation.findMany({ where: { tenantId, feeLineId: { in: lines.map((line) => line.id) } } });
+  const allocations = await tx.paymentSectionAllocation.findMany({ where: { tenantId, transaction: { status: 'VERIFIED' }, feeLineId: { in: lines.map((line) => line.id) } } });
   const payable = lines.reduce((sum, line) => sum + parseMoney(line.finalAmount, 'amount', true), 0n);
   const verified = allocations.reduce((sum, allocation) => sum + parseMoney(allocation.amount, 'amount', true), 0n);
   const pending = transactions.filter((row) => ['PROOF_UPLOADED', 'UNDER_REVIEW'].includes(row.status)).reduce((sum, row) => sum + parseMoney(row.amount, 'amount', true), 0n);
   let status = verified > payable ? 'OVERPAID' : verified === payable && payable > 0n ? 'FULLY_PAID' : verified > 0n ? 'PARTIALLY_PAID' : transactions.some((row) => row.status === 'UNDER_REVIEW') ? 'UNDER_VERIFICATION' : pending > 0n ? 'PROOF_UPLOADED' : 'PAYMENT_PENDING';
-  await tx.paymentFeeSection.update({ where: { id: sectionId }, data: { status } });
+  if (persist) {
+    await tx.paymentFeeSection.update({ where: { id: sectionId }, data: { status } });
+    await tx.invoice.updateMany({ where: { tenantId, paymentSectionId: sectionId, status: { notIn: ['DRAFT','CANCELLED','AMENDED'] } }, data: { status: ['FULLY_PAID','OVERPAID'].includes(status) ? 'PAID' : 'UNPAID', updatedAt: new Date() } });
+  }
   return { status, totalPayable: decimal(payable), verifiedPaid: decimal(verified), pendingVerification: decimal(pending), outstanding: decimal(payable > verified ? payable - verified : 0n), credit: decimal(verified > payable ? verified - payable : 0n) };
 }
 
@@ -129,7 +132,7 @@ async function summary(applicationId, tenantId) {
   await appForTenant(applicationId, tenantId);
   const sections = await prisma.paymentFeeSection.findMany({ where: { tenantId, applicationId, status: { not: 'CANCELLED' } }, orderBy: { createdAt: 'asc' }, include: { lines: { orderBy: { sortOrder: 'asc' }, include: { allocations: true } }, transactions: { orderBy: { createdAt: 'desc' }, include: { allocations: true, receipt: true } } } });
   const result = [];
-  for (const section of sections) result.push(publicSection({ ...section, totals: await recalculate(prisma, section.id, tenantId) }));
+  for (const section of sections) result.push(publicSection({ ...section, totals: await recalculate(prisma, section.id, tenantId, false) }));
   return result;
 }
 
@@ -146,11 +149,13 @@ async function submitProof(sectionId, tenantId, actorId, data, file) {
   if (duplicate) throw { statusCode: 409, message: 'This proof or transaction reference has already been submitted' };
   const uploaded = await uploadToDrive(file, 'payment-proof');
   return prisma.$transaction(async (tx) => {
-    const row = await tx.paymentSectionTransaction.create({ data: { tenantId, studentId: section.studentId, applicationId: section.applicationId, sectionId, amount, currency: section.currency, paymentDate: new Date(data.paymentDate), paymentMethod: data.paymentMethod, paidBy: data.paidBy, destinationType: section.destinationType, destinationAccountId: section.destinationAccountId, destinationSnapshot: section.destinationSnapshot, transactionReference: data.transactionReference || null, note: data.note || null, proofFileUrl: uploaded.fileUrl, proofHash, submittedByUserId: actorId } });
+    const proofId = crypto.randomUUID();
+    await tx.financialProofClaim.create({ data: { id: `${tenantId}:${proofHash}`, tenantId, transactionId: proofId, ledger: 'SECTION', referenceKey: data.transactionReference ? `${tenantId}:${String(data.transactionReference).trim()}` : null } });
+    const row = await tx.paymentSectionTransaction.create({ data: { id: proofId, tenantId, studentId: section.studentId, applicationId: section.applicationId, sectionId, amount, currency: section.currency, paymentDate: new Date(data.paymentDate), paymentMethod: data.paymentMethod, paidBy: data.paidBy, destinationType: section.destinationType, destinationAccountId: section.destinationAccountId, destinationSnapshot: section.destinationSnapshot, transactionReference: data.transactionReference || null, note: data.note || null, proofFileUrl: uploaded.fileUrl, proofHash, submittedByUserId: actorId } });
     await recalculate(tx, sectionId, tenantId);
     await audit(tx, { tenantId, actorId, entityType: 'PAYMENT_TRANSACTION', entityId: row.id, action: 'PROOF_UPLOADED', newValue: { amount, currency: section.currency, reference: row.transactionReference, proofHash } });
     return row;
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
 async function startReview(id, tenantId, actorId) {
@@ -162,7 +167,7 @@ async function startReview(id, tenantId, actorId) {
     await recalculate(tx, row.sectionId, tenantId);
     await audit(tx, { tenantId, actorId, entityType: 'PAYMENT_TRANSACTION', entityId: id, action: 'VERIFICATION_STARTED' });
     return updated;
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
 async function nextNumber(tx, tenantId, documentType, prefix) {
@@ -175,8 +180,10 @@ async function verify(id, tenantId, actorId, data) {
   return prisma.$transaction(async (tx) => {
     const row = await tx.paymentSectionTransaction.findFirst({ where: { id, tenantId }, include: { section: { include: { lines: true } } } });
     if (!row) throw { statusCode: 404, message: 'Payment transaction not found' };
+    if (row.status === 'VERIFIED') return { receipt: await tx.paymentSectionReceipt.findUnique({ where: { transactionId: id } }), totals: await recalculate(tx, row.sectionId, tenantId) };
     if (!['PROOF_UPLOADED', 'UNDER_REVIEW'].includes(row.status)) throw { statusCode: 409, message: 'This transaction cannot be verified' };
     const allocations = Array.isArray(data.allocations) ? data.allocations : [];
+    if (new Set(allocations.map(a => a.feeLineId)).size !== allocations.length) throw { statusCode: 400, message: 'Duplicate allocation lines' };
     if (!allocations.length) throw { statusCode: 400, message: 'At least one reviewed fee allocation is required' };
     const lineIds = new Set(row.section.lines.map((line) => line.id));
     let allocated = 0n;
@@ -187,7 +194,7 @@ async function verify(id, tenantId, actorId, data) {
     const totals = await recalculate(tx, row.sectionId, tenantId);
     const receiptNo = await nextNumber(tx, tenantId, 'RECEIPT', 'RCT');
     const receipt = await tx.paymentSectionReceipt.create({ data: { tenantId, studentId: row.studentId, applicationId: row.applicationId, sectionId: row.sectionId, transactionId: id, receiptNo, amount: decimal(allocated), currency: row.currency, destinationType: row.destinationType, destinationSnapshot: row.destinationSnapshot, remainingBalance: totals.outstanding, verifiedByUserId: actorId, verifiedAt: new Date() } });
-    if (parseMoney(totals.credit, 'credit', true) > 0n) await tx.studentPaymentCredit.upsert({ where: { transactionId: id }, create: { tenantId, studentId: row.studentId, applicationId: row.applicationId, sectionId: row.sectionId, transactionId: id, amount: totals.credit, currency: row.currency }, update: { amount: totals.credit, status: 'AVAILABLE' } });
+    if (parseMoney(totals.credit, 'credit', true) > 0n) await tx.studentPaymentCredit.upsert({ where: { transactionId: id }, create: { tenantId, studentId: row.studentId, applicationId: row.applicationId, sectionId: row.sectionId, transactionId: id, amount: decimal(parseMoney(totals.credit, 'credit', true) < allocated ? parseMoney(totals.credit, 'credit', true) : allocated), currency: row.currency }, update: {} });
     await audit(tx, { tenantId, actorId, entityType: 'PAYMENT_TRANSACTION', entityId: id, action: 'PAYMENT_VERIFIED', newValue: { amount: decimal(allocated), currency: row.currency, receiptNo, sectionStatus: totals.status } });
     return { receipt, totals };
   }, { isolationLevel: 'Serializable' });
@@ -203,7 +210,7 @@ async function reject(id, tenantId, actorId, data = {}) {
     await recalculate(tx, row.sectionId, tenantId);
     await audit(tx, { tenantId, actorId, entityType: 'PAYMENT_TRANSACTION', entityId: id, action: data.requestNewProof ? 'NEW_PROOF_REQUESTED' : 'PAYMENT_REJECTED', reason });
     return updated;
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
 async function cancelReview(id, tenantId, actorId) {
@@ -215,7 +222,25 @@ async function cancelReview(id, tenantId, actorId) {
     await recalculate(tx, row.sectionId, tenantId);
     await audit(tx, { tenantId, actorId, entityType: 'PAYMENT_TRANSACTION', entityId: id, action: 'REVIEW_CANCELLED' });
     return updated;
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
-module.exports = { calculateSst, parseMoney, decimal, configure, summary, submitProof, startReview, verify, reject, cancelReview, publicSection, INITIAL_CODES, OTHER_CATEGORIES };
+async function reverse(id, tenantId, actorId, data = {}) {
+  if (!String(data.reason || '').trim()) throw { statusCode: 400, message: 'Reversal reason is required' };
+  return prisma.$transaction(async tx => {
+    const row = await tx.paymentSectionTransaction.findFirst({ where: { id, tenantId } });
+    if (!row) throw { statusCode:404,message:'Transaction not found' };
+    if (row.status === 'REVERSED') return row;
+    if (row.status !== 'VERIFIED') throw { statusCode:409,message:'Only verified transactions can be reversed' };
+    await tx.paymentSectionTransaction.update({ where:{id}, data:{status:'REVERSED'} });
+    await tx.paymentSectionReceipt.updateMany({ where:{transactionId:id,tenantId}, data:{status:'REVERSED'} });
+    await tx.studentPaymentCredit.updateMany({ where:{transactionId:id,tenantId}, data:{status:'REVERSED'} });
+    await tx.revenueEntry.updateMany({ where:{sourceType:'SECTION_TRANSACTION',sourceId:id,tenantId}, data:{status:'REFUNDED'} });
+    const totals = await recalculate(tx,row.sectionId,tenantId);
+    await tx.paymentWorkflowTask.upsert({ where:{id:`payment-exception:${id}`},create:{id:`payment-exception:${id}`,tenantId,studentId:row.studentId,applicationId:row.applicationId,taskType:'PAYMENT_EXCEPTION',title:'Review reversed student payment',dueAt:new Date(),priority:'HIGH',createdById:actorId},update:{} });
+    await audit(tx,{tenantId,actorId,entityType:'PAYMENT_TRANSACTION',entityId:id,action:'REVERSED',reason:String(data.reason).trim(),newValue:{amount:String(row.amount),currency:row.currency}});
+    return { totals };
+  }, { isolationLevel:'Serializable' });
+}
+
+module.exports = { reverse, recalculate, calculateSst, parseMoney, decimal, configure, summary, submitProof, startReview, verify, reject, cancelReview, publicSection, INITIAL_CODES, OTHER_CATEGORIES };

@@ -192,6 +192,9 @@ async function resolveRecipients(app, roles) {
 }
 
 async function notifyEvent(event, application, extra = {}) {
+  // Application updates commit a durable event; the worker resolves consent and delivery.
+  return;
+
   const def = EVENT_DEFS[event];
   if (!def || !application?.id) return [];
 

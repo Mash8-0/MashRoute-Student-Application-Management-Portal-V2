@@ -71,7 +71,7 @@ class TenantService {
         verificationDocId = up.driveFileId || null;
       }
     } catch (err) {
-      console.error('[tenant create] file upload failed:', err?.message, err?.errors || err?.response?.data || '');
+      console.error('Tenant file upload failed; provider details withheld');
       throw { statusCode: 502, message: 'File upload failed. Please try again.' };
     }
 
@@ -234,7 +234,7 @@ class TenantService {
     try {
       upload = await uploadToDrive(file, 'company-logos');
     } catch (err) {
-      console.error('[tenant logo] file upload failed:', err?.message, err?.errors || err?.response?.data || '');
+      console.error('Tenant logo upload failed; provider details withheld');
       throw { statusCode: 502, message: 'Logo upload failed. Please try again.' };
     }
 

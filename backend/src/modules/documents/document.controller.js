@@ -12,7 +12,7 @@ const uploadDocument = asyncHandler(async (req, res) => {
 
 const listDocuments = asyncHandler(async (req, res) => {
   const { studentId } = req.params;
-  const documents = await documentService.listDocuments(req.tenantId, studentId, req.query);
+  const documents = await documentService.listDocuments(req.tenantId, studentId, req.query, req.user);
   return ApiResponse.success(res, documents);
 });
 

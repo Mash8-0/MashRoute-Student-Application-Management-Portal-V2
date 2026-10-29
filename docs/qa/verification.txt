@@ -1,0 +1,24 @@
+MashRoute upgrade verification — 2026-10-29
+Source baseline: 871f4df; working-tree implementation, not deployed.
+
+Backend npm test: 81 entries; 80 pass, 1 integration entry skipped, 0 failures.
+Explicit platform integration: 19 tests; 19 pass, 0 skipped, 0 failures.
+Frontend ESLint (including Rules of Hooks): pass.
+Frontend Vite production build: pass; large chart/PDF chunk warnings remain.
+Backend JavaScript syntax: 129 files, 0 failures.
+Prisma: baseline plus 17 total recorded migrations (7 upgrade migrations), schema up to date.
+Prisma database/datamodel comparison: no difference detected.
+Education and workspace backfills: repeated application tested, no duplicate rows.
+Backend npm audit: 0 vulnerabilities.
+Frontend npm audit: 0 vulnerabilities.
+Git whitespace check: pass.
+Updated Zod/resolver runtime: valid and invalid input paths passed.
+Preview HTTP: admin login + 10 authorized endpoints; staff login + 7; agent login + 7.
+Company finance access rejected for staff and agent; public upload paths return 401.
+Invoice visual inspection: 3-page synthetic invoice, 24 lines; all pages reviewed.
+In-app Browser: no connected browser; interactive browser/mobile E2E NOT run.
+Resend/Meta outbound: test doubles only; NO real recipients contacted.
+Drive permission remediation: prepared, NOT executed against live storage.
+Production deployment/migration: NOT performed.
+
+See ../UPGRADE_RELEASE.md for scenarios, setup, historical caveats and recovery.

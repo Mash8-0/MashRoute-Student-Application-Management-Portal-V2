@@ -8,7 +8,8 @@ const { authenticate, authorize } = require('../../middleware/auth.middleware');
 const { tenantContext } = require('../../middleware/tenant.middleware');
 const { logActivity } = require('../../middleware/activityLog.middleware');
 
-router.use(authenticate, tenantContext, authorize('TENANT_ADMIN', 'STAFF', 'REGISTERED_AGENT', 'SUPER_ADMIN'));
+router.use(authenticate, tenantContext, authorize('TENANT_ADMIN', 'SUPER_ADMIN'));
+router.use((req, res, next) => { if (req.method === 'GET' && !req.query.currency) req.query.currency = 'MYR'; next(); });
 
 router.get('/summary', asyncHandler(async (req, res) => ApiResponse.success(res, await queries.getSummary(req.tenantId, req.user, req.query))));
 router.get('/trend', asyncHandler(async (req, res) => ApiResponse.success(res, await queries.getTrend(req.tenantId, req.user, req.query))));

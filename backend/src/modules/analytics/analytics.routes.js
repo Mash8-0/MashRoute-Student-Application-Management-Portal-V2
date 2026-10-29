@@ -6,10 +6,10 @@ const asyncHandler = require('../../utils/asyncHandler');
 const { authenticate, authorize } = require('../../middleware/auth.middleware');
 const { tenantContext } = require('../../middleware/tenant.middleware');
 
-router.use(authenticate, tenantContext, authorize('SUPER_ADMIN', 'TENANT_ADMIN', 'STAFF'));
+router.use(authenticate, tenantContext);
 
 // Tenant dashboard analytics
-router.get('/dashboard', asyncHandler(async (req, res) => {
+router.get('/dashboard', authorize('SUPER_ADMIN','TENANT_ADMIN'), asyncHandler(async (req, res) => {
   const tenantId = req.tenantId;
   // SUPER_ADMIN has tenantId null → omit tenant filter to aggregate across all tenants
   const t = tenantId ? { tenantId } : {};
@@ -41,7 +41,6 @@ router.get('/dashboard', asyncHandler(async (req, res) => {
     }),
     prisma.payment.aggregate({
       where: { ...t, status: 'PAID' },
-      _sum: { amount: true },
       _count: { id: true },
     }),
     prisma.user.findMany({
@@ -87,7 +86,6 @@ router.get('/dashboard', asyncHandler(async (req, res) => {
     overview: {
       totalStudents,
       totalApplications,
-      totalRevenue: paymentStats._sum.amount || 0,
       paidInvoices: paymentStats._count.id,
       pending: statusMap.DRAFT || 0,
       approved: statusMap.VISA_APPROVED || 0,

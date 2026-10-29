@@ -1,3 +1,4 @@
+import { useAuthStore } from '../store/authStore';
 import { io } from 'socket.io-client';
 
 // In production default to the page origin (Nginx proxies /socket.io to the
@@ -11,29 +12,15 @@ let socket = null;
 export const getSocket = () => socket;
 
 export const connectSocket = (user) => {
-  if (socket?.connected) return socket;
+  if (socket) socket.disconnect();
 
   socket = io(SOCKET_URL, {
     withCredentials: true,
+    auth: (callback) => callback({ token: useAuthStore.getState().accessToken }),
     autoConnect: true,
     reconnection: true,
     reconnectionDelay: 2000,
     reconnectionAttempts: 10,
-  });
-
-  socket.on('connect', () => {
-    console.log('[Socket] Connected:', socket.id);
-    // Join rooms
-    if (user?.tenantId) socket.emit('join:tenant', user.tenantId);
-    if (user?.id) socket.emit('join:user', user.id);
-  });
-
-  socket.on('disconnect', (reason) => {
-    console.log('[Socket] Disconnected:', reason);
-  });
-
-  socket.on('connect_error', (err) => {
-    console.warn('[Socket] Connection error:', err.message);
   });
 
   return socket;

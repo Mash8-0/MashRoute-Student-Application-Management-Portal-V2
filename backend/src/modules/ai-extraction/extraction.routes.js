@@ -8,6 +8,9 @@ const { tenantContext } = require('../../middleware/tenant.middleware');
 
 router.use(authenticate, tenantContext);
 
+const access = require('../../security/access');
+access.resourceParam(router, 'documentId', 'document');
+
 router.post('/:documentId/extract', asyncHandler(async (req, res) => {
   const { provider = 'tesseract' } = req.body;
   const result = await extractionService.extractDocument(

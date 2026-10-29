@@ -99,7 +99,7 @@ const updateEmgsProgress = asyncHandler(async (req, res) => {
     return ApiResponse.error(res, 'percentage is required', 400);
   }
   const application = await applicationService.updateEmgsProgress(
-    req.params.id, req.tenantId, req.user.id, req.user.role, percentage, notes, getIO(req)
+    req.params.id, req.tenantId, req.user.id, req.user.role, percentage, notes, getIO(req),req.body
   );
   return ApiResponse.success(res, application, `EMGS progress updated to ${percentage}%`);
 });

@@ -1,0 +1,4 @@
+import { useState } from 'react';
+import api from '../../api/axios';
+import { Button } from '../ui/button';
+export default function PaymentInstructions({url}){const [data,setData]=useState(null),[error,setError]=useState('');return <div><Button size="sm" variant="outline" onClick={async()=>{try{const r=await api.get(url);setData(r.data.data);setError('');}catch(e){setError(e.response?.data?.message||'Could not load payment instructions');}}}>View payment instructions</Button>{error&&<p role="alert">{error}</p>}{data&&<div className="mt-2 rounded border p-3 text-sm">{['accountHolderName','bankName','accountNumber','currency','branchName','swiftBic','iban','routingNumber','paymentInstructions'].filter(k=>data[k]).map(k=><p key={k}><span className="capitalize text-muted-foreground">{k.replace(/([A-Z])/g,' $1')}: </span>{data[k]}</p>)}</div>}</div>;}

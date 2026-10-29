@@ -2,8 +2,8 @@
 # MashRoute — one-shot deploy/update script. Run ON the VPS from the repo root:
 #   cd /var/www/mashroute && bash deploy/deploy.sh
 #
-# Idempotent: safe to run for the first deploy or any later update.
-# Assumes: Node 20+, pm2, nginx installed; backend/.env already filled in.
+# Run only after the reviewed baseline, backup and release checks in docs/UPGRADE_RELEASE.md.
+# Assumes: Node 22.12+ (or 20.19+), pm2, nginx installed; backend/.env already filled in.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,7 +13,7 @@ echo "▶ Deploying from $ROOT"
 # Pull latest if this is a git checkout (skip silently otherwise)
 if [ -d .git ]; then
   echo "▶ git pull"
-  git pull --ff-only || echo "  (skipped — resolve git state manually if needed)"
+  git pull --ff-only
 fi
 
 # ── Backend ────────────────────────────────────────────────
@@ -22,7 +22,7 @@ cd "$ROOT/backend"
 [ -f .env ] || { echo "✗ backend/.env missing — copy .env.production.example and fill it in first."; exit 1; }
 npm ci
 npx prisma generate
-npx prisma db push            # syncs schema to Neon (non-destructive)
+npx prisma migrate deploy     # requires reviewed baseline; see docs/UPGRADE_RELEASE.md
 mkdir -p logs uploads
 
 # ── Frontend ───────────────────────────────────────────────

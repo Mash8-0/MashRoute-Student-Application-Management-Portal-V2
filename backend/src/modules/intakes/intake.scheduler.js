@@ -1,4 +1,3 @@
-const cron = require('node-cron');
 const prisma = require('../../config/database');
 const logger = require('../../config/logger');
 
@@ -35,9 +34,6 @@ async function processIntakes() {
   }
 }
 
-function startIntakeScheduler() {
-  processIntakes().catch((error) => logger.error('Intake scheduler:', error));
-  cron.schedule('17 */6 * * *', () => processIntakes().catch((error) => logger.error('Intake scheduler:', error)), { timezone: 'Asia/Kuala_Lumpur' });
-}
+function startIntakeScheduler() { return require('../communications/events').startWorkers(); }
 
 module.exports = { startIntakeScheduler, processIntakes };

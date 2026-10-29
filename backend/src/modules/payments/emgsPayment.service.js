@@ -117,7 +117,7 @@ async function createAccount(tenantId, actorId, data) {
   if (!allowed.includes(accountType)) throw { statusCode: 400, message: 'Invalid payment account type' };
   if (accountType === 'UNIVERSITY_ACCOUNT' && !data.universityId) throw { statusCode: 400, message: 'University is required for a University Account' };
   if (data.universityId) {
-    const university = await prisma.university.findFirst({ where: { id: data.universityId, tenantId } });
+    const university = await prisma.university.findFirst({ where: { id: data.universityId, OR: [{ tenantId }, { tenantId: null, assignedTenants: { some: { id: tenantId } } }] } });
     if (!university) throw { statusCode: 400, message: 'University account must belong to this tenant' };
   }
   const accountCurrency = currency(data.currency);
@@ -140,7 +140,7 @@ async function createAccount(tenantId, actorId, data) {
     } });
     await audit(tx, { tenantId, actorId, entityType: 'PAYMENT_ACCOUNT', entityId: row.id, action: 'ACCOUNT_CREATED', newValue: publicAccount(row) });
     return publicAccount(row);
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
 async function updateAccount(id, tenantId, actorId, data) {
@@ -168,7 +168,7 @@ async function updateAccount(id, tenantId, actorId, data) {
     const row = await tx.paymentDestinationAccount.update({ where: { id }, data: next });
     await audit(tx, { tenantId, actorId, entityType: 'PAYMENT_ACCOUNT', entityId: id, action: 'ACCOUNT_UPDATED', oldValue: publicAccount(current), newValue: publicAccount(row) });
     return publicAccount(row);
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
 async function archiveAccount(id, tenantId, actorId) {
@@ -180,7 +180,7 @@ async function archiveAccount(id, tenantId, actorId) {
     const row = await tx.paymentDestinationAccount.update({ where: { id }, data: { isActive: false, isDefault: false, archivedAt: new Date(), updatedByUserId: actorId } });
     await audit(tx, { tenantId, actorId, entityType: 'PAYMENT_ACCOUNT', entityId: id, action: 'ACCOUNT_ARCHIVED', oldValue: publicAccount(current) });
     return publicAccount(row);
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
 async function revealAccount(id, tenantId) {
@@ -201,7 +201,7 @@ async function postpone(applicationId, tenantId, actorId) {
     });
     await audit(tx, { tenantId, actorId, entityType: 'APPLICATION', entityId: app.id, action: 'EMGS_SETUP_POSTPONED' });
     return task;
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
 async function markNotRequired(applicationId, tenantId, actorId, data) {
@@ -217,7 +217,7 @@ async function markNotRequired(applicationId, tenantId, actorId, data) {
     await tx.applicationPaymentAccount.upsert({ where: { applicationId: app.id }, create: { tenantId, studentId: app.studentId, applicationId: app.id, status: 'NOT_REQUIRED' }, update: { status: 'NOT_REQUIRED' } });
     await audit(tx, { tenantId, actorId, entityType: 'APPLICATION', entityId: app.id, action: 'EMGS_NOT_REQUIRED', newValue: { reason, note: data.note || null }, reason });
     return { applicationId: updated.id, status: updated.emgsPaymentStatus, reason };
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
 async function setup(applicationId, tenantId, actorId, data) {
@@ -280,20 +280,24 @@ async function setup(applicationId, tenantId, actorId, data) {
 async function amendFee(id, tenantId, actorId, data) {
   const current = await prisma.emgsFeeItem.findFirst({ where: { id, tenantId, status: { notIn: ['CANCELLED', 'NOT_REQUIRED'] } } });
   if (!current) throw { statusCode: 404, message: 'Active EMGS fee not found' };
+  if (current.invoiceId) { const invoice = await prisma.invoice.findUnique({ where: { id: current.invoiceId } }); if (invoice && invoice.status !== 'DRAFT') throw { statusCode: 409, message: 'Issued invoice obligations require an invoice revision; they cannot be silently amended' }; }
   const amount = data.amount == null ? String(current.amount) : money(data.amount);
   const dueDate = data.dueDate == null ? current.dueDate : new Date(data.dueDate);
   if (Number.isNaN(dueDate.getTime())) throw { statusCode: 400, message: 'A valid due date is required' };
   const verified = await prisma.emgsPaymentTransaction.findMany({ where: { tenantId, feeItemId: id, status: 'VERIFIED' }, select: { amount: true } });
+  if (verified.length) throw { statusCode: 409, message: 'Posted fees require a reviewed financial adjustment' };
   const verifiedTotal = verified.reduce((sum, row) => sum + cents(row.amount), 0n);
   if (cents(amount) < verifiedTotal) throw { statusCode: 400, message: 'Fee amount cannot be lower than the verified paid amount' };
 
   return prisma.$transaction(async (tx) => {
     const updated = await tx.emgsFeeItem.update({ where: { id }, data: { amount, dueDate, description: data.description == null ? current.description : String(data.description), internalNote: data.internalNote == null ? current.internalNote : data.internalNote } });
     if (current.legacyPaymentId) await tx.payment.update({ where: { id: current.legacyPaymentId }, data: { amount, dueDate, description: updated.description, notes: updated.internalNote } });
+    if(current.invoiceId){await tx.invoice.update({where:{id:current.invoiceId,status:'DRAFT'},data:{amount,subtotal:amount,grandTotal:amount,dueDate,updatedAt:new Date()}});await tx.invoiceItem.deleteMany({where:{invoiceId:current.invoiceId}});await tx.invoiceItem.create({data:{id:crypto.randomUUID(),invoiceId:current.invoiceId,description:updated.description,quantity:'1.00',unitPrice:amount,amount,updatedAt:new Date()}});}
+
     await audit(tx, { tenantId, actorId, entityType: 'EMGS_FEE', entityId: id, action: 'EMGS_FEE_AMENDED', oldValue: { amount: String(current.amount), dueDate: current.dueDate }, newValue: { amount, dueDate } });
     await recalculate(tx, current.applicationId, tenantId);
     return updated;
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
 async function summary(applicationId, tenantId, includeProtected = false) {
@@ -349,22 +353,17 @@ async function summary(applicationId, tenantId, includeProtected = false) {
 async function recalculate(tx, applicationId, tenantId) {
   const fees = await tx.emgsFeeItem.findMany({ where: { tenantId, applicationId, status: { notIn: ['CANCELLED', 'NOT_REQUIRED'] } } });
   const allocations = await tx.emgsPaymentAllocation.findMany({ where: { tenantId, feeItemId: { in: fees.map((f) => f.id) } } });
-  const reversals = await tx.emgsPaymentReversal.findMany({ where: { tenantId, applicationId, status: 'COMPLETED' } });
-  const payableByCurrency = new Map();
-  const paidByCurrency = new Map();
-  for (const fee of fees) payableByCurrency.set(fee.currency, (payableByCurrency.get(fee.currency) || 0n) + cents(fee.amount));
-  for (const allocation of allocations) paidByCurrency.set(fees.find((f) => f.id === allocation.feeItemId)?.currency, (paidByCurrency.get(fees.find((f) => f.id === allocation.feeItemId)?.currency) || 0n) + cents(allocation.amount));
-  for (const reversal of reversals) paidByCurrency.set(reversal.currency, (paidByCurrency.get(reversal.currency) || 0n) - cents(reversal.amount));
-  let overall = 'PAYMENT_PENDING';
-  for (const [code, payable] of payableByCurrency) {
-    const paid = paidByCurrency.get(code) || 0n;
-    const feeStatus = paid === 0n ? 'PAYMENT_PENDING' : paid < payable ? 'PARTIALLY_PAID' : paid === payable ? 'FULLY_PAID' : 'OVERPAID';
-    await tx.emgsFeeItem.updateMany({ where: { tenantId, applicationId, currency: code, status: { notIn: ['CANCELLED', 'NOT_REQUIRED'] } }, data: { status: feeStatus } });
-    if (feeStatus === 'OVERPAID' || overall !== 'OVERPAID' && feeStatus === 'PARTIALLY_PAID' || overall === 'PAYMENT_PENDING' && feeStatus === 'FULLY_PAID') overall = feeStatus;
+  const verified=await tx.emgsPaymentTransaction.findMany({where:{tenantId,applicationId,status:'VERIFIED'},select:{id:true}});
+  const valid=new Set(verified.map(t=>t.id));
+  const payableByCurrency=new Map(),paidByCurrency=new Map();const statuses=[];
+  for(const fee of fees){const payable=cents(fee.amount),paid=allocations.filter(a=>a.feeItemId===fee.id&&valid.has(a.transactionId)).reduce((n,a)=>n+cents(a.amount),0n);
+    payableByCurrency.set(fee.currency,(payableByCurrency.get(fee.currency)||0n)+payable);paidByCurrency.set(fee.currency,(paidByCurrency.get(fee.currency)||0n)+paid);
+    const status=paid===0n?'PAYMENT_PENDING':paid<payable?'PARTIALLY_PAID':paid===payable?'FULLY_PAID':'OVERPAID';statuses.push(status);
+    await tx.emgsFeeItem.update({where:{id:fee.id},data:{status}});
+    if(fee.invoiceId)await tx.invoice.updateMany({where:{id:fee.invoiceId,status:{notIn:['DRAFT','CANCELLED','AMENDED']}},data:{status:['FULLY_PAID','OVERPAID'].includes(status)?'PAID':'UNPAID',updatedAt:new Date()}});
   }
-  if (fees.length && fees.every((f) => {
-    const payable = payableByCurrency.get(f.currency) || 0n; const paid = paidByCurrency.get(f.currency) || 0n; return paid >= payable;
-  })) overall = [...payableByCurrency].some(([c,p]) => (paidByCurrency.get(c) || 0n) > p) ? 'OVERPAID' : 'FULLY_PAID';
+  const full=statuses.length&&statuses.every(s=>['FULLY_PAID','OVERPAID'].includes(s));
+  const overall=full?(statuses.includes('OVERPAID')?'OVERPAID':'FULLY_PAID'):statuses.some(s=>s!=='PAYMENT_PENDING')?'PARTIALLY_PAID':'PAYMENT_PENDING';
   await tx.applicationPaymentAccount.update({ where: { applicationId }, data: { status: overall } });
   await tx.application.update({ where: { id: applicationId }, data: { emgsPaymentStatus: overall } });
   return { status: overall, payableByCurrency, paidByCurrency };
@@ -384,7 +383,9 @@ async function submitProof(applicationId, tenantId, actorId, data, file) {
   if (duplicate) throw { statusCode: 409, message: 'This proof or transaction reference has already been submitted' };
   const uploaded = await uploadToDrive(file, 'emgs-payment-proof');
   return prisma.$transaction(async (tx) => {
-    const row = await tx.emgsPaymentTransaction.create({ data: {
+    const proofId = crypto.randomUUID();
+    await tx.financialProofClaim.create({ data: { id: `${tenantId}:${proofHash}`, tenantId, transactionId: proofId, ledger: 'EMGS', referenceKey: data.transactionReference ? `${tenantId}:${String(data.transactionReference).trim()}` : null } });
+    const row = await tx.emgsPaymentTransaction.create({ data: { id: proofId,
       tenantId, studentId: app.studentId, applicationId, feeItemId: fee.id, amount, currency: fee.currency,
       paymentDate: new Date(data.paymentDate), paymentMethod: String(data.paymentMethod || 'BANK_TRANSFER'), paidBy: String(data.paidBy || 'STUDENT'),
       destinationType: fee.destinationType, destinationAccountId: fee.destinationAccountId, destinationSnapshot: fee.destinationSnapshot,
@@ -395,7 +396,7 @@ async function submitProof(applicationId, tenantId, actorId, data, file) {
     await tx.application.update({ where: { id: applicationId }, data: { emgsPaymentStatus: 'PROOF_UPLOADED', paymentProofUrl: uploaded.fileUrl, paymentProofUploadedById: actorId, paymentProofUploadedAt: new Date() } });
     await audit(tx, { tenantId, actorId, entityType: 'EMGS_TRANSACTION', entityId: row.id, action: 'PROOF_UPLOADED', newValue: { amount, currency: fee.currency, reference: row.transactionReference, proofHash } });
     return row;
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
 async function startReview(id, tenantId, actorId) {
@@ -408,7 +409,7 @@ async function startReview(id, tenantId, actorId) {
     await tx.application.update({ where: { id: row.applicationId }, data: { emgsPaymentStatus: 'UNDER_VERIFICATION' } });
     await audit(tx, { tenantId, actorId, entityType: 'EMGS_TRANSACTION', entityId: id, action: 'VERIFICATION_STARTED' });
     return updated;
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
 async function verify(id, tenantId, actorId, data = {}) {
@@ -430,7 +431,7 @@ async function verify(id, tenantId, actorId, data = {}) {
         where: { id: row.applicationId },
         data: { paymentVerifiedById: actorId, paymentVerifiedAt: new Date() },
       });
-      await tx.paymentWorkflowTask.upsert({ where: { id: `prepare-emgs-${row.applicationId}` }, create: { id: `prepare-emgs-${row.applicationId}`, tenantId, applicationId: row.applicationId, taskType: 'PREPARE_EMGS_APPLICATION', title: 'Prepare/Submit EMGS Application', createdById: actorId }, update: { status: 'PENDING', completedAt: null, completedById: null } });
+      await tx.paymentWorkflowTask.upsert({ where: { id: `prepare-emgs-${row.applicationId}` }, create: { id: `prepare-emgs-${row.applicationId}`, tenantId, applicationId: row.applicationId, taskType: 'PREPARE_EMGS_APPLICATION', title: 'Prepare/Submit EMGS Application', studentId:row.studentId,ownerId:actorId,dueAt:new Date(Date.now()+3*86400000),createdById: actorId }, update: { status: 'PENDING', completedAt: null, completedById: null } });
     }
     await audit(tx, { tenantId, actorId, entityType: 'EMGS_TRANSACTION', entityId: id, action: 'PAYMENT_VERIFIED', newValue: { verifiedAmount, currency: row.currency, receiptNo, ledgerStatus: state.status } });
     return receipt;
@@ -447,7 +448,7 @@ async function reject(id, tenantId, actorId, data = {}) {
     await tx.applicationPaymentAccount.update({ where: { applicationId: row.applicationId }, data: { status: 'REJECTED' } });
     await tx.application.update({ where: { id: row.applicationId }, data: { emgsPaymentStatus: 'REJECTED' } });
     await audit(tx, { tenantId, actorId, entityType: 'EMGS_TRANSACTION', entityId: id, action: data.requestNewProof ? 'NEW_PROOF_REQUESTED' : 'PAYMENT_REJECTED', reason }); return updated;
-  });
+  }, { isolationLevel: 'Serializable' });
 }
 
 async function reverse(id, tenantId, actorId, data = {}) {
@@ -457,7 +458,13 @@ async function reverse(id, tenantId, actorId, data = {}) {
     if (!row) throw { statusCode: 404, message: 'Verified payment transaction not found' };
     const existing = await tx.emgsPaymentReversal.findFirst({ where: { tenantId, transactionId: id, status: 'COMPLETED' } }); if (existing) return existing;
     const reversal = await tx.emgsPaymentReversal.create({ data: { tenantId, applicationId: row.applicationId, transactionId: id, amount: row.amount, currency: row.currency, reason, createdByUserId: actorId } });
-    await tx.emgsPaymentTransaction.update({ where: { id }, data: { status: 'REFUNDED' } }); await recalculate(tx, row.applicationId, tenantId);
+    await tx.emgsPaymentTransaction.update({ where: { id }, data: { status: 'REFUNDED' } });
+    const state = await recalculate(tx, row.applicationId, tenantId);
+    if (!['FULLY_PAID','OVERPAID'].includes(state.status)) {
+      await tx.application.update({ where: { id: row.applicationId }, data: { paymentVerifiedAt: null, paymentVerifiedById: null } });
+      await tx.paymentWorkflowTask.upsert({ where: { id: `payment-exception:${id}` }, create: { id: `payment-exception:${id}`, tenantId, applicationId: row.applicationId, studentId: row.studentId, taskType: 'PAYMENT_EXCEPTION', title: 'Review reversed payment and dependent EMGS obligations', dueAt: new Date(), priority: 'HIGH', createdById: actorId }, update: {} });
+    }
+    await tx.revenueEntry.updateMany({ where: { tenantId, sourceType: 'EMGS_TRANSACTION', sourceId: id }, data: { status: 'REFUNDED' } });
     await audit(tx, { tenantId, actorId, entityType: 'EMGS_REVERSAL', entityId: reversal.id, action: 'REFUND_REVERSAL_CREATED', newValue: { transactionId: id, amount: String(row.amount), currency: row.currency }, reason }); return reversal;
   }, { isolationLevel: 'Serializable' });
 }

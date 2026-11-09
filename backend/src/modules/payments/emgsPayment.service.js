@@ -381,7 +381,7 @@ async function submitProof(applicationId, tenantId, actorId, data, file) {
   const proofHash = crypto.createHash('sha256').update(fs.readFileSync(file.path)).digest('hex');
   const duplicate = await prisma.emgsPaymentTransaction.findFirst({ where: { tenantId, OR: [{ proofHash }, ...(data.transactionReference ? [{ transactionReference: String(data.transactionReference).trim() }] : [])], status: { not: 'REJECTED' } } });
   if (duplicate) throw { statusCode: 409, message: 'This proof or transaction reference has already been submitted' };
-  const uploaded = await uploadToDrive(file, 'emgs-payment-proof');
+  const uploaded = await uploadToDrive(file, 'emgs-payment-proof', { tenantId, studentId: app.studentId, applicationId });
   return prisma.$transaction(async (tx) => {
     const proofId = crypto.randomUUID();
     await tx.financialProofClaim.create({ data: { id: `${tenantId}:${proofHash}`, tenantId, transactionId: proofId, ledger: 'EMGS', referenceKey: data.transactionReference ? `${tenantId}:${String(data.transactionReference).trim()}` : null } });
@@ -433,6 +433,7 @@ async function verify(id, tenantId, actorId, data = {}) {
       });
       await tx.paymentWorkflowTask.upsert({ where: { id: `prepare-emgs-${row.applicationId}` }, create: { id: `prepare-emgs-${row.applicationId}`, tenantId, applicationId: row.applicationId, taskType: 'PREPARE_EMGS_APPLICATION', title: 'Prepare/Submit EMGS Application', studentId:row.studentId,ownerId:actorId,dueAt:new Date(Date.now()+3*86400000),createdById: actorId }, update: { status: 'PENDING', completedAt: null, completedById: null } });
     }
+    await require('../finance/ledger/adapters').collect(tx,{...row,amount:verifiedAmount,status:'VERIFIED'},'EMGS_TRANSACTION',actorId,decimalFromCents(paid > payable ? (paid-payable < cents(verifiedAmount) ? paid-payable : cents(verifiedAmount)) : 0n));
     await audit(tx, { tenantId, actorId, entityType: 'EMGS_TRANSACTION', entityId: id, action: 'PAYMENT_VERIFIED', newValue: { verifiedAmount, currency: row.currency, receiptNo, ledgerStatus: state.status } });
     return receipt;
   }, { isolationLevel: 'Serializable' });
@@ -457,6 +458,7 @@ async function reverse(id, tenantId, actorId, data = {}) {
     const row = await tx.emgsPaymentTransaction.findFirst({ where: { id, tenantId, status: 'VERIFIED' } });
     if (!row) throw { statusCode: 404, message: 'Verified payment transaction not found' };
     const existing = await tx.emgsPaymentReversal.findFirst({ where: { tenantId, transactionId: id, status: 'COMPLETED' } }); if (existing) return existing;
+    await require('../finance/ledger/adapters').reverseCollection(tx,row,'EMGS_TRANSACTION',actorId,reason);
     const reversal = await tx.emgsPaymentReversal.create({ data: { tenantId, applicationId: row.applicationId, transactionId: id, amount: row.amount, currency: row.currency, reason, createdByUserId: actorId } });
     await tx.emgsPaymentTransaction.update({ where: { id }, data: { status: 'REFUNDED' } });
     const state = await recalculate(tx, row.applicationId, tenantId);

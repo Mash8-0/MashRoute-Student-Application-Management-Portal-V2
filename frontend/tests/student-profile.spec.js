@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 import fs from "node:fs";
-const api = "http://127.0.0.1:3307/api/v1";
+const api = process.env.PLAYWRIGHT_API_URL || "http://127.0.0.1:3001/api/v1";
 const pdf = {
   name: "synthetic-passport.pdf",
   mimeType: "application/pdf",
@@ -433,7 +433,7 @@ test("six-step draft, linked addresses, qualifications, conditional evidence and
     JSON.stringify(
       {
         studentId: id,
-        url: `http://localhost:5177/students/${id}/edit`,
+        url: new URL(`/students/${id}/edit`, testInfo.project.use.baseURL).href,
         synthetic: true,
       },
       null,

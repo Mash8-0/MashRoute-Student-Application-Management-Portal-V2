@@ -1,3 +1,4 @@
+const { randomUUID } = require('crypto');
 const prisma = require('../../config/database');
 
 const TYPES = ['REGULAR', 'LATE_INTAKE', 'LATE_REGISTRATION', 'LATE_ARRIVAL', 'SPECIAL_INTAKE', 'MONTHLY', 'RESEARCH', 'ENGLISH', 'SHORT_COURSE'];
@@ -218,11 +219,11 @@ async function reviewApproval(id, tenantId, userId, decision, reviewNotes) {
 }
 
 async function getSetting(tenantId) {
-  return prisma.intakeSetting.upsert({ where: { tenantId }, create: { tenantId }, update: {} });
+  return (await prisma.intakeSetting.findUnique({ where: { tenantId } })) || { tenantId, minimumInternationalLeadTimeDays: 75 };
 }
 async function updateSetting(tenantId, days) {
   const value = integer(days, 'minimumInternationalLeadTimeDays', { min: 1, max: 365, nullable: false });
-  return prisma.intakeSetting.upsert({ where: { tenantId }, create: { tenantId, minimumInternationalLeadTimeDays: value }, update: { minimumInternationalLeadTimeDays: value } });
+  return prisma.intakeSetting.upsert({ where: { tenantId }, create: { id: randomUUID(), tenantId, minimumInternationalLeadTimeDays: value, updatedAt: new Date() }, update: { minimumInternationalLeadTimeDays: value, updatedAt: new Date() } });
 }
 
 module.exports = { list, create, update, setActive, bulkActive, duplicate, audit, requestApproval, listApprovals, reviewApproval, getSetting, updateSetting, TYPES, STATUSES, LATE_TYPES, BLOCKED_STATUSES };

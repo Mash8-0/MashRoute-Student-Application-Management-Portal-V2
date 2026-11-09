@@ -416,7 +416,7 @@ class MdacService {
     const name = (student?.fullName || 'STUDENT').trim().toUpperCase();
     const date = new Date().toISOString().slice(0, 10);
     const folderName = `MRSM-${passport} ${name}`;
-    const upload = await uploadNamedDocument(file, `${label} ${passport} ${name} ${date}`, folderName, student?.driveFolderId || null);
+    const upload = await uploadNamedDocument(file, `${label} ${passport} ${name} ${date}`, folderName, student?.driveFolderId || null, { tenantId: application.tenantId, studentId: application.studentId, applicationId: application.id });
     if (upload.driveFolderId && upload.driveFolderId !== student?.driveFolderId) {
       await prisma.student.update({
         where: { id: application.studentId },

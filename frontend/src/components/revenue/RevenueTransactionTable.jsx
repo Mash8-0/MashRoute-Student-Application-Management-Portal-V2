@@ -1,3 +1,4 @@
+import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from 'react';
 import { Loader2, Eye, Receipt } from 'lucide-react';
 import { revenueAPI } from '../../api/endpoints';
@@ -25,7 +26,7 @@ export default function RevenueTransactionTable({ filters, isAdmin, onOpen }) {
       <CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Receipt className="h-4 w-4 text-primary" /> Revenue Transactions</CardTitle></CardHeader>
       <CardContent className="p-0">
         {loading ? (
-          <div className="flex h-32 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
+          <LoadingState label="Loading revenue transactions…" variant="list" />
         ) : !rows.length ? (
           <div className="p-6 text-center text-sm text-muted-foreground">No revenue recorded yet.<br />Revenue information will appear here once a student payment is confirmed.</div>
         ) : (

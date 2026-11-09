@@ -126,6 +126,19 @@ test(
       const result = await res.json();
       return { status: res.status, ...result };
     }
+    await t.test("new workspaces can read and save intake lead-time settings", async () => {
+      const defaults = await request(admin, "/intakes/settings");
+      assert.equal(defaults.status, 200);
+      assert.equal(defaults.data.minimumInternationalLeadTimeDays, 75);
+      assert.equal(await prisma.intakeSetting.count({ where: { tenantId: tenant.id } }), 0, "reading defaults does not create settings");
+      const saved = await request(admin, "/intakes/settings", "PATCH", { minimumInternationalLeadTimeDays: 60 });
+      assert.equal(saved.status, 200);
+      assert.ok(saved.data.id);
+      assert.ok(saved.data.updatedAt);
+      assert.equal((await request(admin, "/intakes/settings")).data.minimumInternationalLeadTimeDays, 60);
+      assert.equal((await request(foreign, "/intakes/settings")).data.minimumInternationalLeadTimeDays, 75);
+      assert.equal((await request(admin, "/intakes/settings", "PATCH", { minimumInternationalLeadTimeDays: 0 })).status, 400);
+    });
     await t.test(
       "tenant admins cannot elevate themselves, change foreign users, reset or delete foreign accounts",
       async () => {
@@ -243,7 +256,7 @@ test(
           admin,
           `/workspace/applications/${first.id}/stage`,
           "POST",
-          { version: row.admissionVersion, stage: "READY_TO_SUBMIT" },
+          { version: row.admissionVersion, stage: "READY_TO_SUBMIT", reviewConfirmed: true },
         );
         assert.equal(next.status, 200, JSON.stringify(next));
         assert.equal(next.data.submittedAt, null);
@@ -328,6 +341,7 @@ test(
           },
         );
         assert.equal(submitted.status, 200, JSON.stringify(submitted));
+        assert.equal(submitted.data.status, "AWAITING_OFFER_LETTER");
         const saved = await request(staff, `/students/${student.id}`, "PATCH", {
           revision: 1,
           fullName: "Synthetic Revised",
@@ -567,10 +581,8 @@ test(
           where: { id: draft.paymentSectionId },
           include: { lines: true },
         });
-        assert.equal(
-          fee.lines.reduce((n, l) => n + Number(l.finalAmount), 0),
-          72,
-        );
+        assert.equal(fee.status,"NOT_CONFIGURED","Drafts are not collectible obligations");
+        assert.equal(fee.lines.reduce((n,l)=>n+Number(l.finalAmount),0),100,"Draft edits wait for finalization");
         const issued = await service.generateInvoice(
           draft.id,
           tenant.id,
@@ -655,6 +667,7 @@ test(
           data: {
             offerLetterUrl: doc.fileUrl,
             admissionStage: "FULL_OFFER_ISSUED",
+            status: "OFFER_LETTER_ISSUED",
           },
         });
         const account = await prisma.paymentDestinationAccount.findFirst({
@@ -754,6 +767,9 @@ test(
           {},
         );
         assert.equal(issue.status, 200, JSON.stringify(issue));
+        assert.ok(issue.data.invoiceIssuedAt, "Invoice issuance is persisted even without a stage change");
+        assert.equal(issue.data.status, "OFFER_LETTER_ISSUED", "Only actual EMGS submission starts processing");
+        assert.equal((await request(admin, `/applications/${app.id}/issue-invoice`, "POST", {})).status, 400);
         let invoice = await invoices.getInvoice(fee.invoice.id, tenant.id);
         assert.ok(invoice.pdfUrl);
         assert.ok(invoice.invoiceNo);
@@ -912,7 +928,7 @@ test(
               where: { id: delivery.id },
             })
           ).status,
-          "QUEUED",
+          "NEEDS_REVIEW",
         );
         await prisma.communicationConsent.updateMany({
           where: { recipientId: staff.id },
@@ -920,7 +936,7 @@ test(
         });
         await prisma.notificationDelivery.update({
           where: { id: delivery.id },
-          data: { nextAttemptAt: new Date(0) },
+          data: { status: "QUEUED", nextAttemptAt: new Date(0) },
         });
         await worker.processDeliveries(prisma, {
           email: async () => {
@@ -1132,7 +1148,9 @@ test(
         assert.equal((await change("PAID")).status, 422);
         const finance = require("../src/modules/finance/finance.service");
         const before = await finance.overview(admin, tenant.id);
+        const payoutAccount = await prisma.companyCashAccount.create({data:{tenantId:tenant.id,name:'Synthetic payout bank',currency:'MYR'}});
         const movement = {
+          accountId: payoutAccount.id,
           applicationId: first.id,
           entitlementId: id,
           kind: "COMMISSION_PAYOUT",
@@ -1208,6 +1226,127 @@ test(
       },
     );
     let offer;
+    await t.test("awaiting offer letter preserves the accepted submission and requires a reviewer", async () => {
+      const sent = await prisma.application.findUnique({ where: { id: first.id } });
+      const action = { version: sent.admissionVersion, stage: "UNDER_UNIVERSITY_REVIEW" };
+      const denied = await request(staff, `/workspace/applications/${first.id}/stage`, "POST", action);
+      assert.equal(denied.status, 403);
+      const awaiting = await request(admin, `/workspace/applications/${first.id}/stage`, "POST", action);
+      assert.equal(awaiting.status, 200, JSON.stringify(awaiting));
+      assert.equal(awaiting.data.status, "AWAITING_OFFER_LETTER");
+      assert.equal(awaiting.data.admissionStage, "UNDER_UNIVERSITY_REVIEW");
+      assert.equal(awaiting.data.submittedAt, sent.submittedAt.toISOString());
+      assert.equal(awaiting.data.isAccepted, true);
+      assert.equal(await prisma.submissionVersion.count({ where: { applicationId: first.id } }), 1);
+    });
+    await t.test("simple lifecycle: case owners submit, admin accepts and controls EMGS milestones", async () => {
+      let row;
+      for (const actor of [admin, staff, agentUser]) {
+        const result = await request(actor, "/applications", "POST", { studentId: student.id, universityId: uni.id, program: "Lifecycle course", submitForReview: true });
+        assert.equal(result.status, 201, JSON.stringify(result));
+        assert.equal(result.data.status, "SUBMITTED");
+        assert.equal(result.data.admissionStage, "INTERNAL_REVIEW");
+        assert.equal(result.data.requirementVersionId, null);
+        assert.equal(result.data.isAccepted, false);
+        assert.equal(result.data.submittedAt, null, "University submission is not fabricated by initial submission");
+        row = result.data;
+      }
+      const move = (actor, stage, extra = {}) => request(actor, `/workspace/applications/${row.id}/stage`, "POST", { stage, version: row.admissionVersion, ...extra });
+      for (const actor of [staff, agentUser]) assert.equal((await move(actor, "READY_TO_SUBMIT", { reviewConfirmed: true })).status, 403);
+      assert.equal((await move(admin, "READY_TO_SUBMIT")).status, 422);
+      let result = await move(admin, "READY_TO_SUBMIT", { reviewConfirmed: true });
+      assert.equal(result.status, 200, JSON.stringify(result)); row = result.data;
+      assert.equal(row.status, "ACCEPTED");
+      assert.equal(row.acceptedById, admin.id);
+      assert.equal((await move(admin, "FULL_OFFER_ISSUED")).status, 409);
+      const evidence = await prisma.document.create({ data: { tenantId: tenant.id, studentId: student.id, applicationId: row.id, type: "OFFER_LETTER", originalName: "lifecycle-offer.pdf", fileName: "lifecycle-offer.pdf", fileUrl: doc.fileUrl, mimeType: "application/pdf", uploadedById: admin.id } });
+      assert.equal((await move(admin, "SUBMITTED_TO_UNIVERSITY", { evidenceDocumentId: doc.id })).status, 400, "Optional attachments still belong to this application");
+      result = await move(admin, "SUBMITTED_TO_UNIVERSITY");
+      assert.equal(result.status, 200, JSON.stringify(result)); row = result.data;
+      assert.equal(row.status, "AWAITING_OFFER_LETTER");
+      const sent = await prisma.submissionVersion.findFirst({ where: { applicationId: row.id } });
+      assert.equal(sent.evidenceDocumentId, null);
+      assert.equal(sent.reference, null);
+      assert.equal(sent.recordedById, admin.id);
+      assert.ok(sent.submittedAt);
+      assert.equal((await move(admin, "FULL_OFFER_ISSUED")).status, 400, "The offer letter itself is still required");
+      result = await move(admin, "FULL_OFFER_ISSUED", { evidenceDocumentId: evidence.id });
+      assert.equal(result.status, 200, JSON.stringify(result)); row = result.data;
+      const submission = {};
+      assert.equal((await request(admin, `/workspace/applications/${row.id}/emgs-submission`, "POST", submission)).status, 422, "Uncleared EMGS payment blocks processing");
+      await prisma.application.update({ where: { id: row.id }, data: { emgsPaymentStatus: "NOT_REQUIRED" } });
+      result = await request(admin, `/workspace/applications/${row.id}/emgs-submission`, "POST", submission);
+      assert.equal(result.status, 200, JSON.stringify(result));
+      assert.equal(result.data.emgsSubmission.reference, null);
+      assert.equal(result.data.emgsSubmission.evidenceDocumentId, null);
+      assert.equal(result.data.emgsSubmission.recordedById, admin.id);
+      assert.equal((await request(staff, `/applications/${row.id}/emgs`, "PATCH", { percentage: 35 })).status, 403);
+      assert.equal((await request(admin, `/applications/${row.id}/emgs`, "PATCH", { percentage: 35, evidenceDocumentId: doc.id })).status, 400);
+      const progress = percentage => request(admin, `/applications/${row.id}/emgs`, "PATCH", { percentage });
+      assert.equal((await progress(80)).status, 200, "Admin can select any EMGS milestone");
+      assert.equal((await progress(100)).status, 200, "Admin can mark EMGS complete");
+      await prisma.application.update({ where: { id: row.id }, data: { emgsPercentage: 75 } });
+      result = await progress(70); assert.equal(result.status, 200, "Legacy progress can be reconciled to an official milestone: " + JSON.stringify(result));
+      assert.equal(result.data.postEvalStatus, "AWAITING_EVISA");
+      const update = await prisma.activityLog.findFirst({ where: { entityId: row.id, action: "EMGS_PROGRESS_RECORDED" }, orderBy: { createdAt: "desc" } });
+      assert.equal(update.userId, admin.id);
+      assert.equal(update.newValue.evidenceDocumentId, null);
+      assert.equal(update.newValue.percentage, 70);
+      const arrival = status => request(admin, `/applications/${row.id}/post-eval`, "PATCH", { status });
+      assert.equal((await arrival("EVISA_APPROVED")).status, 400, "Approval letters are required");
+      await prisma.application.update({ where: { id: row.id }, data: { emgsApprovalUrl: evidence.fileUrl, evalApprovalUrl: evidence.fileUrl, evisaUrl: evidence.fileUrl, flightTicketUrl: evidence.fileUrl, tuitionVerificationStatus: "VERIFIED", arrivalDate: new Date() } });
+      assert.equal((await arrival("ARRIVAL_COMPLETED")).status, 409, "Do not skip visa confirmation");
+      assert.equal((await arrival("EVISA_APPROVED")).status, 200);
+      assert.equal((await arrival("UNDER_ARRIVAL")).status, 200);
+      assert.equal((await arrival("ARRIVAL_COMPLETED")).status, 200);
+      const registered = await request(admin, `/workspace/applications/${row.id}/registration`, "POST", {});
+      assert.equal(registered.status, 200, JSON.stringify(registered));
+      assert.equal(registered.data.registrationRecord.evidenceDocumentId, null);
+      assert.equal((await progress(80)).status, 200);
+      assert.equal((await progress(35)).status, 200, "Admin can correct progress backwards with history");
+      result = await progress(100); assert.equal(result.status, 200, JSON.stringify(result));
+      assert.equal(result.data.status, "COMPLETED");
+      assert.equal(result.data.postEvalStatus, "ARRIVAL_COMPLETED");
+      assert.ok(await prisma.statusHistory.count({ where: { applicationId: row.id, toStatus: "ACCEPTED" } }));
+    });
+    await t.test("admins can jump to every workflow step and reopen without changing saved financial or document records", async () => {
+      let row = await createApp();
+      row = await prisma.application.update({ where: { id: row.id }, data: { offerLetterUrl: '/saved-offer.pdf', paymentProofUrl: '/saved-payment.pdf', emgsPaymentStatus: 'FULLY_PAID', paymentVerifiedAt: new Date(), emgsPercentage: 35, invoiceIssuedAt: new Date(), emgsSubmission: { reference: 'KEEP-EMGS', recordedById: admin.id }, registrationRecord: { reference: 'KEEP-REGISTRATION' } } });
+      const saved = { offerLetterUrl: row.offerLetterUrl, paymentProofUrl: row.paymentProofUrl, emgsPaymentStatus: row.emgsPaymentStatus, paymentVerifiedAt: row.paymentVerifiedAt.toISOString(), invoiceIssuedAt: row.invoiceIssuedAt.toISOString(), emgsSubmission: row.emgsSubmission, registrationRecord: row.registrationRecord };
+      const path = `/workspace/applications/${row.id}/workflow-stage`;
+      for (const actor of [staff, agentUser]) assert.equal((await request(actor, path, 'POST', { stage: 'COMPLETED', version: row.admissionVersion })).status, 403);
+      assert.equal((await request(foreign, path, 'POST', { stage: 'COMPLETED', version: row.admissionVersion })).status, 404);
+      assert.equal((await request(admin, path, 'POST', { stage: '__proto__', version: row.admissionVersion })).status, 400);
+      const stages = Object.keys(require('../src/modules/workspace/workflowStage').stages);
+      for (const stage of ['COMPLETED', 'INTERNAL_REVIEW', ...stages, 'EMGS_PROCESSING']) {
+        const previousVersion = row.admissionVersion;
+        const result = await request(admin, path, 'POST', { stage, version: previousVersion });
+        assert.equal(result.status, 200, JSON.stringify(result)); row = result.data;
+        assert.equal(row.workflowStage, stage);
+        for (const [key, value] of Object.entries(saved)) assert.deepEqual(row[key], value, `${stage} preserves ${key}`);
+        assert.equal(row.completedAt !== null, stage === 'COMPLETED');
+        assert.equal((await request(admin, path, 'POST', { stage: 'DRAFT', version: previousVersion })).status, 409, 'Stale updates cannot overwrite a newer step');
+      }
+      const changes = await prisma.activityLog.findMany({ where: { entityId: row.id, action: 'WORKFLOW_STAGE_CHANGED' } });
+      assert.equal(changes.length, stages.length + 3);
+      assert.ok(changes.every(change => change.userId === admin.id && change.oldValue.stage && change.newValue.stage));
+      const progress = await request(admin, `/applications/${row.id}/emgs`, 'PATCH', { percentage: 5 });
+      assert.equal(progress.status, 200, JSON.stringify(progress));
+      assert.equal(progress.data.workflowStage, 'EMGS_PROCESSING');
+      assert.equal(progress.data.completedAt, null);
+      const correction = await prisma.activityLog.findFirst({ where: { entityId: row.id, action: 'EMGS_PROGRESS_RECORDED' }, orderBy: { createdAt: 'desc' } });
+      assert.equal(correction.newValue.previousPercentage, 100);
+      assert.equal(correction.newValue.percentage, 5);
+      // A direct jump starts a fresh EMGS record without manufacturing payment verification.
+      const fresh = await createApp();
+      const jump = await request(admin, `/workspace/applications/${fresh.id}/workflow-stage`, 'POST', { stage: 'UNDER_ARRIVAL', version: fresh.admissionVersion });
+      assert.equal(jump.status, 200, JSON.stringify(jump));
+      assert.equal(jump.data.emgsSubmission.recordedById, admin.id);
+      assert.equal(jump.data.emgsPaymentStatus, 'NOT_CONFIGURED');
+      assert.equal(jump.data.paymentVerifiedAt, null);
+      assert.equal(jump.data.offerLetterUrl, null);
+      assert.equal(jump.data.postEvalStatus, 'UNDER_ARRIVAL');
+    });
     await t.test(
       "university offer queues the approved attachment template and rechecks sharing",
       async () => {

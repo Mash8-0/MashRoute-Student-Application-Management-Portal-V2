@@ -30,7 +30,7 @@ router.get('/mine/:id', authorize('REGISTERED_AGENT'), asyncHandler(async (req, 
 }));
 router.post('/mine/:id/invoice', authorize('REGISTERED_AGENT'), upload.single('file'), logActivity('UPLOAD_INVOICE', 'AgentCommission'), asyncHandler(async (req, res) => {
   const agent = await linkedAgent(req); const row = await prisma.agentCommission.findFirst({ where: { id: req.params.id, tenantId: req.tenantId, agentId: agent.id, status: { in: ['ELIGIBLE','CLAIM_SUBMITTED'] } } });
-  if (!row || !req.file) throw { statusCode: 400, message: 'Eligible commission and valid invoice are required' }; const stored = await uploadToDrive(req.file, 'agent-invoices');
+  if (!row || !req.file) throw { statusCode: 400, message: 'Eligible commission and valid invoice are required' }; const stored = await uploadToDrive(req.file, 'agent-invoices', { tenantId: req.tenantId, studentId: row.studentId, applicationId: row.applicationId });
   return ApiResponse.success(res, await prisma.agentCommission.update({ where: { id: row.id }, data: { agentInvoiceUrl: stored.fileUrl, status: 'CLAIM_SUBMITTED' }, select: publicSelect }), 'Invoice uploaded');
 }));
 router.get('/', authorize('TENANT_ADMIN'), asyncHandler(async (req, res) => ApiResponse.success(res, await prisma.agentCommission.findMany({ where: { tenantId: req.tenantId }, include: { agent: true, student: { select: { id: true, fullName: true } }, university: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' } }))));

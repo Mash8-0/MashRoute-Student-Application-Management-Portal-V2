@@ -1,3 +1,4 @@
+import { LoadingState } from "../../components/ui/loading";
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -394,7 +395,7 @@ export default function UniversityDetail() {
   };
 
   if (loading) {
-    return <div className="flex h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+    return <LoadingState label="Loading university…" variant="form" />;
   }
   if (!univ) return null;
 

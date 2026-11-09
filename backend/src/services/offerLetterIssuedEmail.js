@@ -68,7 +68,7 @@ function normalizeProps(input) {
     senderName: cleanHeader(input.senderName, 'MashRoute'),
     senderDesignation: cleanHeader(input.senderDesignation, ''),
     tenantName: cleanHeader(input.tenantName, 'MashRoute'),
-    logoUrl: /^https:\/\//i.test(String(input.logoUrl || '')) ? input.logoUrl : DEFAULT_LOGO_URL,
+    logoUrl: (/^https:\/\//i.test(String(input.logoUrl || '')) || input.logoUrl === 'cid:tenant-logo') ? input.logoUrl : DEFAULT_LOGO_URL,
     illustrationUrl: /^https:\/\//i.test(String(input.illustrationUrl || '')) || process.env.NODE_ENV !== 'production' ? String(input.illustrationUrl || DEFAULT_ILLUSTRATION_URL) : DEFAULT_ILLUSTRATION_URL,
     secureUrl: /^https:\/\//i.test(String(input.secureUrl || '')) || process.env.NODE_ENV !== 'production' ? String(input.secureUrl || '') : '',
     attachmentIncluded: input.attachmentIncluded !== false,

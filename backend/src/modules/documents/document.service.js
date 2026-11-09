@@ -140,6 +140,7 @@ class DocumentService {
         docTitle,
         folderName,
         student.driveFolderId,
+        { tenantId, studentId, applicationId: applicationId || null },
       );
       fileUrl = result.fileUrl;
       driveFileId = result.driveFileId;
@@ -148,7 +149,7 @@ class DocumentService {
     } catch (err) {
       throw {
         statusCode: 502,
-        message: "Google Drive upload failed. Please try again.",
+        message: "The document could not be saved. Please try again.",
       };
     }
 
@@ -237,7 +238,7 @@ class DocumentService {
         ],
       }),
     };
-    return prisma.document.findMany({
+    const documents = await prisma.document.findMany({
       where,
       orderBy: { createdAt: "desc" },
       include: {
@@ -248,6 +249,8 @@ class DocumentService {
         },
       },
     });
+    const assets=await prisma.storageAsset.findMany({where:{tenantId,originalUrl:{in:documents.map(d=>d.fileUrl).filter(Boolean)}},select:{originalUrl:true,provider:true,syncStatus:true,retryCount:true,lastError:true}});
+    return documents.map(document=>{const asset=assets.find(a=>a.originalUrl===document.fileUrl);return asset?{...document,storage:{provider:asset.provider,syncStatus:asset.syncStatus,retryCount:asset.retryCount,lastError:asset.lastError}}:document;});
   }
 
   async getDocument(id, tenantId) {

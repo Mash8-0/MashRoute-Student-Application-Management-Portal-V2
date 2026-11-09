@@ -1,3 +1,5 @@
+import { LoadingState, Skeleton } from "../../components/ui/loading";
+import { useReducedMotion } from "framer-motion";
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -27,6 +29,7 @@ function greeting() {
 }
 
 export default function Dashboard() {
+  const reducedMotion = useReducedMotion();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -185,7 +188,7 @@ export default function Dashboard() {
             <CardTitle>Applications Over Time</CardTitle>
           </CardHeader>
           <CardContent>
-            {monthlyData.length > 0 ? (
+            {loading ? <LoadingState label="Loading application trend…" variant="chart" /> : monthlyData.length > 0 ? (
               <ResponsiveContainer width="100%" height={240}>
                 <AreaChart data={monthlyData}>
                   <defs>
@@ -205,7 +208,7 @@ export default function Dashboard() {
                       boxShadow: '0 4px 12px rgb(0 0 0 / 0.08)',
                     }}
                   />
-                  <Area
+                  <Area isAnimationActive={!reducedMotion} animationDuration={450}
                     type="monotone"
                     dataKey="count"
                     name="Applications"
@@ -229,10 +232,10 @@ export default function Dashboard() {
             <CardTitle>By Status</CardTitle>
           </CardHeader>
           <CardContent>
-            {statusData.length > 0 ? (
+            {loading ? <LoadingState label="Loading application status…" variant="chart" /> : statusData.length > 0 ? (
               <ResponsiveContainer width="100%" height={240}>
                 <PieChart>
-                  <Pie
+                  <Pie isAnimationActive={!reducedMotion} animationDuration={450}
                     data={statusData}
                     cx="50%"
                     cy="45%"
@@ -287,7 +290,7 @@ export default function Dashboard() {
             {loading ? (
               <div className="p-6 space-y-3">
                 {[...Array(4)].map((_, i) => (
-                  <div key={i} className="h-12 rounded-lg bg-muted animate-pulse" />
+                  <Skeleton key={i} className="h-12 rounded-lg" />
                 ))}
               </div>
             ) : (data?.recentApplications || []).length === 0 ? (
@@ -330,7 +333,7 @@ export default function Dashboard() {
             {loading ? (
               <div className="space-y-3">
                 {[...Array(4)].map((_, i) => (
-                  <div key={i} className="h-10 rounded-lg bg-muted animate-pulse" />
+                  <Skeleton key={i} className="h-10 rounded-lg" />
                 ))}
               </div>
             ) : (data?.agentPerformance || []).length === 0 ? (

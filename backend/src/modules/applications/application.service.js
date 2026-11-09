@@ -186,6 +186,10 @@ class ApplicationService {
       }
     }
 
+    const submitForReview = data.submitForReview === true;
+    if (submitForReview && (!(academicData.universityId || data.universityId) || !String(academicData.program || data.program || '').trim())) {
+      throw { statusCode: 422, message: 'Select a university and course before submitting the application.' };
+    }
     const actor=await prisma.user.findUnique({where:{id:userId}});
     const student=await require('../../security/access').student(actor,tenantId,data.studentId);
     const ownerId=actor.role==='REGISTERED_AGENT'?student.assignedStaffId:(data.agentId||student.assignedStaffId||userId);
@@ -200,21 +204,26 @@ class ApplicationService {
         country: data.country,
         englishProficiency: normalizeEnglishProficiency(data.englishProficiency),
         priority: data.priority || 'MEDIUM',
-        status: 'DRAFT', admissionStage: 'DRAFT', progressPct: 0,
+        status: submitForReview ? 'SUBMITTED' : 'DRAFT', admissionStage: submitForReview ? 'INTERNAL_REVIEW' : 'DRAFT', progressPct: 0,
       },
       include: this._baseInclude(),
     });
 
-    await tx.paymentWorkflowTask.create({data:{id:`admissions:${created.id}:1`,tenantId,studentId:created.studentId,applicationId:created.id,ownerId:ownerId||userId,taskType:'ADMISSIONS_NEXT_ACTION',title:'Select requirements and prepare internal review',dueAt:new Date(Date.now()+3*86400000),createdById:userId}});
-    await tx.notificationEvent.create({data:{tenantId,applicationId:created.id,eventKey:`${created.id}:CREATED`,eventType:'APPLICATION_CREATED',payload:{stage:'DRAFT'}}});
-    await tx.statusHistory.create({data:{applicationId:created.id,changedById:userId,toStatus:'DRAFT',notes:'Application draft created'}});
+    if (submitForReview) {
+      const checks = require('../workspace/rules').readiness({ application: created, student });
+      if (checks.missing.length) throw { statusCode: 422, message: checks.missing.join(' ') };
+    }
+    const reviewer = submitForReview ? await tx.user.findFirst({ where: { tenantId, role: "TENANT_ADMIN", isActive: true, deletedAt: null }, orderBy: { createdAt: "asc" } }) : null;
+    await tx.paymentWorkflowTask.create({data:{id:`admissions:${created.id}:1`,tenantId,studentId:created.studentId,applicationId:created.id,ownerId:submitForReview?reviewer?.id:ownerId||userId,taskType:'ADMISSIONS_NEXT_ACTION',title:submitForReview?'Review and accept application':'Prepare and submit application',dueAt:new Date(Date.now()+3*86400000),createdById:userId}});
+    await tx.notificationEvent.create({data:{tenantId,applicationId:created.id,eventKey:`${created.id}:CREATED`,eventType:'APPLICATION_CREATED',payload:{stage:created.admissionStage}}});
+    await tx.statusHistory.create({data:{applicationId:created.id,changedById:userId,toStatus:created.status,notes:submitForReview?'Application submitted for tenant admin review':'Application draft created'}});
     return created;
     });
 
     if (io) {
       io.to(`tenant:${tenantId}`).emit('application:created', {
         id: application.id, referenceNo: application.referenceNo,
-        studentName: application.student?.fullName, status: 'DRAFT',
+        studentName: application.student?.fullName, status: application.status,
       });
     }
 
@@ -300,7 +309,7 @@ class ApplicationService {
       where, include: this._detailInclude(),
     });
     if (!application) throw { statusCode: 404, message: 'Application not found' };
-    return application;
+    return { ...application, operationsPolicy: await require('../workspace/operationsPolicy')(application) };
   }
 
   // ─── Update basic fields ───────────────────────────────────────────────────
@@ -532,12 +541,8 @@ class ApplicationService {
       orderBy: { createdAt: 'desc' },
     });
     if (!document) throw { statusCode: 404, message: 'The official Offer Letter document could not be found' };
-    const buffer = await this._readStoredOfferLetter(document);
-    return require('../../services/offerLetterIssuedNotification').sendOfferLetterIssued({
-      applicationId: id, tenantId, documentId: document.id, initiatedByUserId: userId,
-      file: { buffer, mimetype: document.mimeType, originalname: document.originalName },
-      forceResend: true,
-    });
+    const event = await prisma.notificationEvent.upsert({where:{eventKey:`manual-offer:${tenantId}:${document.id}`},create:{tenantId,applicationId:id,eventKey:`manual-offer:${tenantId}:${document.id}`,eventType:'OFFER_LETTER_RECEIVED',payload:{actorId:userId,evidenceDocumentId:document.id}},update:{}});
+    return {eventId:event.id,status:event.status,message:'Notification queued. Sender policy, recipient consent and document-sharing permissions are checked before delivery.'};
   }
 
   // ─── Upload Payment Proof (all authenticated users) ────────────────────────
@@ -703,22 +708,22 @@ class ApplicationService {
     // Publish the PDF first. A storage failure leaves a retryable draft and no workflow change.
     const updated = await atomicApplicationUpdate({
       where: { id, invoiceIssuedAt: null, emgsPaymentStatus: { in: ['FULLY_PAID', 'OVERPAID', 'NOT_REQUIRED'] } },
-      data: { invoiceIssuedById: userId, invoiceIssuedAt: new Date(), status: 'EMGS_PROCESSING', progressPct: STATUS_PROGRESS.EMGS_PROCESSING, emgsPercentage: 0 },
+      data: { invoiceIssuedById: userId, invoiceIssuedAt: new Date() },
       auditContext: { actorId: userId, action: 'EMGS_INVOICE_ISSUED', invoiceId: emgsInvoice.id },
       include: this._detailInclude(),
     });
 
-    await this._recordStatusHistory(id, userId, oldStatus, 'EMGS_PROCESSING',
-      notes || 'Invoice issued — EMGS workflow started', 0);
+    await this._recordStatusHistory(id, userId, oldStatus, oldStatus,
+      notes || 'EMGS payment invoice issued');
 
-    await this._notifyAgent(application, tenantId, id, 'STATUS_CHANGED', 'EMGS Process Started',
-      `Invoice issued for ${application.referenceNo}. EMGS workflow has begun.`, io);
+    await this._notifyAgent(application, tenantId, id, 'STATUS_CHANGED', 'EMGS Invoice Issued',
+      `EMGS payment invoice issued for ${application.referenceNo}.`, io);
 
     if (io) {
       io.to(`tenant:${tenantId}`).emit('application:statusChanged', {
         id, referenceNo: application.referenceNo,
-        oldStatus, newStatus: 'EMGS_PROCESSING',
-        progressPct: STATUS_PROGRESS['EMGS_PROCESSING'],
+        oldStatus, newStatus: oldStatus,
+        progressPct: application.progressPct,
         changedAt: new Date().toISOString(),
       });
     }
@@ -733,37 +738,42 @@ class ApplicationService {
       throw { statusCode: 403, message: 'Only Tenant Admin can update EMGS progress' };
     }
 
-    const pct = parseInt(percentage);
-    if (!EMGS_STEPS.includes(pct)) {
+    const pct = Number(percentage);
+    if (!['number', 'string'].includes(typeof percentage) || String(percentage).trim() === '' || !EMGS_STEPS.includes(pct)) {
       throw { statusCode: 400, message: `Invalid EMGS percentage. Allowed: ${EMGS_STEPS.join(', ')}` };
     }
 
     const application = await this._assertExists(id, tenantId);
 
-    if(!application.emgsSubmission)throw {statusCode:422,message:'Record the confirmed EMGS submission reference and evidence first'};
-    if(!String(evidence.source||'').trim())throw {statusCode:400,message:'Record the official update source'};
-    const proof=await require('../../security/access').document({id:userId,role:userRole,tenantId},tenantId,evidence.evidenceDocumentId);
-    if(proof.applicationId!==id)throw {statusCode:400,message:'Use evidence from this application'};
+    if (!application.emgsSubmission) throw { statusCode: 422, message: 'Start EMGS processing first' };
+    const proof = await require('../workspace/workflowDocuments').optionalApplicationDocument({ id: userId, role: userRole, tenantId }, tenantId, application, evidence.evidenceDocumentId);
 
     if (application.status !== 'EMGS_PROCESSING' && application.status !== 'COMPLETED') {
       throw { statusCode: 400, message: 'Application must be in EMGS Processing stage' };
     }
 
+    // Admins may correct any milestone, including reopening a completed application.
     const newStatus = pct === 100 ? 'COMPLETED' : 'EMGS_PROCESSING';
 
     // Reaching 70% (eVAL Approved) automatically opens the post-eVAL workflow
     // at "Awaiting for eVisa" (only if it hasn't been started yet).
-    const autoPostEval = pct === 70 && !application.postEvalStatus ? { postEvalStatus: 'AWAITING_EVISA' } : {};
+    const autoPostEval = pct === 70 && (!application.postEvalStatus || application.postEvalStatus === 'ARRIVAL_COMPLETED') ? { postEvalStatus: 'AWAITING_EVISA' } : {};
+    const workflowStage = pct === 100 ? 'COMPLETED' : pct >= 80 ? 'POST_ARRIVAL_EMGS' : pct === 70 ? (autoPostEval.postEvalStatus || application.postEvalStatus) : 'EMGS_PROCESSING';
+    if (application.emgsPercentage === pct && application.workflowStage === workflowStage && application.status === newStatus && !Object.keys(autoPostEval).length) {
+      return prisma.application.findUnique({ where: { id }, include: this._detailInclude() });
+    }
 
     const updated = await atomicApplicationUpdate({
-      auditContext:{actorId:userId,action:'EMGS_PROGRESS_RECORDED',source:String(evidence.source).slice(0,300),evidenceDocumentId:proof.id,percentage:pct,recordedAt:new Date().toISOString()},
-      where: { id },
+      auditContext:{actorId:userId,action:'EMGS_PROGRESS_RECORDED',source:String(evidence.source || "Tenant admin update").slice(0,300),evidenceDocumentId:proof?.id || null,previousPercentage:application.emgsPercentage,percentage:pct,recordedAt:new Date().toISOString()},
+      where: { id, admissionVersion: application.admissionVersion, emgsPercentage: application.emgsPercentage, postEvalStatus: application.postEvalStatus },
       data: {
         emgsPercentage: pct,
         progressPct: pct,
         status: newStatus,
+        workflowStage,
+        admissionVersion: { increment: 1 },
         ...autoPostEval,
-        ...(newStatus === 'COMPLETED' && { completedAt: new Date() }),
+        completedAt: newStatus === 'COMPLETED' ? new Date() : null,
       },
       include: this._detailInclude(),
     });
@@ -808,8 +818,8 @@ class ApplicationService {
 
     const application = await this._assertExists(id, tenantId);
 
-    if (!EMGS_STEPS.includes(application.emgsPercentage)) throw { statusCode: 422, message: 'Reconcile the legacy internal EMGS value against official evidence first' };
-    if ((application.emgsPercentage || 0) < 70) {
+    if (!EMGS_STEPS.includes(application.emgsPercentage)) throw { statusCode: 422, message: 'Update the previous EMGS progress value to the current milestone first' };
+    if ((application.emgsPercentage || 0) < 70 && !POST_EVAL_STATUSES.includes(application.workflowStage)) {
       throw { statusCode: 400, message: 'eVAL Approved (70%) must be reached before the post-eVAL workflow.' };
     }
 
@@ -819,7 +829,7 @@ class ApplicationService {
       throw { statusCode: 400, message: 'Upload the EMGS approval and eVAL approval letters before this stage.' };
     }
     // Moving to "Under Arrival" or completing requires the eVisa document.
-    if ((status === 'UNDER_ARRIVAL' || status === 'ARRIVAL_COMPLETED') && !application.evisaUrl) {
+    if (['EVISA_APPROVED', 'UNDER_ARRIVAL', 'ARRIVAL_COMPLETED'].includes(status) && !application.evisaUrl) {
       throw { statusCode: 400, message: 'Upload the eVisa document before moving to this stage.' };
     }
     const paymentPolicy = await require('../workspace/operationsPolicy')(application);
@@ -829,14 +839,22 @@ class ApplicationService {
         throw { statusCode: 400, message: 'Upload the flight ticket before completing arrival.' };
       }
       if (paymentPolicy.emgsPaymentTiming === 'BEFORE_ARRIVAL' && !['FULLY_PAID', 'OVERPAID', 'NOT_REQUIRED'].includes(application.emgsPaymentStatus)) throw { statusCode: 422, message: 'Verify EMGS fees before confirming arrival under this application policy' };
-      if (paymentPolicy.tuitionBeforeArrival && application.tuitionVerificationStatus !== 'VERIFIED') {
+      if (paymentPolicy.tuitionBeforeArrival && !paymentPolicy.tuitionCleared) {
         throw { statusCode: 400, message: 'Tuition payment must be verified before completing arrival.' };
       }
     }
 
+    const fromIndex = POST_EVAL_STATUSES.indexOf(application.postEvalStatus);
+    const toIndex = POST_EVAL_STATUSES.indexOf(status);
+    if (toIndex !== fromIndex && toIndex !== fromIndex + 1) {
+      throw { statusCode: 409, message: 'Complete the current visa or arrival step before continuing.' };
+    }
+    if (status === 'ARRIVAL_COMPLETED' && (!application.arrivalDate || new Date(application.arrivalDate).toISOString().slice(0, 10) > new Date().toISOString().slice(0, 10))) {
+      throw { statusCode: 422, message: 'Record the actual arrival date, on or before today, before confirming arrival.' };
+    }
     const updated = await atomicApplicationUpdate({
-      where: { id },
-      data: { postEvalStatus: status, ...(status === 'ARRIVAL_COMPLETED' ? { arrivalStatus: 'ARRIVED' } : {}) },
+      where: { id, admissionVersion: application.admissionVersion, postEvalStatus: application.postEvalStatus },
+      data: { postEvalStatus: status, workflowStage: status, admissionVersion: { increment: 1 }, ...(status === 'ARRIVAL_COMPLETED' ? { arrivalStatus: 'ARRIVED' } : {}) },
       auditContext: { actorId: userId, action: 'POST_EVAL_STAGE_RECORDED', stage: status, source: 'Authorized operator confirmation' },
       include: this._baseInclude(),
     });
@@ -1178,7 +1196,7 @@ class ApplicationService {
     const { uploadToDrive } = require('../../services/driveUpload');
     // uploadToDrive falls back to local storage when Drive is not configured,
     // so driveFileId may be null — store null rather than an empty string.
-    const { fileUrl, driveFileId } = await uploadToDrive(file, 'applications');
+    const { fileUrl, driveFileId } = await uploadToDrive(file, 'applications', { tenantId });
     return { fileUrl, publicId: driveFileId || null };
   }
 
@@ -1207,7 +1225,7 @@ class ApplicationService {
   async _uploadNamed(file, baseName, application, ctx) {
     const { uploadNamedDocument } = require('../../services/driveUpload');
     ctx = ctx || await this._namingContext(application);
-    const res = await uploadNamedDocument(file, baseName, ctx.folderName, ctx.student?.driveFolderId || null);
+    const res = await uploadNamedDocument(file, baseName, ctx.folderName, ctx.student?.driveFolderId || null, { tenantId: application.tenantId, studentId: application.studentId, applicationId: application.id });
     // Cache the Drive folder id on the student when it is first created.
     if (res.driveFolderId && res.driveFolderId !== ctx.student?.driveFolderId) {
       await prisma.student

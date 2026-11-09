@@ -1,3 +1,4 @@
+import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
@@ -20,7 +21,7 @@ export default function StudentProfilePanel({
     load().catch(() => setError("Could not load student profile review"));
   }, [student.id, student.revision, mode]);
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p role="status">Loading profile…</p>;
+  if (!data) return <LoadingState label="Loading profile…" variant="form" />;
   const combined = {
     ...student,
     ...data.student,

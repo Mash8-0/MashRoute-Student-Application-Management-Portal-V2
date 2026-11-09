@@ -1,3 +1,4 @@
+import { LoadingState } from "../../components/ui/loading";
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -351,10 +352,7 @@ export default function CompanyApprovals() {
       />
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="mt-3 text-sm text-muted-foreground">Loading pending companies...</p>
-        </div>
+        <LoadingState label="Loading pending companies…" variant="cards" rows={3} />
       ) : tenants.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-20 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/10">

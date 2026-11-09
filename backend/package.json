@@ -19,13 +19,17 @@
     "backfill:workspace": "node scripts/backfill-workspace-tasks.js",
     "preview:seed": "node scripts/seed-upgrade-preview.js",
     "backfill:student-profile": "node scripts/backfill-six-step-profile.js",
-    "test:profile-migration": "node scripts/verify-profile-migration.js"
+    "test:profile-migration": "node scripts/verify-profile-migration.js",
+    "connect:drive": "node scripts/connect-drive.js",
+    "storage:sync": "node scripts/sync-private-storage.js",
+    "backfill:finance": "node scripts/backfill-company-finance.js",
+    "storage:inventory": "node scripts/inventory-private-storage.js",
+    "storage:retain": "node scripts/retain-private-storage.js"
   },
   "dependencies": {
     "@countrystatecity/countries": "^3.0.0",
     "@prisma/client": "^5.10.0",
     "bcryptjs": "^2.4.3",
-    "cloudinary": "^2.0.0",
     "compression": "^1.7.4",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",

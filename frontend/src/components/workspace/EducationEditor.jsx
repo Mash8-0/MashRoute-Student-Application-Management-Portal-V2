@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import api from "../../api/axios";
 import { Button } from "../ui/button";
+import { GraduationCap, Languages, Plus } from "lucide-react";
 import { Field, SelectField, LocationSelect } from "../students/Fields";
 import {
   LEVELS,
@@ -142,12 +143,12 @@ export default function EducationEditor({
   );
   const normal = english && form && !["MOI", "NONE"].includes(form.testType);
   return (
-    <div className="space-y-4">
+    <div className="profile-components space-y-4">
       <div className="space-y-3">
         {rows.map((row) => (
           <article
             key={row.id}
-            className={`rounded-xl border p-4 ${selectedId === row.id ? "border-primary bg-primary/5" : ""}`}
+            className={`profile-record-row rounded-xl border p-4 ${selectedId === row.id ? "is-selected border-primary bg-primary/5" : ""}`}
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
@@ -228,27 +229,63 @@ export default function EducationEditor({
         ))}
       </div>
       {!form && (
-        <Button
-          variant="outline"
-          onClick={() => {
-            setForm(emptyRecord(kind));
-            setErrors({});
-            setMessage("");
-          }}
-        >
-          {rows.length ? "Add Another Record" : "Add Record"}
-        </Button>
+        <div className={!rows.length ? "profile-record-empty" : ""}>
+          {!rows.length && (
+            <>
+              {english ? (
+                <Languages aria-hidden="true" />
+              ) : (
+                <GraduationCap aria-hidden="true" />
+              )}
+              <h3>
+                {english
+                  ? "Make room for their next opportunity"
+                  : "Every achievement starts somewhere"}
+              </h3>
+              <p>
+                {english
+                  ? "Add a test result, a medium of instruction certificate, or record that no qualification is available yet."
+                  : "Add the student’s qualifications to build a clear picture of their education and achievements."}
+              </p>
+            </>
+          )}
+          <Button
+            variant="outline"
+            onClick={() => {
+              setForm(emptyRecord(kind));
+              setErrors({});
+              setMessage("");
+            }}
+          >
+            <Plus size={15} aria-hidden="true" />{" "}
+            {rows.length ? "Add Another Record" : "Add Record"}
+          </Button>
+        </div>
       )}
       {form && (
-        <section className="space-y-4 rounded-xl border bg-muted/10 p-4">
-          <h3 className="font-semibold">
-            {form.id
-              ? "Edit Record"
-              : english
-                ? "Add English Qualification"
-                : "Add Academic Record"}
-          </h3>
-          <div className="grid gap-4 sm:grid-cols-2">
+        <section className="profile-record-form space-y-5 rounded-xl border bg-muted/10 p-4">
+          <div className="profile-record-form-heading">
+            {english ? (
+              <Languages size={22} aria-hidden="true" />
+            ) : (
+              <GraduationCap size={22} aria-hidden="true" />
+            )}
+            <div>
+              <h3 className="font-semibold">
+                {form.id
+                  ? "Edit Record"
+                  : english
+                    ? "Add English Qualification"
+                    : "Add Academic Record"}
+              </h3>
+              <p>
+                {english
+                  ? "Record the qualification and any results available."
+                  : "One record for each qualification earned."}
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
             {english ? (
               <>
                 <SelectField
@@ -445,7 +482,7 @@ export default function EducationEditor({
               </fieldset>
             )}
           <div className="flex gap-2">
-            <Button disabled={busy} onClick={save}>
+            <Button disabled={busy} loading={busy} onClick={save}>
               {busy ? "Saving…" : form.id ? "Save Record" : "Add Record"}
             </Button>
             <Button

@@ -4,8 +4,8 @@ const { parseMoney, decimal } = require("../payments/studentPayment.service");
 const money = (v) => parseMoney(v || "0", "amount", true);
 const signed = (v) =>
   String(v || 0).startsWith("-") ? -money(String(v).slice(1)) : money(v);
-const active = { notIn: ["CANCELLED", "NOT_REQUIRED"] };
-async function overview(actor, tenantId) {
+const active = { notIn: ["CANCELLED", "NOT_REQUIRED", "NOT_CONFIGURED"] };
+async function paymentOverview(actor, tenantId) {
   if (!access.admin(actor))
     access.fail("Company finance requires administrator permission", 403);
   if (!tenantId) access.fail("Select a tenant", 400);
@@ -22,13 +22,13 @@ async function overview(actor, tenantId) {
   ] = await Promise.all([
     prisma.emgsPaymentTransaction.findMany({ where: { tenantId } }),
     prisma.paymentSectionTransaction.findMany({ where: { tenantId } }),
-    prisma.emgsFeeItem.findMany({ where: { tenantId, status: active } }),
+    prisma.emgsFeeItem.findMany({ where: { tenantId, status: { notIn: ["CANCELLED", "NOT_REQUIRED"] } } }),
     prisma.paymentFeeSection.findMany({
       where: { tenantId, status: active },
       include: { lines: true },
     }),
     prisma.revenueEntry.findMany({
-      where: { tenantId, status: { notIn: ["CANCELLED", "REFUNDED"] } },
+      where: { tenantId, status: { notIn: ["CANCELLED", "PENDING"] } },
     }),
     prisma.financeMovement.findMany({ where: { tenantId } }),
     prisma.agentCommission.findMany({ where: { tenantId } }),
@@ -169,23 +169,12 @@ async function earnings(actor, tenantId, query = {}) {
     where,
     orderBy: { createdAt: "desc" },
   });
+  const amounts = await require('./ledger/earningBalances').balances(tenantId, all, agent ? 'AgentCommission' : 'StaffIncentive');
   const buckets = {};
   for (const row of all) {
-    const amount = agent
-      ? money(row.agentCommission) + money(row.bonusAmount)
-      : money(row.incentiveAmount);
-    const b = (buckets[row.currency] ||= {
-      currency: row.currency,
-      paid: 0n,
-      pending: 0n,
-    });
-    if (row.status === "PAID") b.paid += amount;
-    else if (
-      !["CANCELLED", "REJECTED", "NOT_ELIGIBLE", "REVERSED"].includes(
-        row.status,
-      )
-    )
-      b.pending += amount;
+    const b = (buckets[row.currency] ||= { currency: row.currency, paid: 0n, pending: 0n });
+    b.paid += amounts.get(row.id).paid;
+    b.pending += amounts.get(row.id).pending;
   }
   const page = Math.max(1, Number(query.page) || 1),
     limit = 20;
@@ -203,6 +192,8 @@ async function earnings(actor, tenantId, query = {}) {
       currency: row.currency,
       amount: String(agent ? row.agentCommission : row.incentiveAmount),
       bonusAmount: agent ? String(row.bonusAmount) : "0.00",
+      amountPaid: decimal(amounts.get(row.id).paid),
+      outstanding: decimal(amounts.get(row.id).pending),
       eligibilityMilestone: row.eligibilityMilestone,
       paidAt: row.paidAt,
       paymentReference: row.paymentReference,
@@ -348,9 +339,16 @@ async function movement(actor, tenantId, body) {
           },
         },
       });
+      await require('./ledger/adapters').movement(tx,row,body,actor);
       return row;
     },
     { isolationLevel: "Serializable" },
   );
 }
-module.exports = { overview, earnings, movement };
+async function overview(actor, tenantId) {
+  const ledger = await require('./ledger/reports').report(actor,tenantId);
+  const payments = await paymentOverview(actor,tenantId);
+  const supplemental=payments.currencies.filter(row=>!ledger.currencies.some(l=>l.currency===row.currency)).map(row=>({currency:row.currency,companyRevenue:'0.00',netOperatingProfit:'0.00',universityRemittancePayable:'0.00',directCosts:'0.00',operatingExpenses:'0.00'}));
+  return {...ledger, currencies:[...ledger.currencies,...supplemental].map(row=>{const old=payments.currencies.find(p=>p.currency===row.currency)||{};return {...row,outstanding:old.outstanding||'0.00',pendingVerification:old.pendingVerification||'0.00',companyCollections:old.companyCollections||'0.00',directUniversityPayments:old.directUniversityPayments||'0.00',expenses:require('../revenue/revenue.money').fromCents(require('../revenue/revenue.money').toCents(row.directCosts)+require('../revenue/revenue.money').toCents(row.operatingExpenses)),earnedRevenue:row.companyRevenue,netEarnings:row.netOperatingProfit,universityPayable:row.universityRemittancePayable};}),legacyRecordsNeedingReconciliation:ledger.exceptions,policy:ledger.basis};
+}
+module.exports = { overview, paymentOverview, earnings, movement };

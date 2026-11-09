@@ -6,7 +6,7 @@ import {
   DialogDescription,
 } from "../components/ui/dialog";
 import { Outlet } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import Sidebar from "../components/common/Sidebar";
 import Navbar from "../components/common/Navbar";
@@ -16,6 +16,7 @@ import { useSocket } from "../hooks/useSocket";
 export default function AppLayout() {
   useSocket(); // initialise real-time connection for this session
   const location = useLocation();
+  const reducedMotion = useReducedMotion();
   const [mobileMenu, setMobileMenu] = useState(false);
   useEffect(() => setMobileMenu(false), [location.pathname]);
 
@@ -38,10 +39,13 @@ export default function AppLayout() {
         <main className="flex-1 overflow-y-auto">
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0, y: 4 }}
+            initial={reducedMotion ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.15 }}
-            className="p-3 space-y-6 sm:p-6"
+            transition={{
+              duration: reducedMotion ? 0 : 0.22,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="app-page-content p-3 space-y-6 sm:p-6"
           >
             <Outlet />
           </motion.div>

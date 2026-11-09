@@ -1,3 +1,4 @@
+import { LoadingState } from "../../components/ui/loading";
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Edit, Loader2, Users, FileText, Building2, AlertTriangle, CheckCircle } from 'lucide-react';
@@ -73,9 +74,7 @@ export default function TenantDetail() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
+      <LoadingState label="Loading company…" variant="form" />
     );
   }
 

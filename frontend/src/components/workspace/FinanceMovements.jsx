@@ -1,9 +1,11 @@
+import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 export default function FinanceMovements({ settlements = false, onChanged }) {
   const [rows, setRows] = useState([]),
+    [loading, setLoading] = useState(true),
     [apps, setApps] = useState([]),
     [docs, setDocs] = useState([]),
     [earnings, setEarnings] = useState([]),
@@ -15,10 +17,12 @@ export default function FinanceMovements({ settlements = false, onChanged }) {
       occurredAt: new Date().toISOString().slice(0, 10),
     });
   const load = () => {
+    setLoading(true);
     api
       .get("/finance/movements")
       .then((r) => setRows(r.data.data))
-      .catch(() => setError("Could not load transactions"));
+      .catch(() => setError("Could not load transactions"))
+      .finally(() => setLoading(false));
     api
       .get("/finance/entitlements")
       .then((r) => setEarnings(r.data.data))
@@ -75,6 +79,7 @@ export default function FinanceMovements({ settlements = false, onChanged }) {
   };
   return (
     <div className="space-y-4">
+      {loading && <LoadingState label="Loading transactions…" variant={rows.length ? "inline" : "list"} />}
       {error && (
         <p role="alert" className="text-destructive">
           {error}

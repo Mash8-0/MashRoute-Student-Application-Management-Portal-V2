@@ -1,3 +1,4 @@
+import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { revenueAPI } from '../../api/endpoints';
@@ -28,10 +29,12 @@ export default function EarnerProfileDrawer({ type, id, isAdmin, onClose }) {
       <div className="flex h-full w-full max-w-lg flex-col overflow-auto border-l border-border bg-background shadow-2xl">
         <div className="sticky top-0 flex items-center justify-between border-b border-border bg-background/95 px-5 py-4">
           <div><p className="font-semibold">{profile?.name || 'Earnings Profile'}</p><p className="text-xs text-muted-foreground">{profile?.role}{profile?.category ? ` · ${label(profile.category)}` : ''}</p></div>
-          <Button variant="ghost" size="sm" onClick={onClose}><X className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="sm" aria-label="Close panel" onClick={onClose}><X className="h-4 w-4" /></Button>
         </div>
-        {loading || !profile ? (
-          <div className="flex flex-1 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+        {loading ? (
+          <LoadingState label="Loading earnings profile…" variant="form" className="p-5" />
+        ) : !profile ? (
+          <div role="alert" className="space-y-3 p-5"><p className="text-sm text-muted-foreground">This earnings profile could not be loaded. Close this panel and try again.</p><Button variant="outline" onClick={onClose}>Close panel</Button></div>
         ) : (
           <div className="space-y-5 p-5">
             <div className="grid grid-cols-2 gap-2.5">

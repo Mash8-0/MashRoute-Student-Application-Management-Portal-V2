@@ -14,7 +14,7 @@ export function Field({
   const uid = useId();
   const id = name || uid;
   return (
-    <div className="min-w-0 space-y-1">
+    <div className="profile-field min-w-0 space-y-1">
       <label htmlFor={id} className="block text-sm font-medium">
         {label}
       </label>
@@ -58,7 +58,7 @@ export function SelectField({
   const uid = useId();
   const id = name || uid;
   return (
-    <div className="min-w-0 space-y-1">
+    <div className="profile-field min-w-0 space-y-1">
       <label htmlFor={id} className="block text-sm font-medium">
         {label}
       </label>
@@ -155,7 +155,7 @@ export function LocationSelect({
       : item.label;
   return (
     <div
-      className="relative min-w-0 space-y-1"
+      className="profile-field relative min-w-0 space-y-1"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}

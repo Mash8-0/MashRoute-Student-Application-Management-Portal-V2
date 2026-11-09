@@ -1,6 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import api from "../../api/axios";
+import { Spinner } from "../ui/loading";
 import { Button } from "../ui/button";
+import {
+  FileText,
+  CheckCircle2,
+  AlertCircle,
+  Files,
+  Image,
+  GraduationCap,
+  HeartPulse,
+  ShieldCheck,
+  LockKeyhole,
+  Circle,
+  Plus,
+} from "lucide-react";
+import ProfileUploadZone from "./ProfileUploadZone";
 import {
   Dialog,
   DialogContent,
@@ -68,6 +83,7 @@ export default function ProfileDocuments({
     }
     const batch = files.map((f) => ({
       file: f,
+      fileName: f.name,
       key: replacement
         ? crypto.randomUUID()
         : data.uploadKey || crypto.randomUUID(),
@@ -97,7 +113,7 @@ export default function ProfileDocuments({
           headers: { "Content-Type": "multipart/form-data" },
           onUploadProgress: (e) =>
             updateJob(job.key, {
-              progress: e.total ? Math.round((e.loaded / e.total) * 100) : 0,
+              progress: e.total ? Math.round((e.loaded / e.total) * 100) : null,
             }),
         };
         if (replacement)
@@ -141,7 +157,7 @@ export default function ProfileDocuments({
     rows.map((d) => (
       <article
         key={d.id}
-        className="min-w-0 rounded-lg border bg-background p-3"
+        className="profile-file-card min-w-0 rounded-lg border bg-background p-3"
       >
         <p className="text-xs text-muted-foreground">
           {DOC_LABELS[d.type] || d.type.replaceAll("_", " ")}
@@ -164,6 +180,7 @@ export default function ProfileDocuments({
               : "Awaiting review"}{" "}
           · Version {d.version || 1}
         </p>
+        {d.storage&&<p className="mt-1 text-xs text-muted-foreground">{d.storage.syncStatus==='SYNCED'?'Private file synced to Drive':d.storage.syncStatus==='FAILED'?'Saved privately · Drive sync needs attention':'Saved privately · Waiting to sync to Drive'}</p>}
         {d.rejectedReason && (
           <p className="text-sm text-destructive">{d.rejectedReason}</p>
         )}
@@ -246,50 +263,48 @@ export default function ProfileDocuments({
         : type === "PASSPORT_FULL_SCAN"
           ? ".pdf"
           : ALL_ACCEPT;
+    const Icon =
+      {
+        PASSPORT: FileText,
+        PASSPORT_FULL_SCAN: Files,
+        PHOTO: Image,
+        ACADEMIC_DOCUMENTS: GraduationCap,
+        HEALTH_DECLARATION: HeartPulse,
+      }[type] || FileText;
+    const received = docs.some(
+      (d) => ["UPLOADED", "VERIFIED"].includes(d.status) && d.fileUrl,
+    );
     return (
       <section
         key={type}
         id={`documents.${type === "MOI_CERTIFICATE" || Object.values(ENGLISH_TYPES).includes(type) ? "ENGLISH" : type}`}
         tabIndex={-1}
-        className={`min-w-0 space-y-3 rounded-xl border p-4 ${required ? "border-primary/30" : ""}`}
+        className="profile-upload-card"
       >
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <h3 className="font-semibold">{label}</h3>
+        <div className="profile-upload-heading">
+          <Icon size={18} aria-hidden="true" />
+          <h3>{label}</h3>
           <span
-            className={`rounded-full px-2 py-1 text-xs ${required ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
+            className={`profile-upload-badge ${received ? "uploaded" : required ? "required" : ""}`}
           >
-            {required ? "Required" : "Optional"}
+            {received ? "Uploaded" : required ? "Required" : "Optional"}
           </span>
         </div>
         {canUpload && (
-          <label className="block rounded-lg border border-dashed p-3 text-sm">
-            <span className="mb-2 block font-medium">Upload {label}</span>
-            <input
-              aria-label={`Upload ${label}`}
-              type="file"
-              multiple={type !== "PHOTO"}
-              accept={accept}
-              className="block w-full min-w-0 text-xs file:mr-2 file:rounded file:border-0 file:bg-muted file:px-2 file:py-2"
-              disabled={busy || !student.id}
-              onChange={(e) => {
-                const files = Array.from(e.target.files || []);
-                e.target.value = "";
-                if (files.length) upload(files, { type, ...data });
-              }}
-            />
-            <span className="mt-2 block text-xs text-muted-foreground">
-              {type === "PHOTO"
-                ? "JPEG, PNG, WEBP"
-                : type === "PASSPORT_FULL_SCAN"
-                  ? "Multipage PDF; more than one PDF is supported"
-                  : "PDF, JPEG, PNG, WEBP, DOC, DOCX"}{" "}
-              · Up to {Math.round(max / 1024 / 1024)} MB per file
-            </span>
-          </label>
+          <ProfileUploadZone
+            label={label}
+            accept={accept}
+            multiple={type !== "PHOTO"}
+            disabled={busy || !student.id}
+            max={max}
+            onFiles={(files) => upload(files, { type, ...data })}
+          />
         )}
         {cards(docs)}
         {!docs.length && (
-          <p className="text-sm text-muted-foreground">No files uploaded</p>
+          <p className="profile-upload-empty">
+            <Circle size={7} aria-hidden="true" /> No files uploaded
+          </p>
         )}
       </section>
     );
@@ -303,19 +318,43 @@ export default function ProfileDocuments({
   ]);
   if (selected && selected.testType !== "NONE")
     handled.add(ENGLISH_TYPES[selected.testType]);
+  const requiredCount = [
+    "PASSPORT",
+    "PASSPORT_FULL_SCAN",
+    "PHOTO",
+    "ACADEMIC_DOCUMENTS",
+  ].filter((type) =>
+    active.some(
+      (d) =>
+        (type === "ACADEMIC_DOCUMENTS"
+          ? ACADEMIC_TYPES.includes(d.type)
+          : d.type === type) &&
+        ["UPLOADED", "VERIFIED"].includes(d.status) &&
+        d.fileUrl,
+    ),
+  ).length;
   return (
-    <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">
-        Upload all four required groups to complete the profile. Files remain
-        private and await review after upload. Application requirements are
-        checked separately.
-      </p>
+    <div className="profile-components space-y-5">
+      <div className="profile-document-summary">
+        <ShieldCheck size={23} aria-hidden="true" />
+        <div>
+          <strong>Your document checklist</strong>
+          <p>
+            Files stay private. Uploaded documents will be reviewed by your
+            team.
+          </p>
+        </div>
+        <span className="profile-document-count">
+          {requiredCount} / 4 groups
+        </span>
+      </div>
       {!student.id && (
-        <p className="rounded border p-3 text-sm">
-          Save Draft to enable document uploads.
+        <p className="profile-upload-note">
+          <LockKeyhole size={16} aria-hidden="true" /> Save Draft to enable
+          document uploads.
         </p>
       )}
-      <div className="grid items-start gap-4 md:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         {group("PASSPORT", DOC_LABELS.PASSPORT, true)}
         {group("PASSPORT_FULL_SCAN", DOC_LABELS.PASSPORT_FULL_SCAN, true)}
         {group("PHOTO", DOC_LABELS.PHOTO, true)}
@@ -367,7 +406,7 @@ export default function ProfileDocuments({
       )}
       {group("HEALTH_DECLARATION", "Health Declaration Form")}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="profile-extras-heading">
           <h3 className="font-semibold">Other Relevant Documents</h3>
           {canUpload && (
             <Button
@@ -383,7 +422,7 @@ export default function ProfileDocuments({
                 setModal(true);
               }}
             >
-              Add Other Relevant Document
+              <Plus size={14} aria-hidden="true" /> Add Other Relevant Document
             </Button>
           )}
         </div>
@@ -433,39 +472,69 @@ export default function ProfileDocuments({
       )}
       <div aria-live="polite" className="space-y-2">
         {jobs.map((j) => (
-          <div key={j.key} className="rounded border p-3 text-sm">
-            <p className="break-words">
-              {j.file?.name || "Document"}:{" "}
-              {j.state === "saved"
-                ? "Upload successful · awaiting review"
-                : j.state === "error"
-                  ? j.error
-                  : `Uploading ${j.progress}%`}
-            </p>
-            {j.state === "uploading" && (
-              <progress
-                className="w-full"
-                value={j.progress}
-                max="100"
-                aria-label="Upload progress"
-              />
-            )}
-            {j.state === "error" && (
-              <Button
-                size="sm"
-                disabled={busy}
-                variant="outline"
-                onClick={() =>
-                  upload(
-                    [j.file],
-                    { ...j.data, uploadKey: j.key },
-                    j.replacement,
-                  )
-                }
-              >
-                Retry Upload
-              </Button>
-            )}
+          <div
+            key={j.key}
+            className="profile-upload-job ui-reveal"
+            data-state={j.state}
+          >
+            <div className="profile-upload-job-icon">
+              {j.state === "saved" ? (
+                <CheckCircle2
+                  size={18}
+                  className="ui-success-icon"
+                  aria-hidden="true"
+                />
+              ) : j.state === "error" ? (
+                <AlertCircle size={18} aria-hidden="true" />
+              ) : (
+                <Spinner />
+              )}
+            </div>
+            <div className="profile-upload-job-body">
+              <p>{j.fileName || j.file?.name || "Document"}</p>
+              <p>
+                {j.state === "saved"
+                  ? "Upload successful · awaiting review"
+                  : j.state === "error"
+                    ? j.error
+                    : j.progress >= 100
+                      ? "Processing your document…"
+                      : j.progress === null ? "Uploading…" : `Uploading ${j.progress}%`}
+              </p>
+              {j.state === "uploading" && (
+                <div
+                  className={`ui-upload-progress ${j.progress >= 100 ? "is-processing" : ""}`}
+                  role="progressbar"
+                  aria-label={
+                    j.progress >= 100
+                      ? "Processing document"
+                      : "Upload progress"
+                  }
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={j.progress === null || j.progress >= 100 ? undefined : j.progress}
+                >
+                  <span style={{ width: `${j.progress}%` }} />
+                </div>
+              )}
+              {j.state === "error" && (
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  variant="outline"
+                  className="mt-2"
+                  onClick={() =>
+                    upload(
+                      [j.file],
+                      { ...j.data, uploadKey: j.key },
+                      j.replacement,
+                    )
+                  }
+                >
+                  Retry Upload
+                </Button>
+              )}
+            </div>
           </div>
         ))}
       </div>
@@ -553,6 +622,7 @@ export default function ProfileDocuments({
           <div className="flex gap-2">
             <Button
               disabled={busy || !file || !other.type}
+              loading={busy}
               onClick={async () => {
                 if (await upload([file], other)) setModal(false);
               }}

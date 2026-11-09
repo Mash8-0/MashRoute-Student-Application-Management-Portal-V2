@@ -80,7 +80,7 @@ router.get(
       },
       orderBy: { version: "desc" },
     });
-    return { ...result, versions };
+    return { ...result, versions, operationsPolicy: await require("./operationsPolicy")(result.application) };
   }),
 );
 router.put(
@@ -88,6 +88,11 @@ router.put(
   endpoint((req) =>
     service.selectRecords(req.user, req.tenantId, req.params.id, req.body),
   ),
+);
+router.post(
+  "/applications/:id/workflow-stage",
+  authorize("TENANT_ADMIN", "SUPER_ADMIN"),
+  endpoint(req => require("./workflowStage").changeStage(req.user, req.tenantId, req.params.id, req.body)),
 );
 router.post(
   "/applications/:id/stage",
@@ -162,28 +167,12 @@ router.post(
   endpoint(async (req) => {
     const access = require("../../security/access");
     const app = await access.application(req.user, req.tenantId, req.params.id);
-    const doc = await access.document(
-      req.user,
-      req.tenantId,
-      req.body.evidenceDocumentId,
-    );
-    if (
-      doc.applicationId !== app.id ||
-      !String(req.body.reference || "").trim() ||
-      !String(req.body.source || "").trim()
-    )
-      access.fail(
-        "Application evidence, actual reference and submission channel are required",
-        400,
-      );
-    const submittedAt = new Date(req.body.submittedAt);
+    const doc = await require("./workflowDocuments").optionalApplicationDocument(req.user, req.tenantId, app, req.body.evidenceDocumentId);
+    const submittedAt = req.body.submittedAt ? new Date(req.body.submittedAt) : new Date();
     if (Number.isNaN(submittedAt.getTime()) || submittedAt > new Date())
-      access.fail("Actual submission date required", 400);
+      access.fail("Choose a valid start date on or before now", 400);
     if (app.emgsSubmission)
       access.fail("Submission already recorded; preserve its history", 409);
-    const tenant = await prisma.tenant.findUnique({
-      where: { id: app.tenantId },
-    });
     const timing = (await require("./operationsPolicy")(app)).emgsPaymentTiming;
     if (
       timing === "BEFORE_SUBMISSION" &&
@@ -209,21 +198,23 @@ router.post(
       },
       data: {
         emgsSubmission: {
-          reference: req.body.reference,
-          source: req.body.source,
-          evidenceDocumentId: doc.id,
+          reference: String(req.body.reference || "").trim() || null,
+          source: String(req.body.source || "").trim() || "Tenant admin confirmation",
+          evidenceDocumentId: doc?.id || null,
           submittedAt: submittedAt.toISOString(),
           recordedById: req.user.id,
           recordedAt: new Date().toISOString(),
           paymentPolicy: timing,
         },
         status: "EMGS_PROCESSING",
+        workflowStage: "EMGS_PROCESSING",
+        admissionVersion: { increment: 1 },
       },
       auditContext: {
         actorId: req.user.id,
         action: "EMGS_SUBMISSION_RECORDED",
-        evidenceDocumentId: doc.id,
-        reference: req.body.reference,
+        evidenceDocumentId: doc?.id || null,
+        reference: String(req.body.reference || "").trim() || null,
       },
     });
   }),
@@ -234,26 +225,14 @@ router.post(
   endpoint(async (req) => {
     const access = require("../../security/access");
     const app = await access.application(req.user, req.tenantId, req.params.id);
-    const doc = await access.document(
-      req.user,
-      req.tenantId,
-      req.body.evidenceDocumentId,
-    );
-    if (
-      doc.applicationId !== app.id ||
-      !String(req.body.reference || "").trim() ||
-      app.postEvalStatus !== "ARRIVAL_COMPLETED"
-    )
-      access.fail(
-        "Confirm arrival, university registration reference and application evidence first",
-        422,
-      );
+    const doc = await require("./workflowDocuments").optionalApplicationDocument(req.user, req.tenantId, app, req.body.evidenceDocumentId);
+    if (app.postEvalStatus !== "ARRIVAL_COMPLETED") access.fail("Confirm the student’s arrival before confirming registration", 422);
     return require("../communications/events").atomicApplicationUpdate({
       where: { id: app.id },
       data: {
         registrationRecord: {
-          reference: req.body.reference,
-          evidenceDocumentId: doc.id,
+          reference: String(req.body.reference || "").trim() || null,
+          evidenceDocumentId: doc?.id || null,
           recordedById: req.user.id,
           recordedAt: new Date().toISOString(),
         },
@@ -261,8 +240,8 @@ router.post(
       auditContext: {
         actorId: req.user.id,
         action: "REGISTRATION_CONFIRMED",
-        reference: req.body.reference,
-        evidenceDocumentId: doc.id,
+        reference: String(req.body.reference || "").trim() || null,
+        evidenceDocumentId: doc?.id || null,
       },
     });
   }),

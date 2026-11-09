@@ -1,3 +1,4 @@
+import { LoadingState } from "../ui/loading";
 import { useState, useEffect, useCallback } from 'react';
 import {
   MessageCircle, Send, CheckCircle2, AlertTriangle, Loader2, RefreshCw, Save, XCircle,
@@ -127,7 +128,7 @@ export default function WhatsAppSettings() {
   };
 
   if (loading) {
-    return <div className="flex h-40 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>;
+    return <LoadingState label="Loading messaging settings…" variant="form" />;
   }
 
   return (

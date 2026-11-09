@@ -12,7 +12,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
-    "test:student-profile": "playwright test --config playwright.profile.config.js"
+    "test:student-profile": "playwright test --config playwright.profile.config.js",
+    "test:experience": "playwright test --config playwright.experience.config.js",
+    "test:applications": "playwright test --config playwright.applications.config.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",

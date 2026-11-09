@@ -1,6 +1,6 @@
 import { cn, getStatusColor, formatStatusLabel } from '../../lib/utils';
 
-export default function StatusBadge({ status, className }) {
+export default function StatusBadge({ status, className, label }) {
   return (
     <span
       className={cn(
@@ -9,7 +9,7 @@ export default function StatusBadge({ status, className }) {
         className
       )}
     >
-      {formatStatusLabel(status)}
+      {label || formatStatusLabel(status)}
     </span>
   );
 }

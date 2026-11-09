@@ -8,7 +8,7 @@ import { create } from 'zustand';
 export const useToastStore = create((set) => ({
   toasts: [],
   addToast: (toast) => {
-    const id = Date.now().toString();
+    const id = crypto.randomUUID();
     set((state) => ({ toasts: [...state.toasts, { ...toast, id }] }));
     setTimeout(() => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })), 5000);
     return id;
@@ -50,7 +50,7 @@ export function Toaster() {
             'data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=open]:slide-in-from-right-full'
           )}
         >
-          <div className="mt-0.5">{icons[variant]}</div>
+          <div className={cn("mt-0.5", variant === "success" && "ui-success-icon")}>{icons[variant]}</div>
           <div className="flex-1 space-y-0.5">
             <ToastPrimitive.Title className="text-sm font-semibold">{title}</ToastPrimitive.Title>
             {description && (
@@ -61,7 +61,8 @@ export function Toaster() {
           </div>
           <ToastPrimitive.Close
             onClick={() => removeToast(id)}
-            className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
+            aria-label="Dismiss notification"
+            className="rounded p-0.5 text-muted-foreground opacity-60 transition-opacity hover:text-foreground hover:opacity-100 focus-visible:opacity-100"
           >
             <X className="h-3.5 w-3.5" />
           </ToastPrimitive.Close>

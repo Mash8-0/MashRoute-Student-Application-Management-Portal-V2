@@ -51,7 +51,7 @@ export default function AddressFields({
   const key = `addresses.${addressKey}`;
   const set = (k, v) => onChange({ ...value, [k]: v });
   return (
-    <fieldset className="min-w-0 space-y-4 rounded-xl border p-4">
+    <fieldset className="profile-address min-w-0 space-y-4 rounded-xl border p-4">
       <legend className="px-1 text-sm font-semibold">{label}</legend>
       {LINK_LABELS[addressKey] && (
         <label className="flex items-start gap-2 text-sm">

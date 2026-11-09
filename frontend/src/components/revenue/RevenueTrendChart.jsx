@@ -1,3 +1,5 @@
+import { useReducedMotion } from "framer-motion";
+import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Loader2, TrendingUp } from 'lucide-react';
@@ -12,6 +14,7 @@ const GRANULARITIES = [
 ];
 
 export default function RevenueTrendChart({ filters }) {
+  const reducedMotion = useReducedMotion();
   const [granularity, setGranularity] = useState('DAILY');
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -33,7 +36,7 @@ export default function RevenueTrendChart({ filters }) {
       </CardHeader>
       <CardContent>
         {loading ? (
-          <div className="flex h-[220px] items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
+          <LoadingState label="Loading revenue trend…" variant="chart" />
         ) : !data.length ? (
           <div className="flex h-[220px] items-center justify-center text-sm text-muted-foreground">No revenue recorded yet for this period.</div>
         ) : (
@@ -54,8 +57,8 @@ export default function RevenueTrendChart({ filters }) {
               <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" tickFormatter={(v) => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v} />
               <Tooltip formatter={(value) => money(value)} contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8, fontSize: 12 }} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Area type="monotone" dataKey="grossRevenue" name="Gross Revenue" stroke="hsl(var(--primary))" fill="url(#grossGradient)" strokeWidth={2} />
-              <Area type="monotone" dataKey="netRevenue" name="Net Revenue" stroke="#10b981" fill="url(#netGradient)" strokeWidth={2} />
+              <Area isAnimationActive={!reducedMotion} animationDuration={450} type="monotone" dataKey="grossRevenue" name="Gross Revenue" stroke="hsl(var(--primary))" fill="url(#grossGradient)" strokeWidth={2} />
+              <Area isAnimationActive={!reducedMotion} animationDuration={450} type="monotone" dataKey="netRevenue" name="Net Revenue" stroke="#10b981" fill="url(#netGradient)" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         )}

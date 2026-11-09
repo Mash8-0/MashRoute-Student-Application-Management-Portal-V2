@@ -1,3 +1,4 @@
+import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from 'react';
 import { Loader2, X, History } from 'lucide-react';
 import { revenueAPI } from '../../api/endpoints';
@@ -44,10 +45,12 @@ export default function RevenueTransactionDrawer({ id, isAdmin, onClose, onChang
       <div className="flex h-full w-full max-w-md flex-col overflow-auto border-l border-border bg-background shadow-2xl">
         <div className="sticky top-0 flex items-center justify-between border-b border-border bg-background/95 px-5 py-4">
           <p className="font-semibold">Transaction Detail</p>
-          <Button variant="ghost" size="sm" onClick={onClose}><X className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="sm" aria-label="Close panel" onClick={onClose}><X className="h-4 w-4" /></Button>
         </div>
-        {loading || !entry ? (
-          <div className="flex flex-1 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+        {loading ? (
+          <LoadingState label="Loading transaction…" variant="form" className="p-5" />
+        ) : !entry ? (
+          <div role="alert" className="space-y-3 p-5"><p className="text-sm text-muted-foreground">This transaction could not be loaded. Close this panel and try again.</p><Button variant="outline" onClick={onClose}>Close panel</Button></div>
         ) : (
           <div className="space-y-5 p-5">
             <div>

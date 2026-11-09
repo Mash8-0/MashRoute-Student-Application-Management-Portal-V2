@@ -165,7 +165,7 @@ class LOEService {
     this._assertIIMAT(application.university);
 
     const { uploadToDrive } = require('../../services/driveUpload');
-    const { fileUrl: uploadedFileUrl } = await uploadToDrive(file, 'loe');
+    const { fileUrl: uploadedFileUrl } = await uploadToDrive(file, 'loe', { tenantId, studentId: application.studentId, applicationId });
 
     const existing = await prisma.lOE.findUnique({
       where: { applicationId },

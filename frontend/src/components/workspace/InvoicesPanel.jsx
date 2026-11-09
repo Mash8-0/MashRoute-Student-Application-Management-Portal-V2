@@ -1,15 +1,22 @@
-import { useEffect, useState } from "react";
+import { LoadingState } from "../ui/loading";
+import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import api from "../../api/axios";
+import { useAuthStore } from "../../store/authStore";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 export default function InvoicesPanel() {
+  const user=useAuthStore(s=>s.user),operationStorage=`invoice-operation:${user?.tenantId}:${user?.id}`;
+  const lock=useRef(false);
+  const [busy,setBusy]=useState(false),[pending,setPending]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(operationStorage));}catch{return null;}});
   const [rows, setRows] = useState([]),
+    [loading, setLoading] = useState(true),
     [apps, setApps] = useState([]),
     [accounts, setAccounts] = useState([]),
     [search, setSearch] = useState(""),
     [edit, setEdit] = useState(null),
     [error, setError] = useState(""),
+    [message,setMessage] = useState(""),
     [page, setPage] = useState(1),
     [total, setTotal] = useState(0),
     [form, setForm] = useState({
@@ -20,8 +27,9 @@ export default function InvoicesPanel() {
       dueDate: "",
       destinationAccountId: "",
     });
-  const load = () =>
-    api
+  const load = () => {
+    setLoading(true);
+    return     api
       .get("/invoices", { params: { page, limit: 20 } })
       .then((r) => {
         setRows(r.data.data);
@@ -29,7 +37,8 @@ export default function InvoicesPanel() {
       })
       .catch((e) =>
         setError(e.response?.data?.message || "Invoices could not load"),
-      );
+      ).finally(() => setLoading(false));
+  };
   useEffect(() => {
     load();
   }, [page]);
@@ -51,13 +60,26 @@ export default function InvoicesPanel() {
       .catch(() => {});
   }, [form.currency]);
   const run = async (fn) => {
+    if(lock.current||pending)return;lock.current=true;setBusy(true);
     try {
       await fn();
       setError("");
-      load();
+      await load();
     } catch (e) {
-      setError(e.response?.data?.message || "Invoice action failed");
-    }
+      setError(e.response?.data?.message || "Invoice result is unconfirmed. Refresh the list before retrying.");
+    }finally{lock.current=false;setBusy(false);}
+  };
+  const saveDraft=async(existing)=>{
+    if(lock.current)return;lock.current=true;setBusy(true);setError('');
+    const job=existing||{key:crypto.randomUUID(),body:{...form}};
+    sessionStorage.setItem(operationStorage,JSON.stringify(job));setPending(job);
+    try{
+      let committed=false;
+      if(existing){try{await api.get(`/finance/ledger/operations/${job.key}`);committed=true;}catch(e){if(e.response?.status!==404)throw e;}}
+      if(!committed)await api.post('/invoices',job.body,{headers:{'Idempotency-Key':job.key},timeout:25000});
+      sessionStorage.removeItem(operationStorage);setPending(null);await load();
+    }catch(e){if(e.response&&e.response.status<500){sessionStorage.removeItem(operationStorage);setPending(null);}setError(e.response?.data?.message||'Save result is unconfirmed. Check the same operation before retrying.');}
+    finally{lock.current=false;setBusy(false);}
   };
   const download = async (row) => {
     const r = await api.get(`/invoices/${row.id}/download`, {
@@ -72,11 +94,15 @@ export default function InvoicesPanel() {
   };
   return (
     <div className="space-y-4">
+      {loading && <LoadingState label="Loading invoices…" variant={rows.length ? "inline" : "list"} />}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
         </p>
       )}
+      {message&&<p role="status" className="text-sm">{message}</p>}
+      {pending&&<div className="rounded border p-3 text-sm"><p>Invoice save needs confirmation. Operation {pending.key}</p><Button disabled={busy} onClick={()=>saveDraft(pending)}>Check invoice / safely resume</Button></div>}
+      <fieldset disabled={busy||!!pending} className="min-w-0 space-y-4">
       <details>
         <summary className="cursor-pointer font-semibold">
           Create an invoice
@@ -127,7 +153,7 @@ export default function InvoicesPanel() {
               ))}
             </select>
           </label>
-          <Button onClick={() => run(() => api.post("/invoices", form))}>
+          <Button onClick={() => saveDraft()}>
             Create draft invoice
           </Button>
         </div>
@@ -136,12 +162,12 @@ export default function InvoicesPanel() {
         <div className="space-y-3 rounded border p-4">
           <h3 className="font-semibold">Edit draft invoice</h3>
           {edit.items.map((item, index) => (
-            <div key={index} className="grid gap-2 sm:grid-cols-3">
-              {["description", "quantity", "unitPrice"].map((key) => (
+            <div key={index} className="grid gap-2 sm:grid-cols-4">
+              {["description", "quantity", "unitPrice", "discountAmount"].map((key) => (
                 <label key={key} className="text-sm">
-                  {key}
+                  {{description:"Description",quantity:"Quantity",unitPrice:"Unit price",discountAmount:"Discount"}[key]}
                   <Input
-                    value={item[key]}
+                    value={item[key] ?? "0"}
                     onChange={(e) =>
                       setEdit({
                         ...edit,
@@ -200,12 +226,13 @@ export default function InvoicesPanel() {
         >
           <div>
             <strong>
-              {row.invoiceNo || "Draft invoice"} · {row.studentName}
+              {row.invoiceNo || "Draft invoice"} · {row.studentName || row.billToSnapshot?.name}
             </strong>
             <p className="text-sm">
               {row.grandTotal} {row.currency} · {row.status} · revision{" "}
               {row.revisionNo}
             </p>
+            {row.amountPaid !== undefined && <p className="mt-1 text-xs text-muted-foreground">Paid {row.currency} {row.amountPaid} · Remaining {row.currency} {row.outstanding} · Credits {row.currency} {row.creditAmount}</p>}
             {row.applicationId && (
               <Link
                 className="text-sm text-primary underline"
@@ -216,6 +243,7 @@ export default function InvoicesPanel() {
             )}
           </div>
           <div className="flex gap-2">
+            {row.pdfUrl&&row.studentId&&row.applicationId&&!row.claimId&&!['DRAFT','CANCELLED','AMENDED'].includes(row.status)&&<Button variant="outline" onClick={()=>run(async()=>{const r=await api.post(`/invoices/${row.id}/send`);setMessage(r.data.data.message);})}>Email student invoice</Button>}
             {row.pdfUrl && (
               <Button
                 variant="outline"
@@ -283,7 +311,7 @@ export default function InvoicesPanel() {
           </div>
         </div>
       ))}
-      {!rows.length && <p>No invoices yet.</p>}
+      {!loading && !rows.length && <p>No invoices yet.</p>}
       <div className="flex justify-between">
         <Button
           variant="outline"
@@ -301,6 +329,7 @@ export default function InvoicesPanel() {
           Next
         </Button>
       </div>
+      </fieldset>
     </div>
   );
 }

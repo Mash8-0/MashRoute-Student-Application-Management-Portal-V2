@@ -182,9 +182,9 @@ export const EMGS_STAGES = [
 export const POST_EVAL_UNLOCK_PCT = 70;
 
 export const POST_EVAL_STAGES = [
-  { value: 'AWAITING_EVISA', label: 'Awaiting for eVisa' },
+  { value: 'AWAITING_EVISA', label: 'Awaiting eVisa' },
   { value: 'EVISA_APPROVED', label: 'eVisa Approved' },
-  { value: 'UNDER_ARRIVAL', label: 'Under Arrival' },
+  { value: 'UNDER_ARRIVAL', label: 'Preparing arrival' },
   { value: 'ARRIVAL_COMPLETED', label: 'Arrival Completed' },
 ];
 

@@ -1,3 +1,4 @@
+import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { revenueAPI } from '../../api/endpoints';
@@ -21,7 +22,7 @@ export default function RevenueSummaryStrip() {
     revenueAPI.summary({}).then((res) => setSummary(res.data.data)).catch(() => setSummary(null)).finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="flex items-center justify-center rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /></div>;
+  if (loading) return <LoadingState label="Loading revenue summary…" variant="inline" />;
   if (!summary) return null;
 
   const earnings = (Number(summary.agentCommission) || 0) + (Number(summary.staffIncentive) || 0);

@@ -1,3 +1,4 @@
+import RequestActivity from './components/common/RequestActivity';
 import Finance from './pages/shared/Finance';
 import Communications from './pages/shared/Communications';
 import Tasks from './pages/shared/Tasks';
@@ -30,8 +31,6 @@ import StudentForm from './pages/shared/StudentForm';
 import Applications from './pages/shared/Applications';
 import ApplicationDetail from './pages/shared/ApplicationDetail';
 import ApplicationForm from './pages/shared/ApplicationForm';
-import Payments from './pages/shared/Payments';
-import Commission from './pages/shared/Commission';
 import Users from './pages/shared/Users';
 import Universities from './pages/shared/Universities';
 import UniversityDetail from './pages/shared/UniversityDetail';
@@ -98,6 +97,7 @@ function WorkDashboard() { const role = useAuthStore(s => s.user?.role); return 
 export default function App() {
   return (
     <BrowserRouter>
+      <RequestActivity />
       <Routes>
         {/* Public auth routes */}
         <Route element={<AuthLayout />}>

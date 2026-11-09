@@ -1,3 +1,4 @@
+import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
 import { Button } from "../ui/button";
@@ -11,8 +12,9 @@ const next = {
   ON_HOLD: ["ELIGIBLE", "REJECTED"],
   PAID: ["REVERSED"],
 };
-export default function EntitlementsPanel() {
+export default function EntitlementsPanel({onPay}) {
   const [rows, setRows] = useState([]),
+    [loading, setLoading] = useState(true),
     [rules, setRules] = useState([]),
     [apps, setApps] = useState([]),
     [docs, setDocs] = useState([]),
@@ -35,8 +37,9 @@ export default function EntitlementsPanel() {
       currency: "MYR",
       milestone: "OFFER_ACCEPTED",
     });
-  const load = () =>
-    Promise.all([
+  const load = () => {
+    setLoading(true);
+    return     Promise.all([
       api.get("/finance/entitlements"),
       api.get("/finance/rules"),
       api.get("/finance/movements"),
@@ -46,7 +49,9 @@ export default function EntitlementsPanel() {
         setRules(b.data.data);
         setMovements(c.data.data);
       })
-      .catch(() => setError("Could not load earnings"));
+      .catch(() => setError("Could not load earnings"))
+      .finally(() => setLoading(false));
+  };
   useEffect(() => {
     load();
   }, []);
@@ -98,6 +103,7 @@ export default function EntitlementsPanel() {
   };
   return (
     <div className="space-y-4">
+      {loading && <LoadingState label="Loading commissions and incentives…" variant={rows.length ? "inline" : "list"} />}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -261,7 +267,8 @@ export default function EntitlementsPanel() {
               : "Legacy entitlement"}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {(next[r.status] || []).map((s) => (
+            {onPay && ["APPROVED","SCHEDULED"].includes(r.status) && <Button size="sm" onClick={onPay}>Record payout in Expenses</Button>}
+            {(next[r.status] || []).filter(s=>!["PAID","REVERSED"].includes(s)).map((s) => (
               <Button
                 key={s}
                 variant="outline"
@@ -274,11 +281,9 @@ export default function EntitlementsPanel() {
           </div>
         </div>
       ))}
-      {!rows.length && <p>No commissions or incentives recorded.</p>}
+      {!loading && !rows.length && <p>No commissions or incentives recorded.</p>}
       <p className="text-sm text-muted-foreground">
-        Record verified payout evidence in Expenses and adjustments before
-        marking an entitlement paid. A paid entitlement requires a payout
-        reversal before reversal of its earnings.
+        Approved earnings appear in Expenses. Record partial or full payouts there; balances and paid status update from the recorded payments.
       </p>
     </div>
   );

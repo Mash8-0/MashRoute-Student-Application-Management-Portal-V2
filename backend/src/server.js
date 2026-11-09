@@ -126,6 +126,16 @@ app.get('/health', (req, res) => {
   });
 });
 
+app.get('/ready', async (_req, res) => {
+  try {
+    await require('./config/database').$queryRaw`SELECT 1`;
+    const root = require('./config/storage').uploadsRoot;
+    require('node:fs').mkdirSync(root, { recursive: true, mode: 0o700 });
+    require('node:fs').accessSync(root, require('node:fs').constants.R_OK | require('node:fs').constants.W_OK);
+    res.json({ ready: true, database: 'reachable', privateStorage: 'readable/writable' });
+  } catch { res.status(503).json({ ready: false, message: 'Database or persistent storage is unavailable' }); }
+});
+
 // ─── API Routes ───────────────────────────────────────────────────────────────
 // Meta calls this public, unversioned endpoint directly. Keep it outside the
 // authenticated API router; verification is secured by WHATSAPP_VERIFY_TOKEN.
@@ -158,3 +168,7 @@ process.on('SIGTERM', () => {
 process.on('unhandledRejection', (reason) => logger.error('Unhandled asynchronous operation failed'));
 
 module.exports = { app, io };
+
+if(process.env.NODE_ENV!=='test'&&process.env.STORAGE_SYNC_WORKER_ENABLED==='true'){
+ let syncing=false;const timer=setInterval(async()=>{if(syncing)return;syncing=true;try{await require('./modules/storage/storage.service').syncPending();}catch{logger.error('Private storage sync failed; durable files retained');}finally{syncing=false;}},60000);timer.unref();
+}

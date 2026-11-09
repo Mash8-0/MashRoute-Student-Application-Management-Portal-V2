@@ -18,8 +18,7 @@ function roundDivide(numerator, denominator) {
 }
 
 function percentToBasisPoints(percent) {
-  const rounded = Math.round(Number(percent) * 100);
-  return Number.isFinite(rounded) ? BigInt(rounded) : 0n;
+  return nonNegative(toCents(percent, 'percentage'), 'percentage');
 }
 
 function computeEarningFromRate(rate, grossRevenueCents) {
@@ -48,6 +47,7 @@ function computeBreakdown({ amountReceived, universityPayable = 0, directCost = 
 
   return {
     amountReceived: fromCents(amountReceivedCents), universityPayable: fromCents(universityPayableCents), directCost: fromCents(directCostCents),
+    companyRevenue: fromCents(amountReceivedCents-universityPayableCents), grossProfit: fromCents(grossRevenueCents),
     grossRevenue: fromCents(grossRevenueCents), agentCommission: fromCents(agentCommissionCents), staffIncentive: fromCents(staffIncentiveCents),
     otherExpense: fromCents(otherExpenseCents), refundAmount: fromCents(refundCents), netRevenue: fromCents(netRevenueCents),
     isLoss: grossRevenueCents < 0n || netRevenueCents < 0n,
@@ -123,13 +123,13 @@ async function lookupRate(tenantId, universityId, course, category) {
 
 async function syncAgentCommission(tx, tenantId, actorId, entry, rateUsed) {
   if (entry.agentCommissionId) {
-    await tx.agentCommission.update({ where: { id: entry.agentCommissionId }, data: { grossCommission: Number(entry.grossRevenue), agentCommission: Number(entry.agentCommission), currency: entry.currency } });
+    await tx.agentCommission.update({ where: { id: entry.agentCommissionId }, data: { grossCommission: String(entry.grossRevenue), agentCommission: String(entry.agentCommission), currency: entry.currency } });
     return entry;
   }
   const row = await tx.agentCommission.create({ data: {
     tenantId, studentId: entry.studentId, agentId: entry.agentId, universityId: entry.universityId, applicationId: entry.applicationId,
-    commissionType: rateUsed?.type === 'PERCENTAGE' ? 'CLAIMABLE' : 'UPFRONT', currency: entry.currency,
-    grossCommission: Number(entry.grossRevenue), agentCommission: Number(entry.agentCommission), tenantCommission: 0,
+    commissionType: rateUsed?.settlementTiming === 'UPFRONT' ? 'UPFRONT' : 'CLAIMABLE', currency: entry.currency,
+    grossCommission: String(entry.grossRevenue), agentCommission: String(entry.agentCommission), tenantCommission: 0,
     status: 'PENDING', createdByUserId: actorId,
   } });
   await audit(tx, { tenantId, actorId, entityType: 'AGENT_COMMISSION', entityId: row.id, action: 'AUTO_CREATED_FROM_REVENUE', newValue: { revenueEntryId: entry.id, amount: String(row.agentCommission) } });
@@ -193,7 +193,11 @@ async function recordRevenue({ tenantId, actorId, actorRole, sourceType, sourceI
 
   return prisma.$transaction(async (tx) => {
     const existing = await tx.revenueEntry.findUnique({ where: { sourceType_sourceId: { sourceType, sourceId } } });
-    if (existing) return existing; // Repeated confirmation cannot rewrite earned attribution.
+    if (existing) {
+      const equal = ['amountReceived','universityPayable','directCost','agentCommission','staffIncentive','otherExpense','refundAmount'].every(key => toCents(existing[key]) === toCents(breakdown[key]));
+      if (!equal || existing.currency !== currency || existing.agentId !== agentId || existing.staffId !== staffId) throw {statusCode:409,message:'Source already recorded with different content. Use an audited adjustment.'};
+      return existing;
+    }
     const data = {
       tenantId, studentId: source.studentId, applicationId: source.applicationId, universityId: source.universityId,
       sourceType, sourceId, paymentCategory, companyRevenueCategory, description: input.description ?? source.description,
@@ -206,14 +210,9 @@ async function recordRevenue({ tenantId, actorId, actorRole, sourceType, sourceI
       updatedByUserId: actorId,
     };
 
-    let entry;
-    if (existing) {
-      entry = await tx.revenueEntry.update({ where: { id: existing.id }, data });
-      await audit(tx, { tenantId, actorId, entityType: 'REVENUE_ENTRY', entityId: entry.id, action: 'REVENUE_ADJUSTED', oldValue: sanitizeForAudit(existing), newValue: sanitizeForAudit(entry) });
-    } else {
-      entry = await tx.revenueEntry.create({ data: { ...data, createdByUserId: actorId } });
-      await audit(tx, { tenantId, actorId, entityType: 'REVENUE_ENTRY', entityId: entry.id, action: 'REVENUE_RECORDED', newValue: sanitizeForAudit(entry) });
-    }
+    let entry = await tx.revenueEntry.create({ data: { ...data, createdByUserId: actorId } });
+    await audit(tx, { tenantId, actorId, entityType: 'REVENUE_ENTRY', entityId: entry.id, action: 'REVENUE_RECORDED', newValue: sanitizeForAudit(entry) });
+    await require('../finance/ledger/adapters').revenue(tx,entry,actorId);
     if (agentId && breakdown.cents.agentCommissionCents > 0n) entry = await syncAgentCommission(tx, tenantId, actorId, entry, agentRateUsed);
     if (staffId && breakdown.cents.staffIncentiveCents > 0n) entry = await syncStaffIncentive(tx, tenantId, actorId, entry);
     return entry;
@@ -280,8 +279,11 @@ async function adjustEntry(tenantId, actorId, actorRole, id, patch = {}) {
     const grossCents = toCents(current.grossRevenue);
     const netCents = grossCents - toCents(current.agentCommission) - toCents(current.staffIncentive) - otherExpenseCents - refundCents;
     if (netCents < 0n && !patch.acknowledgeLoss) throw { statusCode: 400, message: 'Adjustment would make net revenue negative unless explicitly acknowledged as a loss (acknowledgeLoss)' };
-    const status = patch.status && REVENUE_STATUSES.includes(patch.status) ? patch.status : (refundCents > 0n ? 'REFUNDED' : 'ADJUSTED');
+    const status = patch.status && REVENUE_STATUSES.includes(patch.status) ? patch.status : (refundCents >= grossCents && refundCents > 0n ? 'REFUNDED' : 'ADJUSTED');
+    if (refundCents > toCents(current.amountReceived)-toCents(current.universityPayable)) throw {statusCode:400,message:'Company income credit exceeds earned fees. Refund student funds separately.'};
+    if (!String(patch.reason || '').trim()) throw {statusCode:400,message:'Adjustment reason required'};
     const updated = await tx.revenueEntry.update({ where: { id }, data: { refundAmount: fromCents(refundCents), otherExpense: fromCents(otherExpenseCents), netRevenue: fromCents(netCents), status, updatedByUserId: actorId } });
+    await require('../finance/ledger/adapters').revenue(tx,updated,actorId,current);
     await audit(tx, { tenantId, actorId, entityType: 'REVENUE_ENTRY', entityId: id, action: refundCents > toCents(current.refundAmount) ? 'REFUND_ADDED' : 'REVENUE_ADJUSTED', oldValue: sanitizeForAudit(current), newValue: sanitizeForAudit(updated), reason: patch.reason || null });
     return updated;
   }, { isolationLevel: 'Serializable' });

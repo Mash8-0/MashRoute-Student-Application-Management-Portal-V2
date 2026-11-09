@@ -1,0 +1,5 @@
+require('dotenv').config();
+const prisma=require('../src/config/database');
+async function main(){const references=[];for(const [model,field]of [['document','fileUrl'],['invoice','pdfUrl'],['financeEvidence','fileUrl'],['paymentSectionTransaction','proofFileUrl'],['emgsPaymentTransaction','proofFileUrl']]){const rows=await prisma[model].findMany({select:{id:true,tenantId:true,[field]:true}});for(const row of rows){const value=row[field];if(!value)continue;let provider='UNKNOWN';if(/drive\.google\.com|googleapis\.com/.test(value))provider='DRIVE';else if(/res\.cloudinary\.com/.test(value))provider='CLOUDINARY';else if(value.includes('/uploads/'))provider='LOCAL';references.push({model,id:row.id,tenantId:row.tenantId,provider});}}
+console.log(JSON.stringify({mode:'READ_ONLY',counts:references.reduce((out,r)=>(out[r.provider]=(out[r.provider]||0)+1,out),{}),references},null,2));}
+main().catch(()=>{console.error('Storage inventory failed. Check database access.');process.exitCode=1;}).finally(()=>prisma.$disconnect());

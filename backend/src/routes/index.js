@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 
+router.use('/integrations', require('../modules/integrations/integration.routes'));
 router.use('/files', require('../security/file.routes'));
 router.use('/communications', require('../modules/communications/communications.routes'));
 router.use('/finance', require('../modules/finance/finance.routes'));

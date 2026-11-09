@@ -1,13 +1,22 @@
+import { applicationStageLabel, applicationProcess } from '../../lib/applicationFlow';
+import { WorkspaceHeader } from '../../components/workspace/ApplicationWorkspace';
+import { LayoutDashboard, ClipboardCheck, History, Building2, CalendarDays } from 'lucide-react';
+import EmgsPaymentCard from '../../components/payments/EmgsPaymentCard';
+import ApplicationPaymentSections from '../../components/payments/ApplicationPaymentSections';
+import { LoadingState } from "../../components/ui/loading";
 import PrivatePreview from '../../components/common/PrivateFile';
 import AdmissionsPanel from '../../components/workspace/AdmissionsPanel';
+import WorkflowStatusControl from '../../components/workspace/WorkflowStatusControl';
+import EmgsProgress from '../../components/workspace/EmgsProgress';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, Edit, Send, Loader2, Wifi, CheckCircle2, Clock,
   Upload, FileText, CreditCard, ChevronDown,
   Download, Eye, Trash2, AlertCircle, TrendingUp, X, PlaneLanding, Wallet, Mail,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { applicationAPI, documentAPI, loeAPI } from '../../api/endpoints';
 import LOEActions from '../../components/loe/LOEActions';
 import StudentAvatar from '../../components/common/StudentAvatar';
@@ -17,9 +26,9 @@ import { STAGES } from '../../lib/documentStages';
 import { useAuthStore } from '../../store/authStore';
 import { toast } from '../../components/ui/toast';
 import { Button } from '../../components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../../components/ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import StatusBadge from '../../components/common/StatusBadge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import {
   formatDate, formatStatusLabel, getInitials, studentUniqueId,
   WORKFLOW_STAGES, EMGS_STAGES, APPLICATION_STATUSES,
@@ -30,17 +39,11 @@ import {
 
 const ADMIN_ROLES = ['TENANT_ADMIN', 'SUPER_ADMIN'];
 
-// Statuses that can be set via the status dropdown (after ACCEPTED, before EMGS)
-const STATUS_DROPDOWN_OPTIONS = [
-  'AWAITING_VERIFICATION', 'SENT_TO_UNIVERSITY',
-  'AWAITING_OFFER_LETTER', 'OFFER_LETTER_ISSUED', 'REJECTED',
-];
-
 function InfoRow({ label, value }) {
   return (
     <div>
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-medium text-sm">{value || '—'}</p>
+      <p className="font-medium text-sm application-info-value">{value || '—'}</p>
     </div>
   );
 }
@@ -63,118 +66,37 @@ function SectionCard({ title, icon: Icon, children, className = '' }) {
 
 function IWantToMenu({ app, user, onAction }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const pendingAction = useRef(null);
+  const trigger = useRef(null);
   const isAdmin = ADMIN_ROLES.includes(user?.role);
-
-  useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  const actions = [];
-
-  if (!app.isAccepted) {
-    if (isAdmin) {
-      actions.push({ id: 'accept', label: 'Accept Application', icon: CheckCircle2, variant: 'primary' });
-      actions.push({ id: 'edit', label: 'Edit Application', icon: Edit });
-      actions.push({ id: 'delete', label: 'Delete Application', icon: Trash2, variant: 'danger' });
-    } else {
-      actions.push({ id: 'edit', label: 'Edit Application', icon: Edit });
-    }
-  } else if (app.invoiceIssuedAt) {
-    // Post-invoice: EMGS stage
-    if (isAdmin) {
-      actions.push({ id: 'update-emgs', label: 'Update EMGS Progress', icon: TrendingUp, variant: 'primary' });
-      actions.push({ id: 'edit', label: 'Edit Application', icon: Edit });
-      actions.push({ id: 'delete', label: 'Delete Application', icon: Trash2, variant: 'danger' });
-    } else {
-      if (app.offerLetterUrl) actions.push({ id: 'view-ol', label: 'View Offer Letter', icon: FileText });
-      actions.push({ id: 'edit', label: 'Edit Application', icon: Edit });
-    }
-  } else if (app.paymentVerifiedAt || app.paymentProofUrl) {
-    if (isAdmin) {
-      actions.push({ id: 'update-status', label: 'Update Status', icon: CheckCircle2 });
-      actions.push({ id: 'edit', label: 'Edit Application', icon: Edit });
-    } else {
-      actions.push({ id: 'edit', label: 'Edit Application', icon: Edit });
-    }
-  } else if (app.status === 'OFFER_LETTER_ISSUED') {
-    if (isAdmin) {
-      if (!app.offerLetterUrl) actions.push({ id: 'upload-ol', label: 'Upload Offer Letter', icon: Upload, variant: 'primary' });
-      else {
-        actions.push({ id: 'view-ol', label: 'View Offer Letter', icon: Eye });
-        actions.push({ id: 'retry-ol-email', label: 'Preview & Send Offer Letter Email', icon: Mail });
-      }
-      actions.push({ id: 'update-status', label: 'Update Status', icon: CheckCircle2 });
-      actions.push({ id: 'edit', label: 'Edit Application', icon: Edit });
-      actions.push({ id: 'delete', label: 'Delete Application', icon: Trash2, variant: 'danger' });
-    } else {
-      if (app.offerLetterUrl) actions.push({ id: 'view-ol', label: 'View / Download Offer Letter', icon: Download });
-      actions.push({ id: 'edit', label: 'Edit Application', icon: Edit });
-    }
-  } else {
-    // Accepted, pre-offer letter
-    if (isAdmin) {
-      actions.push({ id: 'update-status', label: 'Update Status', icon: CheckCircle2, variant: 'primary' });
-      actions.push({ id: 'edit', label: 'Edit Application', icon: Edit });
-      actions.push({ id: 'delete', label: 'Delete Application', icon: Trash2, variant: 'danger' });
-    } else {
-      actions.push({ id: 'edit', label: 'Edit Application', icon: Edit });
-    }
-  }
-
-  // Admins must be able to soft-delete from every workflow stage, including
-  // payment-proof and payment-verified states.
-  if (isAdmin && !actions.some((action) => action.id === 'delete')) {
-    actions.push({ id: 'delete', label: 'Delete Application', icon: Trash2, variant: 'danger' });
-  }
-
-  if (!actions.length) return null;
-
-  return (
-    <div className="relative" ref={ref}>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setOpen((p) => !p)}
-        className="flex items-center gap-1.5"
-      >
-        I Want To
-        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </Button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -4, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.97 }}
-            transition={{ duration: 0.12 }}
-            className="absolute right-0 top-full mt-1.5 z-50 min-w-[200px] rounded-xl border border-border bg-background shadow-xl"
-          >
-            <div className="p-1.5 space-y-0.5">
-              {actions.filter(action => !['accept','update-status','verify-payment','verify-tuition','commission-paid','commission-status'].includes(action.id)).map((action) => {
-                const Icon = action.icon;
-                const isRed = action.variant === 'danger';
-                const isPrimary = action.variant === 'primary';
-                return (
-                  <button
-                    key={action.id}
-                    onClick={() => { setOpen(false); onAction(action.id); }}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors text-left
-                      ${isRed ? 'text-destructive hover:bg-destructive/10' : isPrimary ? 'text-primary hover:bg-primary/10' : 'hover:bg-muted'}`}
-                  >
-                    <Icon className="h-3.5 w-3.5 flex-shrink-0" />
-                    {action.label}
-                  </button>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
+  const flow = applicationProcess(app);
+  const actions = [
+    ...(isAdmin ? [{ id: 'update-status', label: 'Update status', icon: CheckCircle2 }] : []),
+    ...(isAdmin && app.emgsSubmission && ['EMGS_PROCESSING', 'COMPLETED'].includes(app.status) && !flow.paused ? [{ id: 'update-emgs', label: 'Update EMGS progress', icon: TrendingUp }] : []),
+    { id: 'view-payments', label: 'View payments', icon: CreditCard },
+    { id: 'view-documents', label: 'Documents & travel', icon: FileText },
+    { id: 'view-activity', label: 'View activity', icon: History },
+    ...(app.offerLetterUrl ? [{ id: 'view-ol', label: 'View offer letter', icon: Eye }] : []),
+    ...(isAdmin && app.status === 'OFFER_LETTER_ISSUED' && !app.offerLetterUrl ? [{ id: 'upload-ol', label: 'Upload offer letter', icon: Upload }] : []),
+    ...(isAdmin && app.status === 'OFFER_LETTER_ISSUED' && app.offerLetterUrl ? [{ id: 'retry-ol-email', label: 'Preview offer letter email', icon: Mail }] : []),
+  ];
+  return <DropdownMenu.Root open={open} onOpenChange={setOpen}>
+    <DropdownMenu.Trigger asChild><Button ref={trigger} id="application-actions-trigger" type="button" variant="outline" size="sm">I Want To<ChevronDown size={15} className={`transition-transform ${open ? 'rotate-180' : ''}`} /></Button></DropdownMenu.Trigger>
+    <DropdownMenu.Portal>
+      <DropdownMenu.Content align="end" sideOffset={8} collisionPadding={12} className="profile-components application-intent-menu" aria-label="Application actions" onCloseAutoFocus={event => {
+        const action = pendingAction.current;
+        if (!action) return;
+        pendingAction.current = null;
+        event.preventDefault();
+        trigger.current?.focus({ preventScroll: true });
+        onAction(action);
+      }}>
+        <DropdownMenu.Label className="application-intent-label">APPLICATION ACTIONS</DropdownMenu.Label>
+        {actions.map(({ id, label, icon: Icon }) => <DropdownMenu.Item key={id} className="application-intent-item" onSelect={() => { pendingAction.current = id; }}><Icon size={16} /><span>{label}</span></DropdownMenu.Item>)}
+        {isAdmin && <><DropdownMenu.Separator className="application-intent-separator" /><DropdownMenu.Item className="application-intent-item is-destructive" onSelect={() => { pendingAction.current = 'delete'; }}><Trash2 size={16} /><span>Delete application</span></DropdownMenu.Item></>}
+      </DropdownMenu.Content>
+    </DropdownMenu.Portal>
+  </DropdownMenu.Root>;
 }
 
 // ─── Pre-EMGS Workflow Timeline ───────────────────────────────────────────────
@@ -234,89 +156,6 @@ function WorkflowTimeline({ app }) {
 
 // ─── EMGS Progress ────────────────────────────────────────────────────────────
 
-function EmgsProgress({ pct }) {
-  if(!EMGS_STAGES.some(stage=>stage.pct===pct))return <p className="rounded border p-3 text-sm">Legacy internal progress value requires reconciliation. Record the confirmed official EMGS percentage and the separate post-eVAL stage with evidence.</p>;
-  const currentStage = EMGS_STAGES.findLast((s) => s.pct <= pct) || EMGS_STAGES[0];
-  const nextStage = EMGS_STAGES.find((s) => s.pct > pct);
-
-  // Circular ring geometry
-  const value = Math.min(100, Math.max(0, pct));
-  const size = 168;
-  const stroke = 18;
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - value / 100);
-  const isComplete = value >= 100;
-
-  return (
-    <div className="space-y-4">
-      {/* Circular progress ring with percentage in the middle */}
-      <div className="flex flex-col items-center pt-1">
-        <div className="relative" style={{ width: size, height: size }}>
-          <svg width={size} height={size} className="-rotate-90">
-            {/* Track */}
-            <circle
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              fill="none"
-              strokeWidth={stroke}
-              className="stroke-muted"
-            />
-            {/* Progress */}
-            <motion.circle
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              fill="none"
-              strokeWidth={stroke}
-              strokeLinecap={isComplete ? 'butt' : 'round'}
-              stroke="#16a34a"
-              strokeDasharray={circumference}
-              initial={{ strokeDashoffset: circumference }}
-              animate={{ strokeDashoffset: offset }}
-              transition={{ duration: 0.9, ease: 'easeOut' }}
-            />
-          </svg>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-3xl font-bold text-foreground tabular-nums">{value}%</span>
-          </div>
-        </div>
-        <p className="mt-3 text-sm font-medium text-foreground text-center">{currentStage.label}</p>
-      </div>
-
-      {/* Steps */}
-      <div className="space-y-1.5 pt-1">
-        {EMGS_STAGES.map((stage) => {
-          const done = pct >= stage.pct;
-          const current = stage.pct === currentStage.pct;
-          return (
-            <div key={stage.pct} className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 ${current ? 'bg-primary/8' : ''}`}>
-              <div className={`h-5 w-5 rounded-full flex items-center justify-center border flex-shrink-0
-                ${done ? 'border-primary bg-primary' : 'border-muted-foreground/30'}`}>
-                {done ? (
-                  <CheckCircle2 className="h-3 w-3 text-white" />
-                ) : (
-                  <span className="text-[9px] font-bold text-muted-foreground/50">{stage.pct}</span>
-                )}
-              </div>
-              <span className={`text-xs ${done ? 'text-primary font-medium' : 'text-muted-foreground'}`}>
-                {stage.pct}% — {stage.label}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      {nextStage && (
-        <p className="text-[11px] text-muted-foreground text-center pt-1">
-          Next milestone: {nextStage.pct}% — {nextStage.label}
-        </p>
-      )}
-    </div>
-  );
-}
-
 // ─── File upload modal ────────────────────────────────────────────────────────
 
 function FileUploadModal({ title, onClose, onUpload, uploading }) {
@@ -365,56 +204,24 @@ function FileUploadModal({ title, onClose, onUpload, uploading }) {
 
 // ─── EMGS Update Modal ────────────────────────────────────────────────────────
 
-function EmgsModal({ current, onClose, onUpdate, saving, documents = [] }) {
-  const STEPS = EMGS_STAGES.map((s) => s.pct);
-  const [pct, setPct] = useState(current || 0);
-  const [source,setSource]=useState('EMGS portal'),[evidenceDocumentId,setEvidenceDocumentId]=useState('');
+function EmgsModal({ current, onClose, onUpdate, saving }) {
+  const STEPS = EMGS_STAGES.map(stage => stage.pct);
+  const [pct, setPct] = useState(STEPS.includes(current) ? current : STEPS[0]);
   const [notes, setNotes] = useState('');
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-sm rounded-xl bg-background shadow-2xl border border-border">
-        <div className="border-b border-border px-5 py-4">
-          <h2 className="text-sm font-semibold">Update EMGS Progress</h2>
+  return <Dialog open onOpenChange={open => { if (!open && !saving) onClose(); }}>
+    <DialogContent className="max-w-sm">
+      <DialogHeader><DialogTitle>Update EMGS progress</DialogTitle><DialogDescription>Choose the current milestone. Admins can move progress forward or back.</DialogDescription></DialogHeader>
+      <form className="space-y-5" onSubmit={event => { event.preventDefault(); if (!saving) onUpdate(pct, notes); }}>
+        <div><label htmlFor="emgs-progress" className="mb-2 block text-xs font-medium">Current EMGS progress</label>
+          <select id="emgs-progress" disabled={saving} className="w-full min-w-0 rounded-md border border-input bg-background px-3 py-2.5 text-sm" value={pct} onChange={event => setPct(Number(event.target.value))}>
+            {EMGS_STAGES.map(stage => <option key={stage.pct} value={stage.pct}>{stage.pct}% — {stage.label}</option>)}
+          </select>
         </div>
-        <div className="p-5 space-y-4">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium">Percentage *</label>
-            <select
-              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-              value={pct}
-              onChange={(e) => setPct(Number(e.target.value))}
-            >
-              {STEPS.map((s) => {
-                const stage = EMGS_STAGES.find((x) => x.pct === s);
-                return (
-                  <option key={s} value={s}>
-                    {s}% — {stage?.label}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-medium">Official source<input className="w-full rounded border bg-background p-2" value={source} onChange={e=>setSource(e.target.value)}/></label><label className="block text-xs font-medium mt-2">Application evidence<select className="w-full rounded border bg-background p-2" value={evidenceDocumentId} onChange={e=>setEvidenceDocumentId(e.target.value)}><option value="">Choose evidence</option>{documents.filter(d=>d.applicationId).map(d=><option key={d.id} value={d.id}>{d.originalName}</option>)}</select></label><label className="mb-1.5 block text-xs font-medium mt-2">Notes (optional)</label>
-            <textarea
-              className="h-16 w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Any remarks about this stage..."
-            />
-          </div>
-        </div>
-        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-4">
-          <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button size="sm" onClick={() => onUpdate(pct, notes, {source,evidenceDocumentId})} disabled={saving||!source||!evidenceDocumentId}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <TrendingUp className="h-4 w-4" />}
-            {saving ? 'Saving...' : 'Update Progress'}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
+        <div><label htmlFor="emgs-notes" className="mb-2 block text-xs font-medium">Notes (optional)</label><textarea id="emgs-notes" disabled={saving} className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={notes} onChange={event => setNotes(event.target.value)} placeholder="Add a short update…" /></div>
+        <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button><Button type="submit" loading={saving} loadingText="Saving…">Update Progress</Button></div>
+      </form>
+    </DialogContent>
+  </Dialog>;
 }
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -422,22 +229,30 @@ function EmgsModal({ current, onClose, onUpdate, saving, documents = [] }) {
 export default function ApplicationDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const sections = [['admissions', 'Process', ClipboardCheck], ['overview', 'Student details', LayoutDashboard], ['payments', 'Payments', CreditCard], ['documents', 'Documents & travel', FileText], ['activity', 'Activity', History]];
+  const tab = sections.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'admissions';
+  const sectionNav = useRef(null);
+  const changeTab = (value) => {
+    setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', value); return next; });
+    sectionNav.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
   const { user } = useAuthStore();
   const [application, setApplication] = useState(null);
+  const applicationRequest = useRef(0);
   const [loading, setLoading] = useState(true);
   const [liveUpdate, setLiveUpdate] = useState(false);
 
   // Action states
   const [newNote, setNewNote] = useState('');
   const [addingNote, setAddingNote] = useState(false);
-  const [updatingStatus, setUpdatingStatus] = useState(false);
   const [processing, setProcessing] = useState(false);
 
   const [loe, setLoe] = useState(null);
   const [appDocuments, setAppDocuments] = useState([]);
 
   // Modals
-  const [showStatusPanel, setShowStatusPanel] = useState(false);
+  const [showStatusControl, setShowStatusControl] = useState(false);
   const [showUploadOL, setShowUploadOL] = useState(false);
   const [showEmgsModal, setShowEmgsModal] = useState(false);
   const [editingPostEval, setEditingPostEval] = useState(false);
@@ -447,7 +262,7 @@ export default function ApplicationDetail() {
   const [showEmgsPaymentSetup, setShowEmgsPaymentSetup] = useState(false);
 
   const isAdmin = ADMIN_ROLES.includes(user?.role);
-  const isEmgsStage = application?.invoiceIssuedAt;
+  const isEmgsStage = !!application?.emgsSubmission;
 
   // Required docs (passport, photo, academic, etc.) are student-level (applicationId = null).
   // Show this application's own docs PLUS the student's global docs, but not other apps' docs.
@@ -463,21 +278,24 @@ export default function ApplicationDetail() {
   }, [id]);
 
   const fetchApplication = useCallback(async (silent = false) => {
+    const sequence = ++applicationRequest.current;
     if (!silent) setLoading(true);
     try {
       const res = await applicationAPI.get(id);
+      if (sequence !== applicationRequest.current) return;
       setApplication(res.data.data);
       loeAPI.get(id).then(res => setLoe(res.data.data?.loe || null)).catch(() => {});
       fetchDocuments(res.data.data?.student?.id);
     } catch {
+      if (sequence !== applicationRequest.current) return;
       toast.error('Application not found');
       navigate(-1);
     } finally {
-      setLoading(false);
+      if (sequence === applicationRequest.current) setLoading(false);
     }
   }, [id, navigate, fetchDocuments]);
 
-  useEffect(() => { fetchApplication(); }, [fetchApplication]);
+  useEffect(() => { fetchApplication(); return () => { applicationRequest.current += 1; }; }, [fetchApplication]);
 
   // Real-time updates
   useEffect(() => {
@@ -497,12 +315,29 @@ export default function ApplicationDetail() {
     };
   }, [id, fetchApplication]);
 
+  useEffect(() => {
+    if (!showStatusControl) return;
+    const frame = requestAnimationFrame(() => {
+      const field = document.getElementById('application-workflow-status');
+      field?.scrollIntoView({ block: 'nearest' });
+      field?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showStatusControl]);
+  const closeStatusControl = () => {
+    setShowStatusControl(false);
+    document.getElementById('application-actions-trigger')?.focus({ preventScroll: true });
+  };
+
   // ─── Action handlers ───────────────────────────────────────────────────────
 
   const handleAction = (actionId) => {
     switch (actionId) {
       case 'accept': handleAccept(); break;
-      case 'update-status': setShowStatusPanel(true); break;
+      case 'update-status': setShowStatusControl(true); break;
+      case 'view-payments': changeTab('payments'); break;
+      case 'view-documents': changeTab('documents'); break;
+      case 'view-activity': changeTab('activity'); break;
       case 'upload-ol': setShowUploadOL(true); break;
       case 'view-ol':
         if (application.offerLetterUrl) setPreviewFile({ url: application.offerLetterUrl, label: 'Offer Letter' });
@@ -556,25 +391,6 @@ export default function ApplicationDetail() {
     window.location.href =
       `mailto:${encodeURIComponent(uni.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     toast.success(`Offer-letter request email opened for ${uni.name || 'the university'}`);
-  };
-
-  const handleStatusChange = async (newStatus) => {
-    if (!newStatus || newStatus === application?.status) return;
-    setUpdatingStatus(true);
-    try {
-      const res = await applicationAPI.updateStatus(id, newStatus, null);
-      setApplication(res.data.data);
-      setShowStatusPanel(false);
-      toast.success(`Status updated to ${formatStatusLabel(newStatus)}`);
-      // Sending to the university auto-generates an offer-letter request email.
-      if (newStatus === 'SENT_TO_UNIVERSITY') {
-        emailUniversityForOfferLetter(res.data.data || application);
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to update status');
-    } finally {
-      setUpdatingStatus(false);
-    }
   };
 
   const handleUploadOfferLetter = async (file) => {
@@ -632,6 +448,7 @@ export default function ApplicationDetail() {
       const res = await applicationAPI.updateEmgs(id, percentage, notes, evidence);
       setApplication(res.data.data);
       setShowEmgsModal(false);
+      await fetchApplication(true);
       toast.success(`EMGS progress updated to ${percentage}%`);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update EMGS progress');
@@ -753,18 +570,21 @@ export default function ApplicationDetail() {
     }
   };
 
+  useEffect(() => { const nav = sectionNav.current; const active = nav?.querySelector('[aria-pressed=true]'); if (nav && active && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, active.offsetLeft - 12); }, [tab, loading]);
+
   // ─── Render ────────────────────────────────────────────────────────────────
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
+      <LoadingState label="Loading application…" variant="form" />
     );
   }
   if (!application) return null;
 
   const app = application;
+  const currentFlow = applicationProcess(app);
+  const arrivalInProcess = tab === 'admissions' && currentFlow.step === 6;
+  const workflowVisible = tab === 'documents' || arrivalInProcess;
   const isOfferLetterStage = ['OFFER_LETTER_ISSUED', 'EMGS_PROCESSING', 'COMPLETED'].includes(app.status);
   const canUploadProof = isOfferLetterStage && app.offerLetterUrl;
 
@@ -773,7 +593,7 @@ export default function ApplicationDetail() {
   // visibility is driven by `postEvalStatus`, NOT by the percentage number.
   const emgsPct = app.emgsPercentage || 0;
   const isCompleted = app.status === 'COMPLETED';
-  const canUpload = isAdmin || user?.role === 'STAFF';   // Staff/Agent + Admin can upload
+  const canUpload = isAdmin || ['STAFF', 'REGISTERED_AGENT'].includes(user?.role);   // Staff/Agent + Admin can upload
   const postEvalStatus = app.postEvalStatus || null;
   const postIdx = postEvalIndex(postEvalStatus);          // -1 when not started
   // The post-eVAL workflow is the "active" focus between 70% and 80%, until
@@ -781,11 +601,11 @@ export default function ApplicationDetail() {
   // the post-eVAL section takes over; once Arrival Completed it flips back so
   // the admin continues the EMGS status (80 → 100).
   const postEvalActive =
-    emgsPct >= POST_EVAL_UNLOCK_PCT && emgsPct < 80 && postEvalStatus && postEvalStatus !== 'ARRIVAL_COMPLETED';
+    currentFlow.step === 6;
   const inAwaitingEvisa = postEvalStatus === 'AWAITING_EVISA';
   // eVisa upload only becomes available once the stage is "eVisa Approved".
   // (In "Awaiting for eVisa" only the EMGS + eVAL approval letters are uploaded.)
-  const showEvisa = postIdx >= postEvalIndex('EVISA_APPROVED') || !!app.evisaUrl;
+  const showEvisa = (!!app.emgsApprovalUrl && !!app.evalApprovalUrl) || postIdx >= postEvalIndex('EVISA_APPROVED') || !!app.evisaUrl;
   // Show arrival/tuition from "Under Arrival" onward (or data already exists).
   const showArrival =
     postIdx >= postEvalIndex('UNDER_ARRIVAL') || !!app.evisaUrl || !!app.flightTicketUrl || !!app.tuitionProofUrl || !!app.arrivalDate;
@@ -804,12 +624,14 @@ export default function ApplicationDetail() {
       return 'Upload the EMGS & eVAL approval letters first.';
     }
     // To move to "Under Arrival" (or complete), the eVisa must be uploaded.
-    if (['UNDER_ARRIVAL', 'ARRIVAL_COMPLETED'].includes(target) && !app.evisaUrl) {
+    if (['EVISA_APPROVED', 'UNDER_ARRIVAL', 'ARRIVAL_COMPLETED'].includes(target) && !app.evisaUrl) {
       return 'Upload the eVisa document first.';
     }
     if (target === 'ARRIVAL_COMPLETED') {
       if (!app.flightTicketUrl) return 'Upload the flight ticket first.';
-      if (tuitionStatus !== 'VERIFIED') return 'Verify the tuition payment first.';
+      if (!app.arrivalDate || new Date(app.arrivalDate).toISOString().slice(0, 10) > new Date().toISOString().slice(0, 10)) return 'Record the actual arrival date, on or before today.';
+      if (app.operationsPolicy?.tuitionBeforeArrival !== false && !(app.operationsPolicy?.tuitionCleared ?? (tuitionStatus === 'VERIFIED'))) return 'Verify the tuition payment first.';
+      if (app.operationsPolicy?.emgsPaymentTiming === 'BEFORE_ARRIVAL' && !['FULLY_PAID', 'OVERPAID', 'NOT_REQUIRED'].includes(app.emgsPaymentStatus)) return 'Verify the EMGS payment before confirming arrival.';
     }
     return null;
   };
@@ -825,8 +647,160 @@ export default function ApplicationDetail() {
     { key: 'flight', label: 'Flight Ticket', url: app.flightTicketUrl, replace: handleUploadFlightTicket },
   ].filter((d) => d.url);
 
+  const arrivalContent = <>
+          {/* ── Post-eVAL / eVisa & Arrival Process (active between 70% and arrival completion) ── */}
+          {workflowVisible && postEvalActive && (
+            <SectionCard title="Visa & arrival steps" icon={PlaneLanding}>
+              <div className="space-y-2.5">
+                {POST_EVAL_STAGES.map((stage, i) => {
+                  const reached = postIdx >= i;
+                  const isCurrent = postIdx === i;
+                  return (
+                    <div
+                      key={stage.value}
+                      className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${
+                        isCurrent
+                          ? 'border-primary/40 bg-primary/5'
+                          : reached
+                            ? 'border-emerald-200 bg-emerald-50/60 dark:bg-emerald-950/20'
+                            : 'border-border bg-muted/20'
+                      }`}
+                    >
+                      <div
+                        className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                          reached
+                            ? 'bg-emerald-500 text-white'
+                            : isCurrent
+                              ? 'bg-primary text-primary-foreground'
+                              : 'bg-muted text-muted-foreground'
+                        }`}
+                      >
+                        {reached && !isCurrent ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className={`text-sm font-medium ${reached || isCurrent ? 'text-foreground' : 'text-muted-foreground'}`}>
+                          {stage.label}
+                        </p>
+                        {isCurrent && <p className="text-[11px] text-primary">Current stage</p>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {isAdmin && nextPostEvalStage ? <div className="mt-4 space-y-2"><Button size="sm" className="w-full" loading={processing} loadingText="Saving…" disabled={!!nextStageBlock} onClick={() => handleUpdatePostEval(nextPostEvalStage.value)}>{nextPostEvalStage.value === 'ARRIVAL_COMPLETED' ? 'Confirm arrival & continue EMGS' : `Confirm: ${nextPostEvalStage.label}`}</Button>{nextStageBlock && <p className="text-xs text-amber-600">{nextStageBlock}</p>}</div> : <p className="mt-4 text-xs text-muted-foreground">Your tenant admin confirms each step. Staff and agents can upload the documents and flight details.</p>}
+            </SectionCard>
+          )}
+
+          {/* ── Post-eVAL documents: each upload animates away once done, revealing the next ── */}
+          <AnimatePresence mode="popLayout" initial={false}>
+            {/* Approval Letters — visible until BOTH letters are uploaded, then animates out */}
+            {workflowVisible && postEvalActive && (!app.emgsApprovalUrl || !app.evalApprovalUrl) && (
+              <motion.div
+                key="approvals"
+                layout
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.3, ease: 'easeInOut' }}
+              >
+                <SectionCard title="Approval Letters" icon={FileText}>
+                  <p className="mb-3 text-xs text-muted-foreground">Upload both letters to unlock the eVisa step.</p>
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    {[
+                      { key: 'emgs', label: 'EMGS Approval Letter', url: app.emgsApprovalUrl },
+                      { key: 'eval', label: 'eVAL Approval Letter', url: app.evalApprovalUrl },
+                    ].filter((item) => !item.url).map((item) => (
+                      <motion.div
+                        key={item.key}
+                        layout
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, x: 24 }}
+                        transition={{ duration: 0.3, ease: 'easeInOut' }}
+                        className="mb-3 rounded-lg border border-border bg-muted/20 p-3 last:mb-0"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-muted">
+                              <FileText className="h-4 w-4 text-muted-foreground" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium truncate">{item.label}</p>
+                              <p className="text-[11px] text-muted-foreground">Not uploaded yet</p>
+                            </div>
+                          </div>
+                          {canUpload && (
+                            <>
+                              <input id={`approval-${item.key}`} type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp"
+                                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) handleUploadApproval(item.key, f); }} />
+                              <Button variant="ghost" size="sm" className="flex-shrink-0" onClick={() => document.getElementById(`approval-${item.key}`).click()} disabled={processing}>
+                                <Upload className="h-3.5 w-3.5" /> Upload
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </SectionCard>
+              </motion.div>
+            )}
+
+            {/* eVisa — visible at "eVisa Approved" until uploaded, then animates out */}
+            {workflowVisible && postEvalActive && showEvisa && !app.evisaUrl && (
+              <motion.div
+                key="evisa"
+                layout
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.3, ease: 'easeInOut' }}
+              >
+                <SectionCard title="eVisa" icon={FileText}>
+                  {canUpload ? (
+                    <div className="rounded-lg border-2 border-dashed border-border p-6 text-center">
+                      <FileText className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
+                      <p className="text-sm text-muted-foreground mb-3">Upload the approved eVisa document</p>
+                      <input id="evisa-input" type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp"
+                        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) handleUploadEvisa(f); }} />
+                      <Button size="sm" onClick={() => document.getElementById('evisa-input').click()} disabled={processing}>
+                        {processing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                        Upload eVisa
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-4 text-sm text-amber-700">
+                      <AlertCircle className="h-4 w-4 flex-shrink-0" /> eVisa not yet uploaded
+                    </div>
+                  )}
+                </SectionCard>
+              </motion.div>
+            )}
+
+            {/* Arrival — Under Arrival: flight/arrival date + flight ticket (animates in) */}
+            {workflowVisible && postEvalActive && showArrival && (
+              <motion.div
+                key="arrival"
+                layout
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.3, ease: 'easeInOut' }}
+              >
+                <SectionCard title="Arrival" icon={PlaneLanding}>
+                  {app.operationsPolicy?.tuitionBeforeArrival !== false && !app.operationsPolicy?.tuitionCleared && <div className="mb-4 rounded-lg border p-3 text-sm"><p>Verify the tuition payment in Payments before confirming arrival.</p><Button className="mt-3" size="sm" variant="outline" onClick={() => changeTab('payments')}>Open university payments</Button></div>}
+                  <ArrivalCard application={app} canEdit={canUpload} onRefresh={() => fetchApplication(true)} />
+                </SectionCard>
+              </motion.div>
+            )}
+
+          </AnimatePresence>
+
+  </>;
+
   return (
-    <div className="space-y-6">
+    <div className="application-workspace profile-components">
       {showEmgsPaymentSetup && application && (
         <EmgsPaymentSetupModal
           application={application}
@@ -889,80 +863,20 @@ export default function ApplicationDetail() {
         </div>
       )}
 
-      {/* ── Header ── */}
-      <div className="flex items-start gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="h-9 w-9 flex-shrink-0 mt-0.5">
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <StudentAvatar student={app.student} documents={appDocuments} size="lg" className="mt-0.5" />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-xl font-bold truncate">{app.student?.fullName}</h1>
-            <StatusBadge status={app.status} />
-            {!app.isAccepted && app.status === 'SUBMITTED' && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                Pending Acceptance
-              </span>
-            )}
-            {liveUpdate && (
-              <motion.span
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700"
-              >
-                <Wifi className="h-3 w-3" /> Live
-              </motion.span>
-            )}
-          </div>
-          <p className="text-sm text-muted-foreground truncate mt-0.5">
-            {app.referenceNo} · {app.university?.name || 'No university'} · {app.program || 'No program'}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <IWantToMenu app={app} user={user} onAction={handleAction} />
-          <Button variant="outline" size="sm" onClick={() => navigate(`/applications/${id}/edit`)}>
-            <Edit className="h-4 w-4" /> Edit
-          </Button>
-        </div>
-      </div>
-
-      {/* ── Status Update Panel (inline, for status dropdown) ── */}
-      <AnimatePresence>
-        {showStatusPanel && isAdmin && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-          >
-            <Card className="border-primary/30 bg-primary/5">
-              <CardContent className="pt-4 pb-4">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <p className="text-sm font-medium flex-shrink-0">Update Status:</p>
-                  <Select value={app.status} onValueChange={handleStatusChange} disabled={updatingStatus}>
-                    <SelectTrigger className="w-56 h-8">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STATUS_DROPDOWN_OPTIONS.map((s) => (
-                        <SelectItem key={s} value={s}>{formatStatusLabel(s)}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {updatingStatus && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
-                  <Button variant="ghost" size="sm" onClick={() => setShowStatusPanel(false)} className="ml-auto">
-                    Cancel
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AdmissionsPanel applicationId={id} onChange={fetchApplication} />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <WorkspaceHeader back title={app.student?.fullName || 'Application'} eyebrow={null}
+        avatar={<StudentAvatar student={app.student} documents={appDocuments} size="lg" />}
+        badge={<StatusBadge status={app.status} label={applicationStageLabel(app)} />}
+        description={`${app.referenceNo} · ${app.university?.name || 'University not selected'} · ${app.program || 'Course not selected'}`}
+        actions={<><IWantToMenu app={app} user={user} onAction={handleAction} />{['DRAFT', 'ACTION_REQUIRED'].includes(app.admissionStage || 'DRAFT') && <Button variant="outline" size="sm" aria-label="Edit application" onClick={() => navigate(`/applications/${id}/edit`)}><Edit size={15} /> Edit</Button>}</>} />
+      <div className="application-record-meta"><span><CalendarDays size={14} />{app.intake || app.intakeYear || 'Intake not selected'}</span><span><Clock size={14} />Created {formatDate(app.createdAt)}</span>{liveUpdate && <span role="status" className="flex items-center gap-1 text-xs text-emerald-600"><Wifi size={12} /> Updated live</span>}</div>
+      {isAdmin && showStatusControl && <WorkflowStatusControl application={app} onChanged={() => fetchApplication(true)} onCancel={closeStatusControl} onSaved={message => { closeStatusControl(); toast.success(message); }} />}
+      <nav ref={sectionNav} className="application-tabs" aria-label="Application sections">{sections.map(([key, title, Icon]) => <button key={key} type="button" aria-pressed={tab === key} aria-controls={`application-${key}-panel`} onClick={() => changeTab(key)}><Icon size={15} />{title}</button>)}</nav>
+      <section id="application-admissions-panel" aria-label="Admissions" hidden={tab !== 'admissions'} className="application-pane"><AdmissionsPanel universityName={app.university?.name} applicationId={id} arrivalContent={arrivalContent} onChange={() => fetchApplication(true)} onNavigate={changeTab} revisionKey={`${app.workflowStage}:${app.admissionVersion}:${app.emgsPaymentStatus}:${app.emgsPercentage}:${app.postEvalStatus}:${app.emgsSubmission?.recordedAt}`} onWorkflowAction={command => command === 'emgs' ? setShowEmgsModal(true) : document.getElementById('arrival-workspace')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} /></section>
+      {tab === 'payments' && <section id="application-payments-panel" aria-label="Payments" className="application-pane space-y-5"><EmgsPaymentCard application={app} canVerify={isAdmin} onChanged={fetchApplication} /><ApplicationPaymentSections application={app} canManage={isAdmin} onChanged={() => fetchApplication(true)} /></section>}
+      <div hidden={['admissions', 'payments'].includes(tab)} id={['overview', 'documents', 'activity'].includes(tab) ? `application-${tab}-panel` : undefined} className="application-overview-grid application-pane grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* ── Left column ── */}
         <div className="space-y-6 lg:col-span-2">
+          <div hidden={tab !== 'overview'} className="space-y-6">
           {/* Student info */}
           <SectionCard title="Student Information">
             <div className="grid grid-cols-2 gap-x-6 gap-y-3">
@@ -1003,6 +917,10 @@ export default function ApplicationDetail() {
             )}
           </SectionCard>
 
+          </div>
+          <div hidden={tab !== 'documents'} className="space-y-6">
+          <SectionCard title="Application files" icon={FileText}><p className="mb-4 text-sm text-muted-foreground">View student documents, offer letters and travel documents here.</p><div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => navigate(`/students/${app.studentId}?tab=documents`)}>Student documents</Button><Button variant="outline" size="sm" onClick={() => changeTab('admissions')}>Add optional document</Button>{isAdmin && ['SUBMITTED_TO_UNIVERSITY', 'UNDER_UNIVERSITY_REVIEW', 'CONDITIONAL_OFFER', 'FULL_OFFER_ISSUED'].includes(app.admissionStage) && <Button size="sm" onClick={() => setShowUploadOL(true)}><Upload size={14} />{app.offerLetterUrl ? 'Replace offer letter' : 'Upload offer letter'}</Button>}</div></SectionCard>
+          {workflowDocs.length === 0 && <div className="application-empty"><FileText size={30} /><h3>No workflow files yet</h3><p>Offer letters and travel documents will appear here as you progress through the application.</p></div>}
           {/* Documents — all uploaded workflow files: view / download / replace */}
           {workflowDocs.length > 0 && (
             <SectionCard title="Documents" icon={FileText}>
@@ -1049,6 +967,8 @@ export default function ApplicationDetail() {
             </SectionCard>
           )}
 
+          </div>
+          <div hidden={tab !== 'activity'}>
           {/* Notes */}
           <SectionCard title="Notes">
             <div className="space-y-4">
@@ -1056,11 +976,13 @@ export default function ApplicationDetail() {
                 <textarea
                   value={newNote}
                   onChange={(e) => setNewNote(e.target.value)}
-                  placeholder="Add a note..."
+                  aria-label="Application note"
+                  placeholder="Add a note…"
                   rows={2}
                   className="flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 <Button
+                  aria-label="Add note"
                   onClick={handleAddNote}
                   disabled={addingNote || !newNote.trim()}
                   size="icon"
@@ -1091,12 +1013,13 @@ export default function ApplicationDetail() {
               </div>
             </div>
           </SectionCard>
+          </div>
         </div>
 
         {/* ── Right column ── */}
         <div className="space-y-6">
           {/* ── Progress Card — hidden while the post-eVAL workflow is active ── */}
-          {!postEvalActive && (
+          {['overview', 'documents'].includes(tab) && !postEvalActive && (
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-sm">
@@ -1111,30 +1034,14 @@ export default function ApplicationDetail() {
                 {isEmgsStage ? (
                   <EmgsProgress pct={app.emgsPercentage || 0} />
                 ) : (
-                  <WorkflowTimeline app={app} />
+                  <div className="space-y-4"><InfoRow label="Admissions" value={applicationStageLabel(app)} /><InfoRow label="EMGS fees" value={formatStatusLabel(app.emgsPaymentStatus || 'NOT_CONFIGURED')} /><InfoRow label="Case owner" value={app.agent ? `${app.agent.firstName} ${app.agent.lastName}` : 'Unassigned'} /><Button variant="outline" size="sm" onClick={() => changeTab('admissions')}>Open application process</Button></div>
                 )}
               </CardContent>
             </Card>
           )}
 
-          {/* Quick action for admin: Accept (if pending) */}
-          {isAdmin && !app.isAccepted && (
-            <Card className="border-amber-200 bg-amber-50 dark:bg-amber-950/20">
-              <CardContent className="pt-4 pb-4">
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-amber-800">Awaiting Acceptance</p>
-                    <p className="text-xs text-amber-700 mt-0.5 mb-3">Review and accept this application to begin the workflow.</p>
-                    <p className="text-sm text-muted-foreground">Use Admissions to review readiness and record the next action.</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
           {/* Admin: EMGS update quick button — hidden during the post-eVAL workflow */}
-          {isAdmin && isEmgsStage && app.status !== 'COMPLETED' && !postEvalActive && (
+          {tab === 'documents' && isAdmin && isEmgsStage && app.status !== 'COMPLETED' && !postEvalActive && (
             <Card>
               <CardContent className="pt-4 pb-4">
                 <Button size="sm" onClick={() => setShowEmgsModal(true)} className="w-full" variant="outline">
@@ -1144,263 +1051,11 @@ export default function ApplicationDetail() {
             </Card>
           )}
 
-          {/* Admin: Commission payout status (drives WhatsApp commission notifications) */}
-          {isAdmin && (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center justify-between gap-2 text-sm">
-                  <span className="flex items-center gap-2"><Wallet className="h-4 w-4 text-primary" /> Commission Payout</span>
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                    app.commissionStatus === 'PAID' ? 'bg-emerald-500/15 text-emerald-600'
-                      : app.commissionStatus === 'ELIGIBLE' ? 'bg-primary/15 text-primary'
-                        : 'bg-muted text-muted-foreground'
-                  }`}>
-                    {app.commissionStatus || 'PENDING'}
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <p className="text-xs text-muted-foreground">
-                  Marking the commission notifies the assigned agent/staff via WhatsApp (if enabled).
-                </p>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm" variant="outline" className="flex-1"
-                    onClick={() => handleCommissionStatus('ELIGIBLE')}
-                    disabled={processing || app.commissionStatus === 'ELIGIBLE' || app.commissionStatus === 'PAID'}
-                  >
-                    Mark Eligible
-                  </Button>
-                  <Button
-                    size="sm" className="flex-1"
-                    onClick={() => handleCommissionStatus('PAID')}
-                    disabled={processing || app.commissionStatus === 'PAID'}
-                  >
-                    Mark Paid
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          {tab === 'overview' && <SectionCard title="Application follow-up" icon={ClipboardCheck}><p className="mb-4 text-sm text-muted-foreground">Assign work and track due dates in Process.</p><Button variant="outline" size="sm" onClick={() => changeTab('admissions')}>Manage follow-up tasks</Button></SectionCard>}
 
-          {/* ── Post-eVAL / eVisa & Arrival Process (active between 70% and arrival completion) ── */}
-          {postEvalActive && (
-            <SectionCard title="Post-eVAL / eVisa & Arrival Process" icon={PlaneLanding}>
-              <div className="space-y-2.5">
-                {POST_EVAL_STAGES.map((stage, i) => {
-                  const reached = postIdx >= i;
-                  const isCurrent = postIdx === i;
-                  return (
-                    <div
-                      key={stage.value}
-                      className={`flex items-center gap-3 rounded-lg border p-3 transition-colors ${
-                        isCurrent
-                          ? 'border-primary/40 bg-primary/5'
-                          : reached
-                            ? 'border-emerald-200 bg-emerald-50/60 dark:bg-emerald-950/20'
-                            : 'border-border bg-muted/20'
-                      }`}
-                    >
-                      <div
-                        className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                          reached
-                            ? 'bg-emerald-500 text-white'
-                            : isCurrent
-                              ? 'bg-primary text-primary-foreground'
-                              : 'bg-muted text-muted-foreground'
-                        }`}
-                      >
-                        {reached && !isCurrent ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-medium ${reached || isCurrent ? 'text-foreground' : 'text-muted-foreground'}`}>
-                          {stage.label}
-                        </p>
-                        {isCurrent && <p className="text-[11px] text-primary">Current stage</p>}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+          {tab === 'documents' && arrivalContent}
 
-              {/* Admin: advance OR edit the workflow. Staff/Agent see status only. */}
-              {isAdmin ? (
-                editingPostEval ? (
-                  <div className="mt-4 space-y-2 rounded-lg border border-border bg-muted/20 p-3">
-                    <label className="block text-xs font-semibold text-foreground">Set stage</label>
-                    <p className="text-[11px] text-muted-foreground">
-                      Jump to any stage or step back to correct a mistake. Stages needing an upload first are disabled.
-                    </p>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {POST_EVAL_STAGES.map((stage, i) => {
-                        const block = postEvalBlockReason(stage.value);
-                        const isCurrent = postIdx === i;
-                        return (
-                          <button
-                            key={stage.value}
-                            type="button"
-                            disabled={processing || isCurrent || !!block}
-                            title={block || ''}
-                            onClick={() => handleUpdatePostEval(stage.value).then(() => setEditingPostEval(false))}
-                            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
-                              isCurrent
-                                ? 'border-primary bg-primary text-primary-foreground'
-                                : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-primary/5'
-                            }`}
-                          >
-                            {stage.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="flex justify-end pt-1">
-                      <Button variant="ghost" size="sm" onClick={() => setEditingPostEval(false)} disabled={processing}>
-                        Done
-                      </Button>
-                    </div>
-                  </div>
-                ) : nextPostEvalStage ? (
-                  <div className="mt-4 space-y-2">
-                    <Button
-                      size="sm"
-                      className="w-full"
-                      disabled={processing || !!nextStageBlock}
-                      onClick={() => handleUpdatePostEval(nextPostEvalStage.value)}
-                    >
-                      {processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <TrendingUp className="h-4 w-4" />}
-                      Move to: {nextPostEvalStage.label}
-                    </Button>
-                    {nextStageBlock && (
-                      <p className="flex items-center gap-1.5 text-[11px] text-amber-600">
-                        <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" /> {nextStageBlock}
-                      </p>
-                    )}
-                    <Button variant="ghost" size="sm" className="w-full" onClick={() => setEditingPostEval(true)} disabled={processing}>
-                      <Edit className="h-3.5 w-3.5" /> Edit stage
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="mt-4 space-y-2">
-                    <div className="flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-700">
-                      <CheckCircle2 className="h-4 w-4 flex-shrink-0" /> Post-eVAL process completed — you can continue the EMGS status (80% → 100%).
-                    </div>
-                    <Button variant="ghost" size="sm" className="w-full" onClick={() => setEditingPostEval(true)} disabled={processing}>
-                      <Edit className="h-3.5 w-3.5" /> Edit stage
-                    </Button>
-                  </div>
-                )
-              ) : (
-                <p className="mt-4 text-xs text-muted-foreground">
-                  Your tenant admin manages these stages. You can upload documents and select dates below.
-                </p>
-              )}
-            </SectionCard>
-          )}
-
-          {/* ── Post-eVAL documents: each upload animates away once done, revealing the next ── */}
-          <AnimatePresence mode="popLayout" initial={false}>
-            {/* Approval Letters — visible until BOTH letters are uploaded, then animates out */}
-            {postEvalActive && (!app.emgsApprovalUrl || !app.evalApprovalUrl) && (
-              <motion.div
-                key="approvals"
-                layout
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ duration: 0.3, ease: 'easeInOut' }}
-              >
-                <SectionCard title="Approval Letters" icon={FileText}>
-                  <p className="mb-3 text-xs text-muted-foreground">Upload both letters to unlock the eVisa step.</p>
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    {[
-                      { key: 'emgs', label: 'EMGS Approval Letter', url: app.emgsApprovalUrl },
-                      { key: 'eval', label: 'eVAL Approval Letter', url: app.evalApprovalUrl },
-                    ].filter((item) => !item.url).map((item) => (
-                      <motion.div
-                        key={item.key}
-                        layout
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, x: 24 }}
-                        transition={{ duration: 0.3, ease: 'easeInOut' }}
-                        className="mb-3 rounded-lg border border-border bg-muted/20 p-3 last:mb-0"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-muted">
-                              <FileText className="h-4 w-4 text-muted-foreground" />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-sm font-medium truncate">{item.label}</p>
-                              <p className="text-[11px] text-muted-foreground">Not uploaded yet</p>
-                            </div>
-                          </div>
-                          {canUpload && (
-                            <>
-                              <input id={`approval-${item.key}`} type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp"
-                                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) handleUploadApproval(item.key, f); }} />
-                              <Button variant="ghost" size="sm" className="flex-shrink-0" onClick={() => document.getElementById(`approval-${item.key}`).click()} disabled={processing}>
-                                <Upload className="h-3.5 w-3.5" /> Upload
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
-                </SectionCard>
-              </motion.div>
-            )}
-
-            {/* eVisa — visible at "eVisa Approved" until uploaded, then animates out */}
-            {postEvalActive && showEvisa && !app.evisaUrl && (
-              <motion.div
-                key="evisa"
-                layout
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ duration: 0.3, ease: 'easeInOut' }}
-              >
-                <SectionCard title="eVisa" icon={FileText}>
-                  {canUpload ? (
-                    <div className="rounded-lg border-2 border-dashed border-border p-6 text-center">
-                      <FileText className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
-                      <p className="text-sm text-muted-foreground mb-3">Upload the approved eVisa document</p>
-                      <input id="evisa-input" type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp"
-                        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) handleUploadEvisa(f); }} />
-                      <Button size="sm" onClick={() => document.getElementById('evisa-input').click()} disabled={processing}>
-                        {processing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-                        Upload eVisa
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 p-4 text-sm text-amber-700">
-                      <AlertCircle className="h-4 w-4 flex-shrink-0" /> eVisa not yet uploaded
-                    </div>
-                  )}
-                </SectionCard>
-              </motion.div>
-            )}
-
-            {/* Arrival — Under Arrival: flight/arrival date + flight ticket (animates in) */}
-            {postEvalActive && showArrival && (
-              <motion.div
-                key="arrival"
-                layout
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ duration: 0.3, ease: 'easeInOut' }}
-              >
-                <SectionCard title="Arrival" icon={PlaneLanding}>
-                  <ArrivalCard application={app} canEdit={canUpload} onRefresh={fetchApplication} />
-                </SectionCard>
-              </motion.div>
-            )}
-
-          </AnimatePresence>
-
+          <div hidden={tab !== 'activity'}>
           {/* Status Timeline */}
           <Card>
             <CardHeader className="pb-3">
@@ -1440,6 +1095,8 @@ export default function ApplicationDetail() {
             </CardContent>
           </Card>
 
+          </div>
+          <div hidden={tab !== 'documents'}>
           {/* Letter of Eligibility */}
           <Card>
             <CardHeader>
@@ -1457,6 +1114,7 @@ export default function ApplicationDetail() {
               />
             </CardContent>
           </Card>
+          </div>
         </div>
       </div>
 
@@ -1470,7 +1128,7 @@ export default function ApplicationDetail() {
         />
       )}
       {showEmgsModal && (
-        <EmgsModal documents={application.documents||[]}
+        <EmgsModal
           current={app.emgsPercentage || 0}
           onClose={() => setShowEmgsModal(false)}
           onUpdate={handleUpdateEmgs}

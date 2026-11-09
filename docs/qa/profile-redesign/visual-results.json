@@ -1,0 +1,125 @@
+{
+  "results": [
+    {
+      "name": "desktop-light",
+      "step": 1,
+      "overflow": false
+    },
+    {
+      "name": "desktop-light",
+      "step": 2,
+      "overflow": false
+    },
+    {
+      "name": "desktop-light",
+      "step": 3,
+      "overflow": false
+    },
+    {
+      "name": "desktop-light",
+      "step": 4,
+      "overflow": false
+    },
+    {
+      "name": "desktop-light",
+      "step": 5,
+      "overflow": false
+    },
+    {
+      "name": "desktop-light",
+      "step": 6,
+      "overflow": false
+    },
+    {
+      "name": "desktop-dark",
+      "step": 1,
+      "overflow": false
+    },
+    {
+      "name": "desktop-dark",
+      "step": 2,
+      "overflow": false
+    },
+    {
+      "name": "desktop-dark",
+      "step": 3,
+      "overflow": false
+    },
+    {
+      "name": "desktop-dark",
+      "step": 4,
+      "overflow": false
+    },
+    {
+      "name": "desktop-dark",
+      "step": 5,
+      "overflow": false
+    },
+    {
+      "name": "desktop-dark",
+      "step": 6,
+      "overflow": false
+    },
+    {
+      "name": "mobile-light",
+      "step": 1,
+      "overflow": false
+    },
+    {
+      "name": "mobile-light",
+      "step": 2,
+      "overflow": false
+    },
+    {
+      "name": "mobile-light",
+      "step": 3,
+      "overflow": false
+    },
+    {
+      "name": "mobile-light",
+      "step": 4,
+      "overflow": false
+    },
+    {
+      "name": "mobile-light",
+      "step": 5,
+      "overflow": false
+    },
+    {
+      "name": "mobile-light",
+      "step": 6,
+      "overflow": false
+    },
+    {
+      "name": "mobile-dark",
+      "step": 1,
+      "overflow": false
+    },
+    {
+      "name": "mobile-dark",
+      "step": 2,
+      "overflow": false
+    },
+    {
+      "name": "mobile-dark",
+      "step": 3,
+      "overflow": false
+    },
+    {
+      "name": "mobile-dark",
+      "step": 4,
+      "overflow": false
+    },
+    {
+      "name": "mobile-dark",
+      "step": 5,
+      "overflow": false
+    },
+    {
+      "name": "mobile-dark",
+      "step": 6,
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

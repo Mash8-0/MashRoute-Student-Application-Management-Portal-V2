@@ -7,6 +7,7 @@ const service = require("./finance.service");
 const prisma = require("../../config/database");
 const access = require("../../security/access");
 router.use(authenticate, tenantContext);
+router.use('/ledger',require('./ledger/ledger.routes'));
 router.get(
   "/overview",
   wrap(async (req, res) =>
@@ -59,6 +60,7 @@ router.post(
     const stored = await require("../../services/driveUpload").uploadToDrive(
       req.file,
       "finance-evidence",
+      { tenantId: req.tenantId },
     );
     return Api.created(
       res,

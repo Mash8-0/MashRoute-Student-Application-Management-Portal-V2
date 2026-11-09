@@ -15,7 +15,16 @@ async function operationsPolicy(application, db = prisma) {
       : null,
   ]);
   const fees = requirements?.rules?.feeConditions || {};
+  const tuitionLines = await db.paymentFeeLine.findMany({
+    where: { tenantId: application.tenantId, feeCode: "TUITION_FEE", section: { applicationId: application.id, status: { not: "CANCELLED" } } },
+    include: { section: { select: { status: true } }, allocations: { where: { transaction: { status: "VERIFIED" } } } },
+  });
+  const { Decimal } = require("@prisma/client").Prisma;
+  const tuitionCleared = tuitionLines.length
+    ? tuitionLines.every(line => line.section.status === "NOT_REQUIRED" || line.allocations.reduce((sum, item) => sum.plus(item.amount), new Decimal(0)).gte(line.finalAmount))
+    : application.tuitionVerificationStatus === "VERIFIED";
   return {
+    tuitionCleared,
     emgsPaymentTiming:
       fees.emgsPaymentTiming ||
       tenant?.settings?.emgsPaymentTiming ||

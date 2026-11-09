@@ -1,0 +1,6 @@
+const escape = value => String(value || '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+function render({ companyName = 'MashRoute', reference = 'Preview application', message = 'Your application has an update.', action = 'Review application', url = process.env.PUBLIC_APP_URL || '', logo = false }) {
+  const safeUrl = /^https?:\/\//.test(url) ? url : '';
+  return { subject: `${companyName} · ${reference}`, text: `${companyName}\n${reference}\n\n${message}\n\n${action}: ${safeUrl}`, html: `<html><body style="margin:0;background:#f3f5fa;font-family:Arial,sans-serif;color:#172036"><main style="max-width:600px;margin:24px auto;padding:28px;background:#fff;border-radius:16px">${logo ? '<img src="cid:tenant-logo" alt="Company logo" style="max-width:160px;max-height:64px">' : ''}<h2>${escape(companyName)}</h2><p style="color:#64748b">${escape(reference)}</p><p style="line-height:1.7">${escape(message)}</p>${safeUrl ? `<a href="${escape(safeUrl)}" style="display:inline-block;padding:14px 20px;background:#5366dc;color:#fff;border-radius:8px;text-decoration:none">${escape(action)}</a>` : ''}<p style="margin-top:30px;font-size:12px;color:#64748b">Sent by ${escape(companyName)} through MashRoute. Reply to contact your application team.</p></main></body></html>` };
+}
+module.exports = { escape, render };

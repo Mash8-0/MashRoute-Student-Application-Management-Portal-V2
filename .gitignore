@@ -22,6 +22,7 @@ backend/service-account-key.json
 # Build output
 frontend/dist/
 backend/logs/
+output/releases/
 
 # Uploaded files (keep folder structure, ignore contents)
 backend/uploads/**/*

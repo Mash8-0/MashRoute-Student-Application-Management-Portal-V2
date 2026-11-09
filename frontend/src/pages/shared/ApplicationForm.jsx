@@ -1,6 +1,9 @@
-import { useState, useEffect } from 'react';
+import { WorkspaceHeader } from '../../components/workspace/ApplicationWorkspace';
+import { ShieldCheck, UserRound, GraduationCap, Files } from 'lucide-react';
+import { LoadingState } from "../../components/ui/loading";
+import { Children, cloneElement, isValidElement, useId, useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Loader2, Save, AlertCircle } from 'lucide-react';
+import { Save } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -9,7 +12,6 @@ import { toast } from '../../components/ui/toast';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
-import { APPLICATION_STATUSES, formatStatusLabel } from '../../lib/utils';
 import { COURSE_LEVELS, LEVEL_LABELS } from '../../lib/universityData';
 import { CITY_CAMPUSES } from '../../lib/cityUniversity';
 import { useAuthStore } from '../../store/authStore';
@@ -41,15 +43,14 @@ const schema = z.object({
 });
 
 function Field({ label, error, children, required }) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-sm font-medium text-foreground">
-        {label}{required && <span className="ml-0.5 text-destructive">*</span>}
-      </label>
-      {children}
-      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
-    </div>
-  );
+  const id = useId();
+  const items = Children.toArray(children);
+  const control = items.find(child => isValidElement(child) && child.type === 'select') || items.find(child => isValidElement(child) && child.props.type !== 'hidden');
+  return <div className="min-w-0">
+    <label htmlFor={id} className="mb-2 block text-xs font-semibold">{label}{required && <span aria-hidden="true" className="ml-1 text-destructive">*</span>}</label>
+    {items.map(child => child === control ? cloneElement(child, { id, 'aria-required': required || undefined, 'aria-invalid': !!error, 'aria-describedby': error ? `${id}-error` : undefined }) : child)}
+    {error && <p id={`${id}-error`} role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
+  </div>;
 }
 
 export default function ApplicationForm() {
@@ -157,11 +158,12 @@ export default function ApplicationForm() {
     : [];
 
   // Intake options: admin-set list, else a generated "Month Year" list.
-  const intakeOptions = hasIntakes
+  const availableIntakes = hasIntakes
     ? selectedUniv.intakes
     : ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-        .flatMap((m) => [2025, 2026, 2027].map((y) => `${m} ${y}`))
+        .flatMap((m) => [0, 1, 2].map(offset => new Date().getFullYear() + offset).map((y) => `${m} ${y}`))
         .sort((a, b) => a.split(' ')[1] - b.split(' ')[1]);
+  const intakeOptions = [...new Set([watch('intake'), ...availableIntakes].filter(Boolean))];
 
   // On edit, derive the level from the saved program once courses are loaded.
   useEffect(() => {
@@ -176,10 +178,13 @@ export default function ApplicationForm() {
       setConfiguredIntakes([]);
       return;
     }
-    intakeAPI.available({ universityId: selectedUnivId, search:programmeSearch })
-      .then((res) => setConfiguredIntakes(res.data.data || []))
-      .catch(() => setConfiguredIntakes([]));
-  }, [selectedUnivId,programmeSearch]);
+    let active = true;
+    setConfiguredIntakes([]);
+    intakeAPI.available({ universityId: selectedUnivId })
+      .then((res) => { if (active) setConfiguredIntakes(res.data.data || []); })
+      .catch(() => { if (active) setConfiguredIntakes([]); });
+    return () => { active = false; };
+  }, [selectedUnivId]);
 
   // Keep the dependent selects in sync when editing an application. Older
   // applications may have stale campus/programme IDs, while intakeId still
@@ -221,17 +226,18 @@ export default function ApplicationForm() {
       setStudentDocs([]);
       return;
     }
+    let active = true;
+    setStudentDocs([]);
     documentAPI.list(selectedStudentId).then((res) => {
-      setStudentDocs(res.data.data || []);
-    }).catch(() => setStudentDocs([]));
+      if (active) setStudentDocs(res.data.data || []);
+    }).catch(() => { if (active) setStudentDocs([]); });
+    return () => { active = false; };
   }, [selectedStudentId]);
 
   const uploadedTypes = new Set(studentDocs.map((d) => d.type));
   const uploadedRequiredCount = REQUIRED_DOC_TYPES.filter((t) => uploadedTypes.has(t)).length;
   const requiredDone = REQUIRED_DOC_TYPES.every((t) => uploadedTypes.has(t));
   // Gate submission only for NEW applications with a selected student
-  const docGateActive = !isEdit && Boolean(selectedStudentId);
-  const submitBlocked = false; // Drafts can be saved before the application checklist is complete.
 
   // Load reference data — load each independently so one failing (e.g. STAFF
   // lacks permission to list users) never blocks the universities dropdown.
@@ -251,7 +257,7 @@ export default function ApplicationForm() {
     const t = setTimeout(() => {
       if (studentSearch.length < 2 && !isEdit) return;
       studentAPI.list({ search: studentSearch, limit: 30 }).then((res) => {
-        setStudents(res.data.data || []);
+        setStudents(old => [...new Map([...old.filter(student => student.id === selectedStudentId), ...(res.data.data || [])].map(student => [student.id, student])).values()]);
       }).catch(() => {});
     }, 300);
     return () => clearTimeout(t);
@@ -286,7 +292,9 @@ export default function ApplicationForm() {
   // Load existing application for edit
   useEffect(() => {
     if (!isEdit) return;
+    let active = true;
     applicationAPI.get(id).then((res) => {
+      if (!active) return;
       const a = res.data.data; setAdmissionVersion(a.admissionVersion);
       if (a.student && !students.some((s) => s.id === a.student.id)) {
         setStudents((prev) => [a.student, ...prev.filter((s) => s.id !== a.student.id)]);
@@ -307,14 +315,16 @@ export default function ApplicationForm() {
         agentId: a.agentId || '',
         englishProficiency: inferredEnglish,
         status: a.status || 'DRAFT',
-        notes: a.notes || '',
+        notes: typeof a.notes === 'string' ? a.notes : '',
       });
       if (a.intakeRecord?.studyLevel) setLevel(a.intakeRecord.studyLevel);
       setLoading(false);
     }).catch(() => {
+      if (!active) return;
       toast.error('Application not found');
       navigate(-1);
     });
+    return () => { active = false; };
   }, [id, isEdit, reset, navigate]);
 
   // Load this university's commission rates + policy (tenant-scoped)
@@ -334,16 +344,22 @@ export default function ApplicationForm() {
     if (!selectedUnivId) return;
     const univ = universities.find((u) => u.id === selectedUnivId);
     if (univ?.country) {
-      reset((prev) => ({ ...prev, country: univ.country }));
+      setValue('country', univ.country);
     }
-  }, [selectedUnivId, universities, reset]);
+  }, [selectedUnivId, universities, setValue]);
 
-  const onSubmit = async (data) => {
+  const onSubmit = async (data, event) => {
+    const submitForReview = !isEdit && event?.nativeEvent?.submitter?.value !== 'draft';
+    if (submitForReview && (!data.universityId || !data.program?.trim())) {
+      toast.error('Select a university and course before submitting. You can save a draft to finish later.');
+      return;
+    }
     setSaving(true);
     // When the intake is an admin-set label like "January 2026", derive the year from it.
     const yearFromIntake = (data.intake || '').match(/\b(20\d{2})\b/);
     const payload = {
       ...data,
+      submitForReview,
       intakeYear: data.intakeYear ? parseInt(data.intakeYear) : (yearFromIntake ? parseInt(yearFromIntake[1]) : undefined),
       universityId: data.universityId || undefined,
       agentId: data.agentId || undefined,
@@ -356,7 +372,7 @@ export default function ApplicationForm() {
         navigate(`/applications/${id}`);
       } else {
         const res = await applicationAPI.create(payload);
-        toast.success('Application created');
+        toast.success(submitForReview ? 'Submitted for tenant admin review' : 'Draft saved');
         navigate(`/applications/${res.data.data.id}`);
       }
     } catch (err) {
@@ -374,49 +390,38 @@ export default function ApplicationForm() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
+      <LoadingState label="Loading application form…" variant="form" />
     );
   }
 
   const selectClass = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Button type="button" variant="ghost" size="icon" onClick={() => navigate(-1)} className="h-9 w-9 flex-shrink-0">
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div className="flex-1">
-          <h1 className="text-xl font-bold">{isEdit ? 'Edit Application' : 'New Application'}</h1>
-          <p className="text-sm text-muted-foreground">
-            {isEdit ? 'Update application details' : 'Create a new student application'}
-          </p>
-        </div>
-        <Button type="submit" disabled={saving || submitBlocked} size="sm">
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          {saving ? 'Saving...' : 'Save Application'}
-        </Button>
-      </div>
-
+    <form onSubmit={handleSubmit(onSubmit)} className="application-workspace profile-components">
+      <WorkspaceHeader back title={isEdit ? 'Edit Application' : 'New Application'}
+        description={isEdit ? 'Keep the student’s study plans and application details up to date.' : 'Start with a student, choose their study destination, and prepare the documents.'}
+        actions={<>{!isEdit && <Button type="submit" value="draft" variant="outline" disabled={saving}>Save draft</Button>}<Button type="submit" value="submit" loading={saving} loadingText="Saving application…"><Save className="h-4 w-4" />{isEdit ? 'Save changes' : 'Submit application'}</Button></>} />
+      <nav className="application-form-nav" aria-label="Application form sections">
+        <a href="#application-student"><span>01</span><UserRound size={16} />Student & eligibility</a>
+        <a href="#application-study"><span>02</span><GraduationCap size={16} />Study destination</a>
+        <a href="#application-documents"><span>03</span><Files size={16} />Documents & review</a>
+      </nav>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {/* Student Selection */}
-          <Card>
-            <CardHeader><CardTitle>Student</CardTitle></CardHeader>
+          <Card id="application-student" className="application-form-section">
+            <CardHeader><CardTitle><span className="application-section-number">01</span>Student & eligibility</CardTitle><p className="application-section-help">Select an existing profile. Their documents stay linked to this application.</p></CardHeader>
             <CardContent className="space-y-4">
               {!isEdit && (
                 <Input
-                  placeholder="Search student by name or passport..."
+                  aria-label="Search students" placeholder="Search student by name or passport…"
                   value={studentSearch}
                   onChange={(e) => setStudentSearch(e.target.value)}
                   className="mb-2"
                 />
               )}
               <Field label="Select Student" error={errors.studentId?.message} required>
-                <select {...register('studentId')} className={selectClass}>
+                <select disabled={isEdit} value={selectedStudentId || ''} {...register('studentId')} className={selectClass}>
                   <option value="">— Select a student —</option>
                   {students.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -426,7 +431,7 @@ export default function ApplicationForm() {
                 </select>
               </Field>
               <Field label="English Proficiency" error={errors.englishProficiency?.message}>
-                <select {...register('englishProficiency')} className={selectClass}>
+                <select value={selectedEnglishProficiency} {...register('englishProficiency')} className={selectClass}>
                   {ENGLISH_PROFICIENCY_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>{option.label}</option>
                   ))}
@@ -435,53 +440,17 @@ export default function ApplicationForm() {
             </CardContent>
           </Card>
 
-          {/* Required Documents */}
-          {selectedStudent && (docGateActive || isEdit) && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between gap-3">
-                  <span>{isEdit ? 'Documents' : 'Required Documents'}</span>
-                  <span className={`text-sm font-semibold ${requiredDone ? 'text-emerald-600' : 'text-amber-600'}`}>
-                    {uploadedRequiredCount}/{REQUIRED_DOC_TYPES.length} Uploaded
-                  </span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {!requiredDone && (
-                  <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-                    <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-500" />
-                    <div>
-                      <p className="text-sm font-medium text-amber-700">
-                        Please upload all required documents before submitting the application.
-                      </p>
-                      <p className="mt-0.5 text-xs text-amber-600">
-                        Required Documents: {uploadedRequiredCount}/{REQUIRED_DOC_TYPES.length} Uploaded
-                      </p>
-                    </div>
-                  </div>
-                )}
-                <DocumentUploadSection
-                  student={selectedStudent}
-                  documents={studentDocs}
-                  canUpload={true}
-                  canDelete={false}
-                  onRefresh={refetchStudentDocs}
-                  englishProficiency={selectedEnglishProficiency}
-                />
-              </CardContent>
-            </Card>
-          )}
-
           {/* Application Details */}
-          <Card>
-            <CardHeader><CardTitle>Application Details</CardTitle></CardHeader>
+          <Card id="application-study" className="application-form-section">
+            <CardHeader><CardTitle><span className="application-section-number">02</span>Study destination</CardTitle><p className="application-section-help">Choose the university first, then select the available campus, course, and intake.</p></CardHeader>
             <CardContent className="space-y-4">
-              <label className="mb-3 block text-sm">Find a configured programme<Input value={programmeSearch} onChange={e=>setProgrammeSearch(e.target.value)} placeholder="Search course or intake"/></label>
+              {hasConfiguredIntakes && <label className="mb-3 block text-xs font-semibold">Find a configured programme<Input className="mt-2" value={programmeSearch} onChange={e=>setProgrammeSearch(e.target.value)} placeholder="Filter the available courses"/></label>}
               <div className="grid grid-cols-2 gap-4">
                 {/* Row 1 — University / Country */}
                 <Field label="University" error={errors.universityId?.message}>
                   <Input aria-label="Search universities" placeholder="Search universities" value={universitySearch} onChange={e=>setUniversitySearch(e.target.value)} className="mb-2"/>
                   <select
+                    value={selectedUnivId || ''}
                     {...register('universityId', {
                       onChange: () => {
                         setLevel('');
@@ -528,6 +497,7 @@ export default function ApplicationForm() {
 
                     <Field label="Campus" required>
                       <select
+                        value={selectedCampusId || ''}
                         {...register('campusId', {
                           onChange: () => {
                             setValue('programmeId', '');
@@ -559,7 +529,7 @@ export default function ApplicationForm() {
                         disabled={!selectedCampusId}
                       >
                         <option value="">{selectedCampusId ? '— Select course —' : 'Select a campus first'}</option>
-                        {configuredProgrammes.map((programme) => (
+                        {configuredProgrammes.filter(programme => programme.id === selectedProgrammeId || programme.name.toLowerCase().includes(programmeSearch.toLowerCase().trim())).map((programme) => (
                           <option key={programme.id} value={programme.name}>{programme.name}</option>
                         ))}
                       </select>
@@ -567,7 +537,7 @@ export default function ApplicationForm() {
                     </Field>
 
                     <Field label="Intake" required>
-                      <select {...register('intakeId')} className={selectClass} disabled={!selectedProgrammeId}>
+                      <select value={selectedIntakeId || ''} {...register('intakeId')} className={selectClass} disabled={!selectedProgrammeId}>
                         <option value="">{selectedProgrammeId ? '— Select intake —' : 'Select a course first'}</option>
                         {programmeIntakes.map((row) => (
                           <option key={row.id} value={row.id}>
@@ -600,6 +570,7 @@ export default function ApplicationForm() {
 
                     <Field label="Campus" required>
                       <select
+                        value={selectedCampusId || ''}
                         {...register('campusId', {
                           onChange: () => {
                             setValue('programmeId', '');
@@ -619,6 +590,7 @@ export default function ApplicationForm() {
 
                     <Field label="Course" error={errors.program?.message}>
                       <select
+                        value={selectedProgram || ''}
                         {...register('program', {
                           onChange: (event) => setValue('programmeId', event.target.value ? `${selectedUnivId}:${event.target.value}` : ''),
                         })}
@@ -640,7 +612,7 @@ export default function ApplicationForm() {
 
                 {!hasConfiguredIntakes && (
                   <Field label="Intake" error={errors.intake?.message}>
-                    <select {...register('intake')} className={selectClass}>
+                    <select value={watch('intake') || ''} {...register('intake')} className={selectClass}>
                       <option value="">— Select intake —</option>
                       {intakeOptions.map((i) => (
                         <option key={i} value={i}>{i}</option>
@@ -652,17 +624,51 @@ export default function ApplicationForm() {
               </div>
             </CardContent>
           </Card>
+          {/* Required Documents */}
+          {selectedStudent ? (
+            <Card id="application-documents" className="application-form-section">
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between gap-3">
+                  <span><span className="application-section-number">03</span>Documents & review</span>
+                  <span className={`text-sm font-semibold ${requiredDone ? 'text-emerald-600' : 'text-amber-600'}`}>
+                    {uploadedRequiredCount}/{REQUIRED_DOC_TYPES.length} Uploaded
+                  </span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="application-draft-note"><ShieldCheck size={17} /><p>Save your draft before the document checklist is complete. Finish any required study selections, then check the university’s specific requirements in Process.</p></div>
+                <DocumentUploadSection
+                  student={selectedStudent}
+                  documents={studentDocs}
+                  canUpload={true}
+                  canDelete={false}
+                  onRefresh={refetchStudentDocs}
+                  englishProficiency={selectedEnglishProficiency}
+                />
+              </CardContent>
+            </Card>
+          ) : <Card id="application-documents" className="application-form-section"><CardHeader><CardTitle><span className="application-section-number">03</span>Documents & review</CardTitle></CardHeader><CardContent><div className="application-draft-note"><Files size={18} /><p>Select a student to view and upload their documents.</p></div></CardContent></Card>}
+
         </div>
 
         {/* Right column */}
-        <div className="space-y-6">
+        <div className="space-y-5 application-form-aside">
+          <aside className="application-summary" aria-label="Application summary">
+            <span className="application-kicker">YOUR APPLICATION</span><h2>At a glance</h2>
+            <dl><div><dt>Student</dt><dd>{selectedStudent?.fullName || 'Select a student to begin'}</dd></div>
+              <div><dt>University</dt><dd>{selectedUniv?.name || 'Not selected yet'}</dd></div>
+              <div><dt>Course</dt><dd>{selectedProgram || 'Not selected yet'}</dd></div>
+              <div><dt>Intake</dt><dd>{watch('intake') || (configuredIntakes.find(row => row.id === selectedIntakeId) ? `${new Date(2000, configuredIntakes.find(row => row.id === selectedIntakeId).intakeMonth - 1).toLocaleString('en', { month: 'long' })} ${configuredIntakes.find(row => row.id === selectedIntakeId).intakeYear}` : 'Not selected yet')}</dd></div>
+              <div><dt>Profile documents uploaded</dt><dd>{uploadedRequiredCount} of {REQUIRED_DOC_TYPES.length} required groups</dd></div></dl>
+            <p className="application-summary-foot">{isEdit ? 'Save your changes, then continue in Process.' : 'Saving creates a draft. Continue with Review, Accept Application, Sent to University, and Awaiting Offer Letter.'}</p>
+          </aside>
           {/* Agent — only admins assign an agent; staff are auto-credited as the agent */}
           {canUpdateStatus && (
             <Card>
               <CardHeader><CardTitle>Assign Agent</CardTitle></CardHeader>
               <CardContent>
                 <Field label="Agent / Staff" error={errors.agentId?.message}>
-                  <select {...register('agentId')} className={selectClass}>
+                  <select value={selectedAgentId || ''} {...register('agentId')} className={selectClass}>
                     <option value="">— Unassigned —</option>
                     {agents.map((a) => (
                       <option key={a.id} value={a.id}>{a.firstName} {a.lastName}</option>
@@ -684,52 +690,10 @@ export default function ApplicationForm() {
             />
           )}
 
-          {/* Status (edit only / admin) */}
-          {(isEdit && canUpdateStatus) && (
-            <Card>
-              <CardHeader><CardTitle>Status</CardTitle></CardHeader>
-              <CardContent>
-                <Field label="Application Status" error={errors.status?.message}>
-                  <select {...register('status')} className={selectClass}>
-                    {APPLICATION_STATUSES.map((s) => (
-                      <option key={s} value={s}>{formatStatusLabel(s)}</option>
-                    ))}
-                  </select>
-                </Field>
-              </CardContent>
-            </Card>
-          )}
+          <Card><CardHeader><CardTitle>Notes & follow-up</CardTitle></CardHeader><CardContent><p className="text-xs leading-relaxed text-muted-foreground">After submission, your tenant admin reviews and accepts the application. Open Activity to add notes with an author and timestamp. Use Process to assign follow-up tasks and due dates.</p></CardContent></Card>
 
-          {/* Notes */}
-          <Card>
-            <CardHeader><CardTitle>Notes</CardTitle></CardHeader>
-            <CardContent>
-              <textarea
-                {...register('notes')}
-                rows={5}
-                placeholder="Any internal notes about this application..."
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              />
-            </CardContent>
-          </Card>
-
-          {submitBlocked && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-              <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-500" />
-              <div>
-                <p className="text-sm font-medium text-amber-700">
-                  Please upload all required documents before submitting the application.
-                </p>
-                <p className="mt-0.5 text-xs text-amber-600">
-                  Required Documents: {uploadedRequiredCount}/{REQUIRED_DOC_TYPES.length} Uploaded
-                </p>
-              </div>
-            </div>
-          )}
-
-          <Button type="submit" disabled={saving || submitBlocked} className="w-full">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {saving ? 'Saving...' : isEdit ? 'Update Application' : 'Create Application'}
+          <Button type="submit" loading={saving} loadingText="Saving application…" className="w-full">
+            <Save className="h-4 w-4" />{isEdit ? 'Save changes' : 'Submit application'}
           </Button>
         </div>
       </div>

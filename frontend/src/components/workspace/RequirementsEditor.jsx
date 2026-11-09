@@ -56,7 +56,7 @@ export default function RequirementsEditor({ application, current, onSaved }) {
         title: form.title,
         rules: form,
       });
-      onSaved?.();
+      await onSaved?.();
     } catch (e) {
       setError(e.response?.data?.message || "Could not save requirements");
     } finally {
@@ -66,7 +66,7 @@ export default function RequirementsEditor({ application, current, onSaved }) {
   return (
     <details>
       <summary className="cursor-pointer text-sm font-medium text-primary">
-        Maintain university requirements
+        University checklist settings
       </summary>
       <div className="mt-3 space-y-4 rounded border p-4">
         {error && (
@@ -224,7 +224,7 @@ export default function RequirementsEditor({ application, current, onSaved }) {
           exceptions require a recorded admissions assessment.
         </p>
         <Button variant="outline" disabled={busy} onClick={save}>
-          {busy ? "Saving…" : "Create requirements version"}
+          {busy ? "Saving…" : "Save new checklist"}
         </Button>
       </div>
     </details>

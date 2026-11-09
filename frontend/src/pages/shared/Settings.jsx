@@ -9,6 +9,7 @@ import { Input } from '../../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { toast } from '../../components/ui/toast';
 import { getInitials } from '../../lib/utils';
+import IntegrationSettings from '../../components/settings/IntegrationSettings';
 import WhatsAppSettings from '../../components/settings/WhatsAppSettings';
 
 function Field({ label, error, children }) {
@@ -114,7 +115,9 @@ export default function Settings() {
   };
 
   const isTenantAdmin = user?.role === 'TENANT_ADMIN';
+  const canManageIntegrations = ['TENANT_ADMIN','SUPER_ADMIN'].includes(user?.role);
   const tabs = [
+    ...(canManageIntegrations ? [{ id: 'integrations', label: 'Email & storage', icon: Building2 }] : []),
     { id: 'profile', label: 'Profile', icon: User },
     ...(isTenantAdmin ? [{ id: 'company', label: 'Company', icon: Building2 }] : []),
     { id: 'password', label: 'Password', icon: Lock },
@@ -142,6 +145,7 @@ export default function Settings() {
       </div>
 
       <div className={activeTab === 'whatsapp' ? 'max-w-3xl' : 'max-w-xl'}>
+        {activeTab === 'integrations' && canManageIntegrations && <IntegrationSettings />}
         {/* WhatsApp Tab (tenant admin) */}
         {activeTab === 'whatsapp' && isTenantAdmin && <WhatsAppSettings />}
 

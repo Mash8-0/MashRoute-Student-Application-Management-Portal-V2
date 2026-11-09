@@ -1,55 +1,39 @@
 const { google } = require('googleapis');
-const path = require('path');
-const fs = require('fs');
+const fs = require('node:fs');
 
-/**
- * Returns true only when all three Drive credentials are non-empty strings.
- */
+function refreshToken() {
+  if (process.env.GOOGLE_REFRESH_TOKEN_FILE) {
+    const location = process.env.GOOGLE_REFRESH_TOKEN_FILE;
+    const stat = fs.lstatSync(location);
+    if (!stat.isFile() || stat.isSymbolicLink() || (stat.mode & 0o077)) throw Object.assign(new Error('Drive credential file must be a private regular file (0600)'), { safe: 'CREDENTIAL_FILE_PERMISSIONS' });
+    return fs.readFileSync(location, 'utf8').trim();
+  }
+  return (process.env.GOOGLE_REFRESH_TOKEN || '').trim();
+}
+function configuration() {
+  const real = value => typeof value === 'string' && value.trim().length > 10 && !/^(your_|replace|changeme)/i.test(value.trim());
+  let tokenPresent = false;
+  try { tokenPresent = real(refreshToken()); } catch { /* Readiness reports missing/unreadable credentials, never their contents. */ }
+  return { folder: real(process.env.GOOGLE_DRIVE_FOLDER_ID), clientId: real(process.env.GOOGLE_CLIENT_ID), clientSecret: real(process.env.GOOGLE_CLIENT_SECRET), refreshToken: tokenPresent, localOnly: process.env.USE_LOCAL_STORAGE === 'true' };
+}
 function isDriveConfigured() {
-  // Explicit opt-out: when USE_LOCAL_STORAGE=true, never attempt Drive.
-  if (String(process.env.USE_LOCAL_STORAGE).toLowerCase() === 'true') return false;
-  const folderId     = (process.env.GOOGLE_DRIVE_FOLDER_ID || '').trim();
-  const clientId     = (process.env.GOOGLE_CLIENT_ID       || '').trim();
-  const refreshToken = (process.env.GOOGLE_REFRESH_TOKEN   || '').trim();
-  // Reject obvious placeholder values
-  const isReal = (v) => v && !v.startsWith('your_') && v.length > 10;
-  return isReal(folderId) && isReal(clientId) && isReal(refreshToken);
+  const value = configuration();
+  return !value.localOnly && value.folder && value.clientId && value.clientSecret && value.refreshToken;
 }
-
-function getDriveClient() {
-  const clientId     = (process.env.GOOGLE_CLIENT_ID     || '').trim();
-  const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
-  const refreshToken = (process.env.GOOGLE_REFRESH_TOKEN || '').trim();
-
-  if (!clientId || !clientSecret || !refreshToken) {
-    throw new Error(
-      'Google Drive credentials are not configured. Complete the operator setup in docs/UPGRADE_RELEASE.md.'
-    );
-  }
-
-  const oauth2 = new google.auth.OAuth2(clientId, clientSecret, getRedirectUrl());
-  oauth2.setCredentials({ refresh_token: refreshToken });
-  return google.drive({ version: 'v3', auth: oauth2 });
-}
-
-function getOAuth2Client() {
-  const clientId     = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
-    throw new Error('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set in .env');
-  }
-  return new google.auth.OAuth2(clientId, clientSecret, getRedirectUrl());
-}
-
 function getRedirectUrl() {
-  const configured = (process.env.GOOGLE_REDIRECT_URI || '').trim();
-  if (configured) return configured;
-
-  const publicApiUrl = (process.env.PUBLIC_API_URL || process.env.BACKEND_URL || '').trim().replace(/\/$/, '');
-  if (publicApiUrl) return `${publicApiUrl}/api/v1/drive-auth/callback`;
-
-  const port = process.env.PORT || 3001;
-  return `http://localhost:${port}/api/v1/drive-auth/callback`;
+  return process.env.GOOGLE_REDIRECT_URI?.trim() || 'http://127.0.0.1:8787/oauth/drive/callback';
 }
-
-module.exports = { getDriveClient, getOAuth2Client, getRedirectUrl, isDriveConfigured };
+function getOAuth2Client() {
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  const secret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  if (!clientId || !secret) throw Object.assign(new Error('Complete protected Drive operator setup'), { safe: 'CONFIGURATION_MISSING' });
+  return new google.auth.OAuth2(clientId, secret, getRedirectUrl());
+}
+function getDriveClient() {
+  const token = refreshToken();
+  if (!token) throw Object.assign(new Error('Complete protected Drive operator setup'), { safe: 'CONFIGURATION_MISSING' });
+  const oauth = getOAuth2Client();
+  oauth.setCredentials({ refresh_token: token });
+  return google.drive({ version: 'v3', auth: oauth });
+}
+module.exports = { configuration, getDriveClient, getOAuth2Client, getRedirectUrl, isDriveConfigured };

@@ -1,3 +1,4 @@
+import { LoadingState } from "../../components/ui/loading";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
@@ -5,7 +6,28 @@ import { studentAPI, agentAPI } from "../../api/endpoints";
 import api from "../../api/axios";
 import { useAuthStore } from "../../store/authStore";
 import { Button } from "../../components/ui/button";
-import { Card, CardContent } from "../../components/ui/card";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Circle,
+  Cloud,
+  FileCheck2,
+  Fingerprint,
+  GraduationCap,
+  Languages,
+  Loader2,
+  Mail,
+  Save,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
+import ProfileSection from "../../components/students/ProfileSection";
+import "../../styles/student-profile.css";
 import {
   Field,
   SelectField,
@@ -21,6 +43,92 @@ import {
   resolvedAddresses,
   expired,
 } from "../../components/students/profile";
+const STEP_DETAILS = [
+  {
+    short: "Source & ownership",
+    caption: "Start with the essentials",
+    icon: UserRound,
+    description:
+      "Let’s start with the essentials. Add the student’s details and choose who will manage their journey.",
+    tip: "A name is all you need to start",
+    help: "Create a draft now and fill in the remaining details as you receive them.",
+    checklist: [
+      "Enter the student’s full name",
+      "Choose their source",
+      "Assign a team member",
+    ],
+  },
+  {
+    short: "Identity",
+    caption: "Personal & passport details",
+    icon: Fingerprint,
+    description:
+      "Capture personal and passport details exactly as they appear on the student’s travel document.",
+    tip: "Keep it consistent",
+    help: "Matching the passport helps avoid delays when preparing university and visa applications.",
+    checklist: [
+      "Match the passport spelling",
+      "Confirm nationality and birth date",
+      "Check the passport expiry date",
+    ],
+  },
+  {
+    short: "Contact & guardian",
+    caption: "Stay connected",
+    icon: UsersRound,
+    description:
+      "Keep the student’s contact information, addresses, and guardian or sponsor details in one place.",
+    tip: "Less repeat typing",
+    help: "Link matching addresses to keep them in sync. Contact numbers and email stay independent.",
+    checklist: [
+      "Use international phone numbers",
+      "Add a current address",
+      "Include guardian details if available",
+    ],
+  },
+  {
+    short: "Academic records",
+    caption: "Education & achievements",
+    icon: GraduationCap,
+    description:
+      "Build a clear education history, from school qualifications to the student’s most recent degree.",
+    tip: "Every qualification has a place",
+    help: "Add each qualification as its own record. You can attach certificates and transcripts in the final step.",
+    checklist: [
+      "Add the institution and study level",
+      "Keep the original grading scale",
+      "Include the completion year",
+    ],
+  },
+  {
+    short: "English proficiency",
+    caption: "Tests & qualifications",
+    icon: Languages,
+    description:
+      "Add English language qualifications and select the result to use for this student’s profile.",
+    tip: "Waiting for a result?",
+    help: "Choose Pending Result and add scores later. MOI and None / Not Available are also supported.",
+    checklist: [
+      "Choose the test or qualification",
+      "Add available scores and dates",
+      "Select a record for the profile",
+    ],
+  },
+  {
+    short: "Documents & review",
+    caption: "Bring everything together",
+    icon: FileCheck2,
+    description:
+      "Add supporting documents, check the details, and get this student’s profile ready for the next chapter.",
+    tip: "A complete, organised profile",
+    help: "The four required document groups complete the profile. Application readiness is assessed separately.",
+    checklist: [
+      "Upload the required documents",
+      "Resolve any review items",
+      "Complete the student profile",
+    ],
+  },
+];
 const stepFor = (field) =>
   field?.startsWith("documents.")
     ? 5
@@ -163,9 +271,12 @@ export default function StudentForm() {
   }, [state, uploading]);
   if (state === "Loading…")
     return (
-      <p role="status" className="p-6">
-        Loading student profile…
-      </p>
+      <LoadingState
+        label="Loading student profile…"
+        variant="form"
+        rows={6}
+        className="mx-auto max-w-5xl"
+      />
     );
   const patch = (updates) => {
     setState("Unsaved changes");
@@ -272,7 +383,7 @@ export default function StudentForm() {
       setRecordId(saved.id);
       loaded.current = saved.id;
       setState("Saved");
-      setStep(next);
+      if (next !== step) go(next);
       if (!recordId) navigate(`/students/${saved.id}/edit`, { replace: true });
       return saved;
     } catch (e) {
@@ -387,42 +498,86 @@ export default function StudentForm() {
     sourceAgent:
       agents.find((a) => a.id === form.sourceAgentId) || form.sourceAgent,
   };
+  const currentStep = STEP_DETAILS[step];
+  const StepIcon = currentStep.icon;
+  const savedState = ["Saved", "Profile complete"].includes(state);
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div className="student-profile-workspace">
+      <div className="profile-breadcrumb">
+        <button type="button" onClick={() => navigate("/students")}>
+          Students
+        </button>
+        <ChevronRight size={13} aria-hidden="true" />
+        <span>
+          {recordId ? form.fullName || "Student profile" : "New student"}
+        </span>
+      </div>
+      <header className="profile-page-header">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            MashRoute · Student Profile
-          </p>
-          <h1 className="mt-1 text-2xl font-bold">
-            {recordId ? "Edit Student Profile" : "Create Student"}
-          </h1>
-          <p role="status" className="mt-1 text-sm text-muted-foreground">
-            {uploading ? "Uploading documents…" : state}
-          </p>
+          <div className="profile-eyebrow">
+            <span /> STUDENT WORKSPACE
+          </div>
+          <h1>{recordId ? "Edit Student Profile" : "Create Student"}</h1>
+          <p>A great journey starts with a complete profile.</p>
         </div>
-        <Button variant="outline" disabled={disabled} onClick={() => save()}>
-          Save Draft
-        </Button>
-      </header>
-      <nav
-        aria-label="Profile steps"
-        className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
-      >
-        {STEPS.map((label, i) => (
-          <button
-            key={label}
-            type="button"
+        <div className="profile-header-actions">
+          <div className={`profile-save-state ${savedState ? "is-saved" : ""}`}>
+            {disabled ? (
+              <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+            ) : savedState ? (
+              <Cloud size={16} aria-hidden="true" />
+            ) : (
+              <Circle size={8} aria-hidden="true" />
+            )}
+            <span role="status">
+              {uploading ? "Uploading documents…" : state}
+            </span>
+          </div>
+          <Button
+            variant="outline"
             disabled={disabled}
-            aria-current={step === i ? "step" : undefined}
-            className={`min-w-0 break-words rounded-xl border p-3 text-left text-xs transition-colors ${step === i ? "border-primary bg-primary/10 font-semibold text-primary" : "bg-background hover:bg-muted"}`}
-            onClick={() => go(i)}
+            onClick={() => save()}
+            className="profile-save-button"
+            loading={state === "Saving…"}
           >
-            <span className="mb-1 block text-sm font-bold">{i + 1} / 6</span>
-            {label}
-          </button>
-        ))}
-      </nav>
+            {state !== "Saving…" && <Save size={16} aria-hidden="true" />} Save
+            Draft
+          </Button>
+        </div>
+      </header>
+      <div className="profile-stepper-wrap">
+        <div className="profile-stepper-label">
+          <span>PROFILE SETUP</span>
+          <span>
+            Step <strong>{step + 1}</strong> of 6
+          </span>
+        </div>
+        <nav aria-label="Profile steps" className="profile-stepper">
+          {STEP_DETAILS.map((item, i) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.short}
+                type="button"
+                disabled={disabled}
+                aria-current={step === i ? "step" : undefined}
+                aria-label={`Step ${i + 1}: ${STEPS[i]}`}
+                className={`profile-step ${step === i ? "is-current" : ""}`}
+                onClick={() => go(i)}
+              >
+                <span className="profile-step-top">
+                  <span className="profile-step-icon">
+                    <Icon size={19} aria-hidden="true" />
+                  </span>
+                  <span className="profile-step-number">0{i + 1}</span>
+                </span>
+                <span className="profile-step-name">{item.short}</span>
+                <span className="profile-step-caption">{item.caption}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
       {error && (
         <p
           role="alert"
@@ -431,311 +586,391 @@ export default function StudentForm() {
           {error}
         </p>
       )}
-      <Card>
-        <CardContent className="pt-6">
-          <fieldset disabled={disabled} className="min-w-0 space-y-6">
-            <div>
-              <h2 className="text-lg font-semibold">{STEPS[step]}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Step {step + 1} of 6
-                {step === 0
-                  ? " · Start with the student’s name and source. Optional details can be completed later."
-                  : ""}
-              </p>
+      <div className="profile-work-area">
+        <div className="profile-form-card">
+          <div className="profile-form-heading">
+            <div className="profile-form-heading-top">
+              <span className="profile-heading-icon">
+                <StepIcon size={23} aria-hidden="true" />
+              </span>
+              <span className="profile-step-badge">
+                STEP 0{step + 1} <span>/ 06</span>
+              </span>
             </div>
-            {step === 0 && (
-              <>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {field("fullName", "Full Name")}
-                  <SelectField
-                    label="Relation with the Company"
-                    name="companyRelationship"
-                    value={form.companyRelationship}
-                    options={RELATIONSHIPS}
-                    placeholder="Select relationship"
-                    onChange={(v) => change("companyRelationship", v)}
-                    error={errors.companyRelationship}
-                  />
-                  {field("email", "Email", "email")}
-                  {field("phone", "Phone Number", "tel", phoneHint)}
-                  <SelectField
-                    label="Source"
-                    name="sourceType"
-                    value={registered ? "REGISTERED_AGENT" : form.sourceType}
-                    options={sourceOptions}
-                    disabled={registered || (!admin && !!recordId)}
-                    onChange={(v) =>
-                      patch({ sourceType: v, sourceAgentId: null })
-                    }
-                    error={errors.sourceType}
-                  />
-                  <SelectField
-                    label="Assigned Staff"
-                    name="assignedStaffId"
-                    value={
-                      form.assignedStaffId ||
-                      (!recordId && !registered ? user?.id : "")
-                    }
-                    options={Object.fromEntries(
-                      staff.map((s) => [s.id, `${s.firstName} ${s.lastName}`]),
-                    )}
-                    placeholder="Unassigned"
-                    disabled={!admin}
-                    onChange={(v) => change("assignedStaffId", v)}
-                    error={errors.assignedStaffId}
-                  />
-                </div>
-                {registered ? (
-                  <p className="text-sm text-muted-foreground">
-                    Source is your registered agency. An administrator manages
-                    staff assignments.
-                  </p>
-                ) : (
-                  form.sourceType !== "DIRECT_STUDENT" && (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Field
-                        label="Search source agents"
-                        value={agentSearch}
-                        onChange={setAgentSearch}
+            <h2>{STEPS[step]}</h2>
+            <p>{currentStep.description}</p>
+          </div>
+          <div className="profile-form-content" key={step}>
+            <fieldset disabled={disabled} className="min-w-0 space-y-7">
+              {step === 0 && (
+                <>
+                  <ProfileSection
+                    icon={UserRound}
+                    title="Student essentials"
+                    description="Start with a name and the best way to reach them."
+                  >
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      {field("fullName", "Full Name")}
+                      <SelectField
+                        label="Relation with the Company"
+                        name="companyRelationship"
+                        value={form.companyRelationship}
+                        options={RELATIONSHIPS}
+                        placeholder="Select relationship"
+                        onChange={(v) => change("companyRelationship", v)}
+                        error={errors.companyRelationship}
+                      />
+                      {field("email", "Email", "email")}
+                      {field("phone", "Phone Number", "tel", phoneHint)}
+                    </div>
+                  </ProfileSection>
+                  <ProfileSection
+                    icon={UsersRound}
+                    title="Source & responsibility"
+                    description="Connect this student to the right people on your team."
+                  >
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <SelectField
+                        label="Source"
+                        name="sourceType"
+                        value={
+                          registered ? "REGISTERED_AGENT" : form.sourceType
+                        }
+                        options={sourceOptions}
+                        disabled={registered || (!admin && !!recordId)}
+                        onChange={(v) =>
+                          patch({ sourceType: v, sourceAgentId: null })
+                        }
+                        error={errors.sourceType}
                       />
                       <SelectField
-                        label="Source Agent"
-                        name="sourceAgentId"
-                        value={form.sourceAgentId}
-                        disabled={!admin && !!recordId}
+                        label="Assigned Staff"
+                        name="assignedStaffId"
+                        value={
+                          form.assignedStaffId ||
+                          (!recordId && !registered ? user?.id : "")
+                        }
                         options={Object.fromEntries(
-                          [
-                            ...agents,
-                            ...(form.sourceAgent &&
-                            !agents.some((a) => a.id === form.sourceAgent.id)
-                              ? [form.sourceAgent]
-                              : []),
-                          ].map((a) => [a.id, a.displayName]),
+                          staff.map((s) => [
+                            s.id,
+                            `${s.firstName} ${s.lastName}`,
+                          ]),
                         )}
-                        onChange={(v) => change("sourceAgentId", v)}
-                        error={errors.sourceAgentId}
+                        placeholder="Unassigned"
+                        disabled={!admin}
+                        onChange={(v) => change("assignedStaffId", v)}
+                        error={errors.assignedStaffId}
                       />
                     </div>
-                  )
-                )}
-                {form.possibleDuplicate && (
-                  <p className="rounded border p-3 text-sm">
-                    A similar name or contact exists. Review identity before
-                    starting another application.
-                  </p>
-                )}
-              </>
-            )}
-            {step === 1 && (
-              <>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {field("givenName", "Given Name")}
-                  {field(
-                    "surname",
-                    "Surname",
-                    "text",
-                    "Optional for single-name passport holders.",
+                    {registered ? (
+                      <p className="text-sm text-muted-foreground">
+                        Source is your registered agency. An administrator
+                        manages staff assignments.
+                      </p>
+                    ) : (
+                      form.sourceType !== "DIRECT_STUDENT" && (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <Field
+                            label="Search source agents"
+                            value={agentSearch}
+                            onChange={setAgentSearch}
+                          />
+                          <SelectField
+                            label="Source Agent"
+                            name="sourceAgentId"
+                            value={form.sourceAgentId}
+                            disabled={!admin && !!recordId}
+                            options={Object.fromEntries(
+                              [
+                                ...agents,
+                                ...(form.sourceAgent &&
+                                !agents.some(
+                                  (a) => a.id === form.sourceAgent.id,
+                                )
+                                  ? [form.sourceAgent]
+                                  : []),
+                              ].map((a) => [a.id, a.displayName]),
+                            )}
+                            onChange={(v) => change("sourceAgentId", v)}
+                            error={errors.sourceAgentId}
+                          />
+                        </div>
+                      )
+                    )}
+                  </ProfileSection>
+                  {form.possibleDuplicate && (
+                    <p className="rounded border p-3 text-sm">
+                      A similar name or contact exists. Review identity before
+                      starting another application.
+                    </p>
                   )}
-                  {field("passportNumber", "Passport Number")}
-                  <LocationSelect
-                    label="Nationality"
-                    name="nationalityCode"
-                    nationality
-                    value={form.nationalityCode}
-                    displayValue={form.nationality}
-                    onChange={(c) =>
-                      patch({
-                        nationalityCode: c.value,
-                        nationality: c.nationality || c.label,
-                      })
-                    }
-                    error={errors.nationalityCode}
-                  />
-                  {field("dateOfBirth", "Date of Birth", "date")}
-                  <LocationSelect
-                    label="Passport Issuing Country"
-                    name="profile.passportCountryCode"
-                    value={form.profile?.passportCountryCode}
-                    displayValue={form.profile?.passportCountry}
-                    onChange={(c) =>
-                      patch((f) => ({
-                        profile: {
-                          ...f.profile,
-                          passportCountryCode: c.value,
-                          passportCountry: c.label,
-                        },
-                      }))
-                    }
-                    error={errors["profile.passportCountryCode"]}
-                  />
-                  {field(
-                    "profile.passportIssuedAt",
-                    "Passport Issuing Date",
-                    "date",
-                  )}
-                  {field(
-                    "profile.passportExpiresAt",
-                    "Passport Expiry Date",
-                    "date",
-                  )}
-                </div>
-                {expired(form.profile?.passportExpiresAt) && (
-                  <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                    This passport has expired. Keep its details for history and
-                    record its renewal before application submission.
-                  </p>
-                )}
-              </>
-            )}
-            {step === 2 && (
-              <>
-                <section className="space-y-4">
-                  <h3 className="font-semibold">
-                    Student’s Contact Information
-                  </h3>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {field("email", "Student’s Email", "email")}
-                    {field("phone", "Student’s Phone Number", "tel", phoneHint)}
-                    {field(
-                      "whatsapp",
-                      "Student’s WhatsApp Number",
-                      "tel",
-                      phoneHint,
-                    )}
-                  </div>
-                  <div className="grid items-start gap-4 md:grid-cols-2">
-                    {address("studentCurrent", "Student Current Address")}
-                    {address("studentPermanent", "Student Permanent Address")}
-                  </div>
-                </section>
-                <section className="space-y-4 border-t pt-6">
-                  <h3 className="font-semibold">
-                    Guardian’s / Sponsor’s Contact Information
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Optional. Address links do not copy contact numbers or
-                    email.
-                  </p>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {field(
-                      "guardianContact.email",
-                      "Guardian’s / Sponsor’s Email",
-                      "email",
-                    )}
-                    {field(
-                      "guardianContact.phone",
-                      "Guardian’s / Sponsor’s Phone Number",
-                      "tel",
-                      phoneHint,
-                    )}
-                    {field(
-                      "guardianContact.whatsapp",
-                      "Guardian’s / Sponsor’s WhatsApp Number",
-                      "tel",
-                      phoneHint,
-                    )}
-                    {field("profile.guardianName", "Guardian Name (optional)")}
-                    {field("sponsorName", "Sponsor Name (optional)")}
-                    {form.sponsorContact &&
-                      field("sponsorContact", "Existing Sponsor Contact")}
-                  </div>
-                  <div className="grid items-start gap-4 md:grid-cols-2">
-                    {address(
-                      "guardianCurrent",
-                      "Guardian/Sponsor Current Address",
-                    )}
-                    {address(
-                      "guardianPermanent",
-                      "Guardian/Sponsor Permanent Address",
-                    )}
-                  </div>
-                </section>
-                <details className="rounded border p-4">
-                  <summary className="cursor-pointer text-sm font-medium">
-                    Other existing contact details
-                  </summary>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    {field("emergencyContact", "Emergency Contact")}
-                    {field(
-                      "emergencyPhone",
-                      "Emergency Phone",
-                      "tel",
-                      phoneHint,
-                    )}
-                    {field("profile.preferredLanguage", "Preferred Language")}
-                  </div>
-                </details>
-                <p className="text-xs text-muted-foreground">
-                  Location data:{" "}
-                  <a
-                    href="https://github.com/dr5hn/countries-states-cities-database"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline"
+                </>
+              )}
+              {step === 1 && (
+                <>
+                  <ProfileSection
+                    icon={UserRound}
+                    title="Personal details"
+                    description="Use the name and details shown on the passport."
                   >
-                    Countries States Cities Database
-                  </a>{" "}
-                  (ODbL 1.0). Use manual entry for missing locations.
-                </p>
-              </>
-            )}
-            {(step === 3 || step === 4) && (
-              <EducationEditor
-                key={step}
-                studentId={recordId}
-                kind={step === 3 ? "qualifications" : "english"}
-                rows={step === 3 ? qualifications : englishAttempts}
-                onRowsChange={step === 3 ? setQualifications : setEnglish}
-                draft={
-                  form.profile?.formDrafts?.[
-                    step === 3 ? "qualifications" : "english"
-                  ] ?? null
-                }
-                onDraftChange={(v) =>
-                  patch((f) => ({
-                    profile: {
-                      ...f.profile,
-                      formDrafts: {
-                        ...f.profile?.formDrafts,
-                        [step === 3 ? "qualifications" : "english"]: v,
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      {field("givenName", "Given Name")}
+                      {field(
+                        "surname",
+                        "Surname",
+                        "text",
+                        "Optional for single-name passport holders.",
+                      )}
+                      <LocationSelect
+                        label="Nationality"
+                        name="nationalityCode"
+                        nationality
+                        value={form.nationalityCode}
+                        displayValue={form.nationality}
+                        onChange={(c) =>
+                          patch({
+                            nationalityCode: c.value,
+                            nationality: c.nationality || c.label,
+                          })
+                        }
+                        error={errors.nationalityCode}
+                      />
+                      {field("dateOfBirth", "Date of Birth", "date")}
+                    </div>
+                  </ProfileSection>
+                  <ProfileSection
+                    icon={Fingerprint}
+                    title="Passport details"
+                    description="Check the document number, issuing country, and validity dates."
+                  >
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      {field("passportNumber", "Passport Number")}
+                      <LocationSelect
+                        label="Passport Issuing Country"
+                        name="profile.passportCountryCode"
+                        value={form.profile?.passportCountryCode}
+                        displayValue={form.profile?.passportCountry}
+                        onChange={(c) =>
+                          patch((f) => ({
+                            profile: {
+                              ...f.profile,
+                              passportCountryCode: c.value,
+                              passportCountry: c.label,
+                            },
+                          }))
+                        }
+                        error={errors["profile.passportCountryCode"]}
+                      />
+                      {field(
+                        "profile.passportIssuedAt",
+                        "Passport Issuing Date",
+                        "date",
+                      )}
+                      {field(
+                        "profile.passportExpiresAt",
+                        "Passport Expiry Date",
+                        "date",
+                      )}
+                    </div>
+                  </ProfileSection>
+                  {expired(form.profile?.passportExpiresAt) && (
+                    <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                      This passport has expired. Keep its details for history
+                      and record its renewal before application submission.
+                    </p>
+                  )}
+                </>
+              )}
+              {step === 2 && (
+                <>
+                  <ProfileSection
+                    icon={Mail}
+                    title="Student’s Contact Information"
+                    description="Contact details and addresses for the student."
+                  >
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {field("email", "Student’s Email", "email")}
+                      {field(
+                        "phone",
+                        "Student’s Phone Number",
+                        "tel",
+                        phoneHint,
+                      )}
+                      {field(
+                        "whatsapp",
+                        "Student’s WhatsApp Number",
+                        "tel",
+                        phoneHint,
+                      )}
+                    </div>
+                    <div className="grid items-start gap-4 md:grid-cols-2">
+                      {address("studentCurrent", "Student Current Address")}
+                      {address("studentPermanent", "Student Permanent Address")}
+                    </div>
+                  </ProfileSection>
+                  <ProfileSection
+                    icon={UsersRound}
+                    title="Guardian’s / Sponsor’s Contact Information"
+                    description="An additional point of contact, when needed."
+                  >
+                    <p className="text-sm text-muted-foreground">
+                      Optional. Address links do not copy contact numbers or
+                      email.
+                    </p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {field(
+                        "guardianContact.email",
+                        "Guardian’s / Sponsor’s Email",
+                        "email",
+                      )}
+                      {field(
+                        "guardianContact.phone",
+                        "Guardian’s / Sponsor’s Phone Number",
+                        "tel",
+                        phoneHint,
+                      )}
+                      {field(
+                        "guardianContact.whatsapp",
+                        "Guardian’s / Sponsor’s WhatsApp Number",
+                        "tel",
+                        phoneHint,
+                      )}
+                      {field(
+                        "profile.guardianName",
+                        "Guardian Name (optional)",
+                      )}
+                      {field("sponsorName", "Sponsor Name (optional)")}
+                      {form.sponsorContact &&
+                        field("sponsorContact", "Existing Sponsor Contact")}
+                    </div>
+                    <div className="grid items-start gap-4 md:grid-cols-2">
+                      {address(
+                        "guardianCurrent",
+                        "Guardian/Sponsor Current Address",
+                      )}
+                      {address(
+                        "guardianPermanent",
+                        "Guardian/Sponsor Permanent Address",
+                      )}
+                    </div>
+                  </ProfileSection>
+                  <details className="profile-disclosure">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Other existing contact details
+                    </summary>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      {field("emergencyContact", "Emergency Contact")}
+                      {field(
+                        "emergencyPhone",
+                        "Emergency Phone",
+                        "tel",
+                        phoneHint,
+                      )}
+                      {field("profile.preferredLanguage", "Preferred Language")}
+                    </div>
+                  </details>
+                  <p className="text-xs text-muted-foreground">
+                    Location data:{" "}
+                    <a
+                      href="https://github.com/dr5hn/countries-states-cities-database"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline"
+                    >
+                      Countries States Cities Database
+                    </a>{" "}
+                    (ODbL 1.0). Use manual entry for missing locations.
+                  </p>
+                </>
+              )}
+              {(step === 3 || step === 4) && (
+                <EducationEditor
+                  key={step}
+                  studentId={recordId}
+                  kind={step === 3 ? "qualifications" : "english"}
+                  rows={step === 3 ? qualifications : englishAttempts}
+                  onRowsChange={step === 3 ? setQualifications : setEnglish}
+                  draft={
+                    form.profile?.formDrafts?.[
+                      step === 3 ? "qualifications" : "english"
+                    ] ?? null
+                  }
+                  onDraftChange={(v) =>
+                    patch((f) => ({
+                      profile: {
+                        ...f.profile,
+                        formDrafts: {
+                          ...f.profile?.formDrafts,
+                          [step === 3 ? "qualifications" : "english"]: v,
+                        },
                       },
-                    },
-                  }))
-                }
-                selectedId={form.selectedEnglishAttemptId}
-                onSelected={(v) => change("selectedEnglishAttemptId", v)}
-                onBusyChange={setRecording}
-              />
-            )}
-            {step === 5 && (
-              <>
-                <ProfileDocuments
-                  student={form}
-                  documents={documents}
-                  qualifications={qualifications}
-                  englishAttempts={englishAttempts}
-                  onRefresh={() => refresh()}
-                  onBusyChange={setUploading}
+                    }))
+                  }
+                  selectedId={form.selectedEnglishAttemptId}
+                  onSelected={(v) => change("selectedEnglishAttemptId", v)}
+                  onBusyChange={setRecording}
                 />
-                <ProfileReview
-                  student={reviewStudent}
-                  qualifications={qualifications}
-                  englishAttempts={englishAttempts}
-                  documents={documents}
-                  onEdit={go}
-                  extraIssues={[
-                    ...draftIssues,
-                    ...serverIssues.filter(
-                      (i) => !i.field?.startsWith("documents."),
-                    ),
-                  ]}
-                />
-              </>
-            )}
-          </fieldset>
-        </CardContent>
-      </Card>
-      <footer className="flex flex-wrap justify-between gap-3">
+              )}
+              {step === 5 && (
+                <>
+                  <ProfileDocuments
+                    student={form}
+                    documents={documents}
+                    qualifications={qualifications}
+                    englishAttempts={englishAttempts}
+                    onRefresh={() => refresh()}
+                    onBusyChange={setUploading}
+                  />
+                  <ProfileReview
+                    student={reviewStudent}
+                    qualifications={qualifications}
+                    englishAttempts={englishAttempts}
+                    documents={documents}
+                    onEdit={go}
+                    extraIssues={[
+                      ...draftIssues,
+                      ...serverIssues.filter(
+                        (i) => !i.field?.startsWith("documents."),
+                      ),
+                    ]}
+                  />
+                </>
+              )}
+            </fieldset>
+          </div>
+        </div>
+        <aside className="profile-guidance">
+          <div className="profile-guide-card">
+            <span className="profile-guide-icon">
+              <Sparkles size={20} aria-hidden="true" />
+            </span>
+            <p className="profile-eyebrow">A LITTLE GUIDANCE</p>
+            <h3>{currentStep.tip}</h3>
+            <p>{currentStep.help}</p>
+            <ul>
+              {currentStep.checklist.map((item) => (
+                <li key={item}>
+                  <span>
+                    <Check size={12} aria-hidden="true" />
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="profile-privacy-note">
+            <ShieldCheck size={19} aria-hidden="true" />
+            <div>
+              <strong>Private by default</strong>
+              <p>
+                Student details and documents stay within your authorised
+                workspace.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <footer className="profile-footer">
         <Button
           variant="outline"
           disabled={disabled}
@@ -745,9 +980,15 @@ export default function StudentForm() {
               : navigate(recordId ? `/students/${recordId}` : "/students")
           }
         >
+          <ArrowLeft size={16} aria-hidden="true" />
           {step ? "Back" : "Close"}
         </Button>
-        <div className="flex flex-wrap gap-2">
+        <p className="profile-footer-hint">
+          {step < 5
+            ? "Your progress is saved when you continue."
+            : "Review the details before completing this profile."}
+        </p>
+        <div className="profile-footer-actions">
           {recordId && step === 5 && (
             <Button
               variant="outline"
@@ -762,12 +1003,18 @@ export default function StudentForm() {
           <Button
             disabled={disabled}
             onClick={() => (step < 5 ? save(step + 1) : complete())}
+            loading={state === "Saving…"}
           >
             {state === "Saving…"
               ? "Saving…"
               : step < 5
                 ? "Next"
                 : "Complete Profile"}
+            {step < 5 ? (
+              <ArrowRight size={16} aria-hidden="true" />
+            ) : (
+              <CheckCircle2 size={16} aria-hidden="true" />
+            )}
           </Button>
         </div>
       </footer>

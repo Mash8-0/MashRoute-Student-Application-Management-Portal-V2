@@ -1,3 +1,5 @@
+import { useReducedMotion } from "framer-motion";
+import { LoadingState } from "../../components/ui/loading";
 import { useState, useEffect } from 'react';
 import { Loader2, Users, FileText, DollarSign, CheckCircle, XCircle, Clock, TrendingUp } from 'lucide-react';
 import {
@@ -32,6 +34,7 @@ function StatCard({ icon: Icon, label, value, sub, color = 'text-primary' }) {
 }
 
 export default function Analytics() {
+  const reducedMotion = useReducedMotion();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -47,9 +50,7 @@ export default function Analytics() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
+      <LoadingState label="Loading analytics…" variant="cards" />
     );
   }
 
@@ -119,7 +120,7 @@ export default function Analytics() {
                       fontSize: 12,
                     }}
                   />
-                  <Bar dataKey="Applications" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Bar isAnimationActive={!reducedMotion} animationDuration={450} dataKey="Applications" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -133,7 +134,7 @@ export default function Analytics() {
             <CardContent>
               <ResponsiveContainer width="100%" height={220}>
                 <PieChart>
-                  <Pie
+                  <Pie isAnimationActive={!reducedMotion} animationDuration={450}
                     data={statusChartData}
                     cx="50%"
                     cy="50%"

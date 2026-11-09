@@ -3,11 +3,11 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const PDFDocument = require("pdfkit");
-const money = (amount, currency = "MYR") =>
-  `${currency === "MYR" ? "RM" : currency} ${Number(amount || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (amount, currency = 'MYR') => `${currency} ${require('../modules/revenue/revenue.money').fromCents(require('../modules/revenue/revenue.money').toCents(amount || '0'))}`;
 const date = (value) =>
   value
     ? new Date(value).toLocaleDateString("en-GB", {
+        timeZone: "Asia/Kuala_Lumpur",
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -43,6 +43,11 @@ async function generateInvoicePdf({
     doc.once("error", reject);
   });
   doc.pipe(stream);
+  doc.registerFont('Latin',path.join(__dirname,'../../assets/fonts/NotoSans.ttf'));
+  doc.registerFont('Bangla',path.join(__dirname,'../../assets/fonts/NotoSansBengali.ttf'));
+  const fontFor=value=>/[\u0980-\u09ff]/.test(String(value||''))?'Bangla':'Latin';
+  const title=invoice.invoiceType==='COMMISSION_CLAIM'?'COMMISSION INVOICE':invoice.invoiceType==='RECEIPT'?'RECEIPT':invoice.invoiceType==='CREDIT_NOTE'?'CREDIT NOTE':invoice.invoiceType==='DEBIT_NOTE'?'DEBIT NOTE':invoice.invoiceType==='FOLIO'?'ACCOUNT FOLIO':invoice.invoiceType==='STATEMENT'?'UNIVERSITY STATEMENT':invoice.invoiceType==='REPORT'?'FINANCE REPORT':'INVOICE';
+
   const width = 515,
     edge = 40,
     bottom = 780;
@@ -64,12 +69,12 @@ async function generateInvoicePdf({
     doc.addPage();
     doc
       .fillColor(colour.blue)
-      .font("Helvetica-Bold")
+      .font("Latin")
       .fontSize(16)
-      .text("INVOICE", edge, 40, { width: 200 });
+      .text(title, edge, 40, { width: 300 });
     doc
       .fillColor(colour.muted)
-      .font("Helvetica")
+      .font("Latin")
       .fontSize(9)
       .text(invoiceNo, 285, 44, { width: 270, align: "right" });
     y = 76;
@@ -88,7 +93,7 @@ async function generateInvoicePdf({
     align = "left",
   ) => {
     doc
-      .font(bold ? "Helvetica-Bold" : "Helvetica")
+      .font(fontFor(value))
       .fontSize(size)
       .fillColor(ink);
     const height = doc.heightOfString(text(value), { width: w, lineGap: 2 });
@@ -97,9 +102,10 @@ async function generateInvoicePdf({
   };
   doc
     .fillColor(colour.blue)
-    .font("Helvetica-Bold")
-    .fontSize(36)
-    .text("INVOICE", edge, y, { width: 230 });
+    .font("Latin")
+    .fontSize(title.length>12?20:32)
+    .text(title, edge, y, { width: 230 });
+  if(invoice.issuerSnapshot?.logoBytes){try{doc.image(Buffer.from(invoice.issuerSnapshot.logoBytes,'base64'),edge,y+48,{fit:[150,55]});}catch{/* A readable document remains available if an old logo is unsupported. */}}
   let companyY = y;
   companyY +=
     write(
@@ -176,9 +182,8 @@ async function generateInvoicePdf({
   };
   const left = rows(
     [
-      ["Student", invoice.studentName || student.fullName],
-      ["Passport", invoice.passportNo || student.passportNumber],
-      ["Email", invoice.studentEmail || student.email],
+      [invoice.billToType === "UNIVERSITY" ? "University" : "Name", invoice.billToSnapshot?.name || invoice.studentName || student.fullName],
+      ["Email", invoice.billToSnapshot?.email || invoice.studentEmail || student.email],
       ["Phone", invoice.studentPhone || student.phone],
     ],
     edge,
@@ -205,12 +210,7 @@ async function generateInvoicePdf({
   const tableHeader = () => {
     ensure(36);
     doc.rect(edge, y, width, 31).fill(colour.blue);
-    for (const [i, label] of [
-      "Description",
-      "Qty",
-      "Unit price",
-      "Amount",
-    ].entries())
+    for (const [i, label] of (['FOLIO','STATEMENT'].includes(invoice.invoiceType) ? ['Description','Charge','Payment','Balance'] : ['Description','Qty','Unit price','Amount']).entries())
       write(
         label,
         columns[i].x + 8,
@@ -224,8 +224,9 @@ async function generateInvoicePdf({
     y += 31;
   };
   tableHeader();
-  for (const item of items) {
-    doc.font("Helvetica").fontSize(9);
+  for (const source of items) {
+    const item = {...source, description: source.description + (require('../modules/revenue/revenue.money').toCents(source.discountAmount || '0') > 0n ? `\nDiscount: ${money(source.discountAmount,currency)}` : '')};
+    doc.font(fontFor(item.description)).fontSize(9);
     const h = Math.max(
       32,
       doc.heightOfString(text(item.description), { width: 249, lineGap: 2 }) +
@@ -244,7 +245,7 @@ async function generateInvoicePdf({
       .stroke();
     for (const [i, value] of [
       item.description,
-      item.quantity || 1,
+      ['FOLIO','STATEMENT'].includes(invoice.invoiceType) ? item.quantity : item.quantity || 1,
       money(item.unitPrice, currency),
       money(item.amount, currency),
     ].entries())
@@ -287,7 +288,7 @@ async function generateInvoicePdf({
         .map(([k, v]) => `${k}: ${v}`)
         .join("\n")
     : invoice.notes || "Upload payment proof through MashRoute after payment.";
-  doc.font("Helvetica").fontSize(9);
+  doc.font("Latin").fontSize(9);
   const accountHeight =
     doc.heightOfString(instructions, { width: 250, lineGap: 3 }) + 42;
   const summaryHeight = Math.max(135, accountHeight);
@@ -302,9 +303,9 @@ async function generateInvoicePdf({
     colour.purple,
   );
   write(instructions, edge, y + 24, 250, 9);
-  const totals = [
+  const totals = ['REPORT','STATEMENT'].includes(invoice.invoiceType) ? [] : [
     ["Subtotal", invoice.subtotal ?? invoice.amount],
-    ["Tax / SST", invoice.sstAmount || 0],
+    ["Tax (configured)", invoice.sstAmount || 0],
   ];
   let sumY = y;
   for (const [key, value] of totals) {
@@ -322,7 +323,8 @@ async function generateInvoicePdf({
     sumY += 25;
   }
   doc.moveTo(330, sumY).lineTo(555, sumY).strokeColor(colour.line).stroke();
-  write("TOTAL", 330, sumY + 16, 220, 11, true, colour.purple);
+  if(!['REPORT','STATEMENT'].includes(invoice.invoiceType)){
+  write(invoice.invoiceType==='FOLIO'?'CLOSING BALANCE':'TOTAL', 330, sumY + 16, 220, 11, true, colour.purple);
   write(
     money(invoice.grandTotal ?? invoice.amount, currency),
     330,
@@ -333,6 +335,7 @@ async function generateInvoicePdf({
     colour.blue,
     "right",
   );
+  }
   y += summaryHeight + 18;
   if (account && invoice.notes) {
     ensure(40);
@@ -341,9 +344,10 @@ async function generateInvoicePdf({
   const range = doc.bufferedPageRange();
   for (let page = range.start; page < range.start + range.count; page++) {
     doc.switchToPage(page);
+    if(invoice.status==='DRAFT'){doc.save().opacity(.12).font('Latin').fontSize(70).fillColor(colour.muted).rotate(-30,{origin:[300,420]}).text('DRAFT',140,400,{width:350}).restore();}
     doc.moveTo(edge, 799).lineTo(555, 799).strokeColor(colour.line).stroke();
     doc
-      .font("Helvetica")
+      .font("Latin")
       .fontSize(8)
       .fillColor(colour.muted)
       .text(

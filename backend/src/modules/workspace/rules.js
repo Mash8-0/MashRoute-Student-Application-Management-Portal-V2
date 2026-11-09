@@ -16,7 +16,7 @@ const STAGES = [
 const TRANSITIONS = {
   DRAFT: ["INTERNAL_REVIEW", "WITHDRAWN"],
   ACTION_REQUIRED: ["INTERNAL_REVIEW", "WITHDRAWN"],
-  INTERNAL_REVIEW: ["ACTION_REQUIRED", "READY_TO_SUBMIT", "WITHDRAWN"],
+  INTERNAL_REVIEW: ["ACTION_REQUIRED", "READY_TO_SUBMIT", "REJECTED", "WITHDRAWN"],
   READY_TO_SUBMIT: ["ACTION_REQUIRED", "SUBMITTED_TO_UNIVERSITY", "WITHDRAWN"],
   SUBMITTED_TO_UNIVERSITY: [
     "ACTION_REQUIRED",
@@ -87,10 +87,8 @@ function readiness(
 ) {
   const missing = [];
   const review = [];
-  if (!requirements)
-    review.push(
-      "University requirements have not been configured by an admissions maintainer.",
-    );
+  // A tenant admin can review an application directly. A saved university
+  // checklist adds checks when selected; configuring one is not a prerequisite.
   const rules = requirements?.rules || {};
   for (const key of rules.profileFields || [])
     if (!valueAt(student, key))

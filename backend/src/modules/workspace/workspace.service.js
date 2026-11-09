@@ -113,7 +113,9 @@ async function applicationContext(actor, tenantId, id, db = prisma) {
         })
       : null,
   ]);
+  const lastReview = app.admissionStage === "ACTION_REQUIRED" ? await db.activityLog.findFirst({ where: { tenantId: app.tenantId, entity: "Application", entityId: id, action: "ADMISSIONS_TRANSITION" }, orderBy: { createdAt: "desc" } }) : null;
   const context = {
+    reviewNote: lastReview?.newValue?.reason || null,
     application: app,
     student,
     qualifications,
@@ -124,7 +126,7 @@ async function applicationContext(actor, tenantId, id, db = prisma) {
     requirements,
     exceptionApproved: !!exception,
   };
-  return { ...context, readiness: readiness(context) };
+  return { ...context, readiness: readiness(context), submissionReadiness: readiness({ ...context, requirements: null, qualifications: [], englishAttempts: [] }) };
 }
 async function getWorkspace(actor, tenantId, id) {
   const student = await access.student(actor, tenantId, id);
@@ -303,7 +305,7 @@ async function createRequirements(actor, tenantId, body) {
 }
 async function selectRecords(actor, tenantId, id, body) {
   const app = await access.application(actor, tenantId, id);
-  if (!["DRAFT", "ACTION_REQUIRED"].includes(app.admissionStage))
+  if (!["DRAFT", "ACTION_REQUIRED"].includes(app.admissionStage) && !(app.admissionStage === "INTERNAL_REVIEW" && access.admin(actor)))
     access.fail("Return to Action Required before revising selections", 409);
   assertRevision(app.admissionVersion, body.version);
   const choices = await requirements(
@@ -312,9 +314,9 @@ async function selectRecords(actor, tenantId, id, body) {
     app.universityId,
     app,
   );
-  if (!choices.some((r) => r.id === body.requirementVersionId))
+  if (body.requirementVersionId && !choices.some((r) => r.id === body.requirementVersionId))
     access.fail("Requirement version does not match this application", 400);
-  const data = { requirementVersionId: body.requirementVersionId };
+  const data = { requirementVersionId: body.requirementVersionId || null };
   for (const [key, model] of [
     ["qualificationIds", "qualification"],
     ["englishAttemptIds", "englishAttempt"],
@@ -374,10 +376,11 @@ async function transition(actor, tenantId, id, body) {
           "SUBMITTED_TO_UNIVERSITY",
         ].includes(body.stage)
       ) {
-        if (context.readiness.missing.length)
-          access.fail(context.readiness.missing.join(" "), 422);
+        const checks = body.stage === "INTERNAL_REVIEW" ? context.submissionReadiness : context.readiness;
+        if (checks.missing.length)
+          access.fail(checks.missing.join(" "), 422);
         if (
-          body.stage !== "INTERNAL_REVIEW" &&
+          body.stage === "READY_TO_SUBMIT" &&
           context.readiness.review.length &&
           !text(body.reason)
         )
@@ -385,46 +388,23 @@ async function transition(actor, tenantId, id, body) {
             "Record an admissions assessment of the conditional pathway",
             422,
           );
-        if (!context.requirements)
-          access.fail("Configure and select a requirement version first", 422);
       }
+      if (body.stage === "READY_TO_SUBMIT" && body.reviewConfirmed !== true)
+        access.fail("Confirm that you have reviewed the student details and documents before accepting.", 422);
       const data = {
         admissionStage: body.stage,
+        workflowStage: body.stage,
         admissionVersion: { increment: 1 },
+        completedAt: null,
       };
-      if (
-        [
-          "CONDITIONAL_OFFER",
-          "FULL_OFFER_ISSUED",
-          "SUBMITTED_TO_UNIVERSITY",
-        ].includes(body.stage)
-      ) {
-        const evidence = await access.document(
-          actor,
-          app.tenantId,
-          body.evidenceDocumentId,
-          tx,
-        );
-        if (
-          evidence.studentId !== app.studentId ||
-          evidence.applicationId !== id ||
-          !evidence.isActive
-        )
-          access.fail(
-            "Evidence must be an active document for this application",
-            400,
-          );
-        if (!text(body.reference))
-          access.fail("University confirmation reference is required", 400);
-        if (
-          body.stage !== "SUBMITTED_TO_UNIVERSITY" &&
-          evidence.type !== "OFFER_LETTER"
-        )
-          access.fail("Upload the university offer letter first", 400);
-        if (body.stage !== "SUBMITTED_TO_UNIVERSITY") {
-          data.offerLetterUrl = evidence.fileUrl;
-          data.offerLetterUploadedById = evidence.uploadedById || actor.id;
-          data.offerLetterUploadedAt = evidence.createdAt;
+      const offerStage = ["CONDITIONAL_OFFER", "FULL_OFFER_ISSUED"].includes(body.stage);
+      if (offerStage || body.stage === "SUBMITTED_TO_UNIVERSITY") {
+        const document = await require("./workflowDocuments").optionalApplicationDocument(actor, app.tenantId, app, body.evidenceDocumentId, tx);
+        if (offerStage) {
+          if (!document || document.type !== "OFFER_LETTER") access.fail("Upload the university offer letter first", 400);
+          data.offerLetterUrl = document.fileUrl;
+          data.offerLetterUploadedById = document.uploadedById || actor.id;
+          data.offerLetterUploadedAt = document.createdAt;
         }
       }
       if (body.stage === "CONDITIONAL_OFFER") {
@@ -442,18 +422,9 @@ async function transition(actor, tenantId, id, body) {
         data.offerConditions = json(body.conditions);
       }
       if (body.stage === "SUBMITTED_TO_UNIVERSITY") {
-        const submittedAt = new Date(body.submittedAt);
-        if (
-          !body.declaration ||
-          !text(body.channel) ||
-          !body.submittedAt ||
-          Number.isNaN(submittedAt.getTime()) ||
-          submittedAt > new Date()
-        )
-          access.fail(
-            "Confirm declaration, channel and actual submission date",
-            400,
-          );
+        const submittedAt = body.submittedAt ? new Date(body.submittedAt) : new Date();
+        if (Number.isNaN(submittedAt.getTime()) || submittedAt > new Date())
+          access.fail("Choose a valid submission date on or before now", 400);
         const latest = await tx.submissionVersion.findFirst({
           where: { applicationId: id },
           orderBy: { version: "desc" },
@@ -466,23 +437,32 @@ async function transition(actor, tenantId, id, body) {
             snapshot: json(
               require("./applicationPack").submissionSnapshot(context),
             ),
-            declaration: text(body.declaration),
-            channel: text(body.channel),
-            reference: text(body.reference),
-            evidenceDocumentId: body.evidenceDocumentId,
+            declaration: text(body.declaration) || "Marked as sent to university by tenant admin",
+            channel: text(body.channel) || "Tenant admin confirmation",
+            reference: text(body.reference) || null,
+            evidenceDocumentId: body.evidenceDocumentId || null,
             submittedAt,
             recordedById: actor.id,
           },
         });
         data.submittedAt = submittedAt;
-        data.status = "SENT_TO_UNIVERSITY";
+        data.status = "AWAITING_OFFER_LETTER";
       }
+      if (body.stage === "INTERNAL_REVIEW") data.status = "SUBMITTED";
+      if (body.stage === "ACTION_REQUIRED") {
+        data.isAccepted = false;
+        data.status = "AWAITING_VERIFICATION";
+      }
+      if (body.stage === "DRAFT") { data.status = "DRAFT"; data.isAccepted = false; }
+      if (body.stage === "REJECTED") data.status = "REJECTED";
       if (body.stage === "READY_TO_SUBMIT") {
         data.isAccepted = true;
         data.acceptedAt = new Date();
         data.acceptedById = actor.id;
         data.status = "ACCEPTED";
       }
+      if (body.stage === "UNDER_UNIVERSITY_REVIEW")
+        data.status = "AWAITING_OFFER_LETTER";
       if (body.stage === "FULL_OFFER_ISSUED")
         data.status = "OFFER_LETTER_ISSUED";
       const updated = await tx.application.update({
@@ -502,8 +482,10 @@ async function transition(actor, tenantId, id, body) {
           reason: text(body.reason),
           reference: text(body.reference),
           evidenceDocumentId: body.evidenceDocumentId,
+          reviewConfirmed: body.reviewConfirmed === true,
         },
       );
+      await tx.statusHistory.create({ data: { applicationId: id, changedById: actor.id, fromStatus: app.status, toStatus: updated.status, notes: text(body.reason) || ({ INTERNAL_REVIEW: "Submitted for tenant admin review", READY_TO_SUBMIT: "Reviewed and accepted by tenant admin", SUBMITTED_TO_UNIVERSITY: "Sent to university; awaiting offer letter", FULL_OFFER_ISSUED: "University offer letter received" }[body.stage] || body.stage.toLowerCase().replaceAll("_", " ")) } });
       await tx.paymentWorkflowTask.updateMany({
         where: {
           applicationId: id,
@@ -517,6 +499,7 @@ async function transition(actor, tenantId, id, body) {
         },
       });
       if (!["WITHDRAWN", "REJECTED", "OFFER_DECLINED"].includes(body.stage)) {
+        const reviewer = body.stage === "INTERNAL_REVIEW" ? await tx.user.findFirst({ where: { tenantId: app.tenantId, role: "TENANT_ADMIN", isActive: true, deletedAt: null }, orderBy: { createdAt: "asc" } }) : null;
         const taskType = "ADMISSIONS_NEXT_ACTION";
         const dueAt = body.dueAt
           ? new Date(body.dueAt)
@@ -525,13 +508,14 @@ async function transition(actor, tenantId, id, body) {
           access.fail("Invalid follow-up due date", 400);
         const title =
           {
-            INTERNAL_REVIEW: "Review application",
+            INTERNAL_REVIEW: "Review and accept application",
             ACTION_REQUIRED: "Resolve admissions corrections",
             READY_TO_SUBMIT: "Submit application to university",
-            SUBMITTED_TO_UNIVERSITY: "Follow up with university",
+            SUBMITTED_TO_UNIVERSITY: "Follow up on university offer letter",
+            UNDER_UNIVERSITY_REVIEW: "Follow up on university offer letter",
             CONDITIONAL_OFFER: "Resolve offer conditions",
-            FULL_OFFER_ISSUED: "Record offer acceptance",
-            OFFER_ACCEPTED: "Prepare next admissions steps",
+            FULL_OFFER_ISSUED: "Arrange EMGS payment",
+            OFFER_ACCEPTED: "Arrange EMGS payment",
             DEFERRED: "Select deferred intake",
           }[body.stage] || "Follow up on application";
         await tx.paymentWorkflowTask.create({
@@ -540,7 +524,7 @@ async function transition(actor, tenantId, id, body) {
             tenantId: app.tenantId,
             studentId: app.studentId,
             applicationId: id,
-            ownerId: app.agentId || context.student.assignedStaffId,
+            ownerId: body.stage === "INTERNAL_REVIEW" ? reviewer?.id : app.agentId || context.student.assignedStaffId,
             taskType,
             title,
             description: text(body.reason),

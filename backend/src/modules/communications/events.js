@@ -18,11 +18,12 @@ async function atomicApplicationUpdate(args) {
       const before = await tx.application.findUnique({
         where: { id: args.where.id },
       });
-      const changed = Object.entries(args.data).some(
-        ([key, value]) =>
-          !key.endsWith("At") &&
-          !key.endsWith("ById") &&
-          JSON.stringify(before?.[key]) !== JSON.stringify(value),
+      const entries = Object.entries(args.data);
+      const businessFields = entries.filter(([key]) => !key.endsWith("At") && !key.endsWith("ById"));
+      // Timestamp-only actions (such as issuing an invoice) still need saving.
+      // Repeated status updates ignore incidental recording timestamps.
+      const changed = (businessFields.length ? businessFields : entries).some(
+        ([key, value]) => JSON.stringify(before?.[key]) !== JSON.stringify(value),
       );
       if (!changed)
         return tx.application.findUnique({
@@ -286,6 +287,8 @@ async function processDeliveries(db = prisma, providers = {}) {
     process.env.OUTBOUND_MESSAGING_ENABLED !== "true"
   )
     return { disabled: true };
+  const unapplied = await db.emailProviderEvent.findMany({where:{appliedAt:null},select:{providerId:true},distinct:['providerId'],take:50});
+  for(const event of unapplied){try{await require('../integrations/resendWebhook').applyEvents(event.providerId,db);}catch{/* Keep the stored callback for the next cycle. */}}
   // Claim before external I/O. SENDING left by a crash is ambiguous and is never automatically resent.
   // Definitive WhatsApp failure or a missing WhatsApp consent can use a separately consented email.
   const fallbacks = await db.notificationDelivery.findMany({
@@ -324,7 +327,7 @@ async function processDeliveries(db = prisma, providers = {}) {
   for (const row of rows) {
     const claimed = await db.notificationDelivery.updateMany({
       where: { id: row.id, status: "QUEUED" },
-      data: { status: "SENDING", attempts: { increment: 1 } },
+      data: { status: "SENDING", attempts: { increment: 1 }, firstAttemptAt: row.firstAttemptAt || new Date() },
     });
     if (!claimed.count) continue;
     try {
@@ -422,13 +425,10 @@ async function processDeliveries(db = prisma, providers = {}) {
         const send =
           providers.email ||
           require("../../services/emailService").sendNotificationEmail;
-        let payload = {
-          to: address,
-          subject: `MashRoute application update — ${app.referenceNo}`,
-          text: `Your application ${app.referenceNo} was updated. Sign in to MashRoute to review the next action.`,
-          html: "<p>Your application was updated. Sign in to MashRoute to review the next action.</p>",
-          idempotencyKey: row.id,
-        };
+        const sender = row.senderSnapshot || await require('../../services/emailService').resolveStudentCommunicationSender(app.studentId, row.tenantId, db);
+        if (!row.senderSnapshot) await db.notificationDelivery.update({ where: { id: row.id }, data: { senderSnapshot: sender } });
+        const template = require('../../services/communicationTemplate').render({ companyName: sender.companyName, logo:!!sender.logoBytes, reference: app.referenceNo, url: `${process.env.PUBLIC_APP_URL || ''}/applications/${app.id}` });
+        let payload = { ...template, from: sender.from, replyTo: sender.replyTo, to: address, idempotencyKey: row.id };
         if (event.eventType === "OFFER_LETTER_RECEIVED") {
           const document = await db.document.findFirst({
             where: {
@@ -455,7 +455,7 @@ async function processDeliveries(db = prisma, providers = {}) {
           const studentInfo =
             student ||
             (await db.student.findUnique({ where: { id: app.studentId } }));
-          const sender = await db.user.findFirst({
+          const initiator = await db.user.findFirst({
             where: {
               id: event.payload.actorId,
               tenantId: row.tenantId,
@@ -464,7 +464,7 @@ async function processDeliveries(db = prisma, providers = {}) {
               role: { in: ["TENANT_ADMIN", "SUPER_ADMIN"] },
             },
           });
-          if (!sender) throw { safe: "RECIPIENT_UNAVAILABLE" };
+          if (!initiator) throw { safe: "RECIPIENT_UNAVAILABLE" };
           const props = {
             recipientSalutation: user
               ? `${user.firstName} ${user.lastName}`
@@ -473,9 +473,10 @@ async function processDeliveries(db = prisma, providers = {}) {
             passportNumber: studentInfo.passportNumber,
             programmeName: app.program,
             campusName: app.campus,
-            senderName: `${sender.firstName} ${sender.lastName}`,
+            senderName: `${initiator.firstName} ${initiator.lastName}`,
             senderDesignation: "Tenant Administrator",
             tenantName: tenant.name,
+            logoUrl: sender.logoBytes ? "cid:tenant-logo" : undefined,
           };
           payload = {
             ...payload,
@@ -495,6 +496,14 @@ async function processDeliveries(db = prisma, providers = {}) {
             ],
           };
         }
+        if(event.eventType==='INVOICE_DELIVERY') {
+          const invoice=await db.invoice.findFirst({where:{id:event.payload.invoiceId,tenantId:row.tenantId,applicationId:app.id,studentId:app.studentId,claimId:null,status:{notIn:['DRAFT','CANCELLED','AMENDED']}}});
+          if(!student||!invoice?.pdfUrl||tenant.settings?.notifications?.invoiceDelivery?.student===false) throw {safe:'RECIPIENT_UNAVAILABLE'};
+          const content=await require('../../security/privateFiles').readStoredFile({fileUrl:invoice.pdfUrl,tenantId:row.tenantId});
+          const template=require('../../services/communicationTemplate').render({companyName:sender.companyName,logo:!!sender.logoBytes,reference:invoice.invoiceNo,message:'Your issued invoice is attached. Review the payment instructions and contact your application team if you need help.',action:'Open application',url:`${process.env.PUBLIC_APP_URL||''}/applications/${app.id}`});
+          payload={...payload,...template,attachments:[{filename:`${invoice.invoiceNo}.pdf`,content,contentType:'application/pdf'}]};
+        }
+        if(sender.logoBytes)payload.attachments=[...(payload.attachments||[]),{filename:sender.logoMime==='image/png'?'logo.png':'logo.jpg',content:Buffer.from(sender.logoBytes,'base64'),contentType:sender.logoMime,contentId:'tenant-logo'}];
         const result = await send(payload);
         providerId = result?.id;
       } else {
@@ -514,12 +523,14 @@ async function processDeliveries(db = prisma, providers = {}) {
         where: { id: row.id },
         data: { status: "ACCEPTED", providerId, lastError: null },
       });
+      if (row.channel === 'EMAIL') {
+        try { await require('../integrations/resendWebhook').applyEvents(providerId, db); }
+        catch { require('../../config/logger').warn('Accepted email retained; stored callback reconciliation will retry.'); }
+      }
     } catch (err) {
-      const retryable =
-        err.status === 429 ||
-        (row.channel === "EMAIL" &&
-          !err.safe &&
-          Date.now() - row.createdAt.getTime() < 23 * 3600000);
+      // Only a definite rate-limit rejection is safe to retry automatically.
+      // A timeout/5xx can follow provider acceptance: preserve identity for reconciliation.
+      const retryable = err.status === 429 && Date.now() - (row.firstAttemptAt || new Date()).getTime() < 23 * 3600000;
       const retry = retryable && row.attempts + 1 < 3;
       const definitive =
         err.safe === "TEMPLATE_NOT_CONFIGURED" ||
@@ -532,7 +543,7 @@ async function processDeliveries(db = prisma, providers = {}) {
         where: { id: row.id },
         data: {
           status: retry ? "QUEUED" : definitive ? "FAILED" : "NEEDS_REVIEW",
-          nextAttemptAt: new Date(Date.now() + 60000 * 2 ** row.attempts),
+          nextAttemptAt: new Date(Date.now() + Math.max(Number(err.retryAfterMs) || 0, 60000 * 2 ** row.attempts)),
           lastError: err.safe || "PROVIDER_DELIVERY_UNCONFIRMED",
         },
       });

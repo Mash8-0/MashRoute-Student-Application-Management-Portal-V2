@@ -1,16 +1,19 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { documentAPI } from "../../api/endpoints";
 import { Button } from "../ui/button";
 export default function ApplicationEvidenceUpload({
   applicationId,
   studentId,
   onSaved,
+  initialType = "ADDITIONAL",
 }) {
   const [file, setFile] = useState(null),
-    [type, setType] = useState("ADDITIONAL"),
+    [type, setType] = useState(initialType),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const fileInput = useRef(null);
   const upload = async () => {
+    if (!file || busy) return;
     setBusy(true);
     try {
       const body = new FormData();
@@ -21,6 +24,7 @@ export default function ApplicationEvidenceUpload({
       await documentAPI.upload(body);
       setError("");
       setFile(null);
+      if (fileInput.current) fileInput.current.value = "";
       await onSaved?.();
     } catch (e) {
       setError(e.response?.data?.message || "Upload failed");
@@ -31,14 +35,14 @@ export default function ApplicationEvidenceUpload({
   return (
     <div className="grid gap-3 rounded border p-3 sm:grid-cols-2">
       <label className="text-sm">
-        Evidence type
+        Document type
         <select
           className="w-full rounded border bg-background p-2"
           value={type}
           onChange={(e) => setType(e.target.value)}
         >
           <option value="ADDITIONAL">
-            University confirmation or supporting evidence
+            Additional document
           </option>
           <option value="OFFER_LETTER">University offer letter</option>
         </select>
@@ -47,6 +51,8 @@ export default function ApplicationEvidenceUpload({
         File
         <input
           className="block w-full text-sm"
+          ref={fileInput}
+          disabled={busy}
           type="file"
           accept="application/pdf,image/jpeg,image/png,image/webp"
           onChange={(e) => setFile(e.target.files?.[0] || null)}
@@ -57,8 +63,8 @@ export default function ApplicationEvidenceUpload({
           {error}
         </p>
       )}
-      <Button disabled={!file || busy} onClick={upload}>
-        {busy ? "Uploading…" : "Upload application evidence"}
+      <Button loading={busy} loadingText="Uploading…" disabled={!file} onClick={upload}>
+        Upload document
       </Button>
     </div>
   );

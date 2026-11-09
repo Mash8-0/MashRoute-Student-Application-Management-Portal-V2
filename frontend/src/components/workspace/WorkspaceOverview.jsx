@@ -1,3 +1,4 @@
+import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../api/axios";
@@ -14,7 +15,7 @@ export default function WorkspaceOverview({ studentId, section = "overview" }) {
       );
   }, [studentId]);
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p>Loading workspace…</p>;
+  if (!data) return <LoadingState label="Loading workspace…" variant="cards" rows={3} />;
   if (section === "activity")
     return (
       <div className="space-y-3">

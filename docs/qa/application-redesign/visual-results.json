@@ -1,0 +1,62 @@
+[
+  {
+    "width": 1440,
+    "screen": "list",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "screen": "selected",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "screen": "overview",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "screen": "admissions",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "screen": "payments",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "screen": "list",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "screen": "selected",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "screen": "overview",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "screen": "admissions",
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "screen": "payments",
+    "overflow": false,
+    "errors": []
+  }
+]

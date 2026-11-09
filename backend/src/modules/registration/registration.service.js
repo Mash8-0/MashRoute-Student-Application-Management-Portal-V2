@@ -112,6 +112,8 @@ async function registerCompany(data = {}, files = {}) {
     },
   });
 
+  for (const upload of [logoUpload, docUpload]) if (upload) await require('../storage/storage.service').bindAsset(upload.fileUrl, tenant.id);
+
   // ── Create the owner user (inactive until approved) ───────────────────────
   const hashedPassword = await bcrypt.hash(String(data.ownerPassword), 12);
   const nameParts = ownerFullName.split(/\s+/);

@@ -1,3 +1,4 @@
+import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from 'react';
 import { Loader2, Users } from 'lucide-react';
 import { revenueAPI } from '../../api/endpoints';
@@ -18,7 +19,7 @@ export default function StaffAgentPerformanceTable({ filters, onSelect }) {
       <CardHeader><CardTitle className="flex items-center gap-2 text-sm"><Users className="h-4 w-4 text-primary" /> Staff &amp; Agent Revenue Performance</CardTitle></CardHeader>
       <CardContent className="p-0">
         {loading ? (
-          <div className="flex h-32 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
+          <LoadingState label="Loading team performance…" variant="list" />
         ) : !rows.length ? (
           <div className="p-6 text-center text-sm text-muted-foreground">No staff or agent earnings recorded yet.</div>
         ) : (

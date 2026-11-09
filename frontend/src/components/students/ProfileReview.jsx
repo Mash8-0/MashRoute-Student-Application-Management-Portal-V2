@@ -1,4 +1,5 @@
 import { Button } from "../ui/button";
+import { ClipboardCheck, CheckCircle2, Pencil } from "lucide-react";
 import {
   addressText,
   resolvedAddresses,
@@ -43,7 +44,7 @@ export default function ProfileReview({
     ...extraIssues,
   ];
   const section = (title, step, children) => (
-    <section className="space-y-3 rounded-xl border p-4">
+    <section className="profile-review-section space-y-3 rounded-xl border p-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-semibold">{title}</h3>
         {onEdit && (
@@ -53,7 +54,7 @@ export default function ProfileReview({
             onClick={() => onEdit(step)}
             aria-label={`Edit ${title}`}
           >
-            Edit
+            <Pencil size={12} aria-hidden="true" /> Edit
           </Button>
         )}
       </div>
@@ -63,9 +64,18 @@ export default function ProfileReview({
   const addressLabel = (key) =>
     `${addressText(a[key])}${student.addressLinks?.[key] ? " (Inherited · linked to current address)" : ""}`;
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border bg-primary/5 p-4">
-        <h2 className="font-semibold">Final Profile Review</h2>
+    <div className="profile-components profile-review space-y-4">
+      <div
+        className={`profile-review-banner ${issues.length ? "" : "is-complete"}`}
+      >
+        <div className="profile-review-title">
+          {issues.length ? (
+            <ClipboardCheck size={21} aria-hidden="true" />
+          ) : (
+            <CheckCircle2 size={21} aria-hidden="true" />
+          )}
+          <h2 className="font-semibold">Final Profile Review</h2>
+        </div>
         <p className="mt-1 text-sm">
           {issues.length
             ? `${issues.length} requirement${issues.length === 1 ? "" : "s"} to review before completion`

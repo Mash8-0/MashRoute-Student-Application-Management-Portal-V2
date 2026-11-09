@@ -1,9 +1,12 @@
+import { LoadingState } from "../../components/ui/loading";
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
 import { Button } from "../../components/ui/button";
 import { useAuthStore } from "../../store/authStore";
 export default function Communications() {
   const [rows, setRows] = useState([]),
+    [loading, setLoading] = useState(true),
+    [saving, setSaving] = useState(""),
     [consents, setConsents] = useState([]),
     [error, setError] = useState(""),
     [mode, setMode] = useState("PORTAL");
@@ -11,23 +14,34 @@ export default function Communications() {
     useAuthStore((s) => s.user?.role),
   );
   const load = () => {
-    api
-      .get("/communications/history")
-      .then((r) => setRows(r.data.data))
-      .catch(() => setError("Could not load notification history"));
-    api.get("/communications/consent").then((r) => setConsents(r.data.data));
-    if (admin)
-      api
-        .get("/communications/settings")
-        .then((r) => setMode(r.data.data.notificationMode || "PORTAL"));
+    setLoading(true);
+    Promise.all([
+      api.get("/communications/history"),
+      api.get("/communications/consent"),
+      admin ? api.get("/communications/settings") : Promise.resolve(null),
+    ])
+      .then(([history, consent, settings]) => {
+        setRows(history.data.data);
+        setConsents(consent.data.data);
+        if (settings) setMode(settings.data.data.notificationMode || "PORTAL");
+        setError("");
+      })
+      .catch(() =>
+        setError("Could not load notification preferences and history"),
+      )
+      .finally(() => setLoading(false));
   };
   useEffect(load, [admin]);
   const preference = async (channel, optOut) => {
+    if (saving) return;
+    setSaving(`${channel}-${optOut}`);
     try {
       await api.put("/communications/consent", { channel, optOut });
       load();
     } catch (e) {
       setError(e.response?.data?.message || "Could not save preference");
+    } finally {
+      setSaving("");
     }
   };
   return (
@@ -38,7 +52,13 @@ export default function Communications() {
           {error}
         </p>
       )}
-      <div className="rounded-lg border p-4">
+      {loading && (
+        <LoadingState
+          label="Loading notification preferences…"
+          variant="form"
+        />
+      )}
+      <div className="rounded-lg border p-4" hidden={loading}>
         <h2 className="mb-3 font-semibold">My notification preferences</h2>
         {["EMAIL", "WHATSAPP"].map((channel) => (
           <div className="mb-3 flex flex-wrap items-center gap-3" key={channel}>
@@ -50,17 +70,24 @@ export default function Communications() {
             </span>
             <Button
               variant="outline"
+              disabled={!!saving || loading}
+              loading={saving === `${channel}-false`}
               onClick={() => preference(channel, false)}
             >
               Consent to application updates
             </Button>
-            <Button variant="outline" onClick={() => preference(channel, true)}>
+            <Button
+              variant="outline"
+              disabled={!!saving || loading}
+              loading={saving === `${channel}-true`}
+              onClick={() => preference(channel, true)}
+            >
               Opt out
             </Button>
           </div>
         ))}
       </div>
-      {admin && (
+      {admin && !loading && (
         <label className="block rounded-lg border p-4">
           Tenant delivery channels
           <select
@@ -96,7 +123,7 @@ export default function Communications() {
           </p>
         </label>
       )}
-      <div className="space-y-2">
+      <div className="space-y-2" hidden={loading}>
         <h2 className="font-semibold">Notification history</h2>
         {rows.length ? (
           rows.map((r) => (

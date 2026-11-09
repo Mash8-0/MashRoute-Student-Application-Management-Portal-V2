@@ -92,7 +92,8 @@ router.get('/:id', asyncHandler(async (req, res) => {
 router.post('/:id/logo', authorize('TENANT_ADMIN', 'SUPER_ADMIN'), upload.single('file'), asyncHandler(async (req, res) => {
   if (!req.file) return ApiResponse.error(res, 'File is required', 400);
   const { uploadToDrive } = require('../../services/driveUpload');
-  const { fileUrl } = await uploadToDrive(req.file, 'university-logos');
+  await require('../../security/access').university(req.user, req.tenantId, req.params.id, { owned: true });
+  const { fileUrl } = await uploadToDrive(req.file, 'university-logos', { tenantId: req.tenantId });
   const isSuper = req.user.role === 'SUPER_ADMIN';
   const uni = await prisma.university.update({
     where: { id: req.params.id },

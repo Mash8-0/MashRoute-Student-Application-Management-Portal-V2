@@ -1,0 +1,74 @@
+[
+  {
+    "width": 1440,
+    "stage": "DRAFT",
+    "overflow": {
+      "document": false,
+      "panel": false
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "stage": "INTERNAL_REVIEW",
+    "overflow": {
+      "document": false,
+      "panel": false
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "stage": "READY_TO_SUBMIT",
+    "overflow": {
+      "document": false,
+      "panel": false
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "stage": "UNDER_UNIVERSITY_REVIEW",
+    "overflow": {
+      "document": false,
+      "panel": false
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "stage": "DRAFT",
+    "overflow": {
+      "document": false,
+      "panel": false
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "stage": "INTERNAL_REVIEW",
+    "overflow": {
+      "document": false,
+      "panel": false
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "stage": "READY_TO_SUBMIT",
+    "overflow": {
+      "document": false,
+      "panel": false
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "stage": "UNDER_UNIVERSITY_REVIEW",
+    "overflow": {
+      "document": false,
+      "panel": false
+    },
+    "errors": []
+  }
+]

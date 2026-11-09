@@ -143,6 +143,7 @@ class TenantService {
       return newTenant;
     });
 
+    for (const url of [logoUrl, verificationDocUrl]) if (url) await require('../storage/storage.service').bindAsset(url, tenant.id);
     return tenant;
   }
 
@@ -232,7 +233,7 @@ class TenantService {
 
     let upload;
     try {
-      upload = await uploadToDrive(file, 'company-logos');
+      upload = await uploadToDrive(file, 'company-logos', { tenantId });
     } catch (err) {
       console.error('Tenant logo upload failed; provider details withheld');
       throw { statusCode: 502, message: 'Logo upload failed. Please try again.' };

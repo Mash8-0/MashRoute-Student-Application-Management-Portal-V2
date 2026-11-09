@@ -1,3 +1,4 @@
+import { LoadingState } from "../../components/ui/loading";
 import { useState, useEffect, useCallback } from 'react';
 import {
   Activity, Loader2, Search, Plus, Pencil, Trash2, CheckCircle2,
@@ -128,9 +129,7 @@ export default function ActivityLog() {
       <Card>
         <CardContent className="p-0">
           {loading ? (
-            <div className="flex h-64 items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            </div>
+            <LoadingState label="Loading activity…" variant="list" />
           ) : filtered.length === 0 ? (
             <div className="flex h-64 flex-col items-center justify-center text-center">
               <Activity className="h-10 w-10 text-muted-foreground/30 mb-2" />

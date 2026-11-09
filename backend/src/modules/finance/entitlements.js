@@ -173,7 +173,7 @@ async function create(actor, tenantId, body) {
       const model =
         rule.recipientType === "AGENT" ? "agentCommission" : "staffIncentive";
       const existing = await tx[model].findUnique({ where: { id } });
-      if (existing) return existing;
+      if (existing) { if (require('./ledger/core').hash(existing.calculationSnapshot) !== require('./ledger/core').hash(snapshot)) access.fail('Entitlement already exists with different calculation inputs',409); return existing; }
       const row = await tx[model].create({
         data: {
           ...data,
@@ -289,6 +289,16 @@ async function change(actor, tenantId, id, body) {
           },
         },
       });
+      const sourceType=model==='agentCommission'?'AgentCommission':'StaffIncentive';
+      if(body.status==='APPROVED') { const expense=await require('./ledger/adapters').entitlement(tx,updated,sourceType,actor.id);if(expense?.status==='ON_HOLD')await tx.companyExpense.update({where:{id:expense.id},data:{status:'APPROVED'}}); }
+      const expense=await tx.companyExpense.findUnique({where:{sourceKey:`${sourceType}:${id}`}});
+      if(expense&&body.status==='ON_HOLD')await tx.companyExpense.update({where:{id:expense.id},data:{status:'ON_HOLD'}});
+      if(expense&&['CANCELLED','REVERSED'].includes(body.status)) {
+        const C=require('./ledger/core'),payable=model==='agentCommission'?'AGENT_PAYABLE':'STAFF_PAYABLE';
+        const open=-(await C.balance(tx,tenantId,payable,row.currency,{expenseId:expense.id}));if(open!==C.cents(expense.amount))access.fail('Reverse recorded payouts before reversing the earning',409);
+        await C.post(tx,{tenantId,actor,key:`${sourceType}:${id}:reversed`,kind:'EARNING_REVERSAL'},{currency:row.currency,effectiveAt:new Date(),reference:id,reason:body.reason,evidenceId:expense.evidenceId},C.pair(payable,'DIRECT_COST',open,{expenseId:expense.id,applicationId:row.applicationId,universityId:row.universityId}));
+        await tx.companyExpense.update({where:{id:expense.id},data:{status:'REVERSED'}});
+      }
       return updated;
     },
     { isolationLevel: "Serializable" },

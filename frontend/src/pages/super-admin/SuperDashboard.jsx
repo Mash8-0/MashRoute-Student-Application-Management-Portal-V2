@@ -1,3 +1,5 @@
+import { LoadingState, Skeleton } from "../../components/ui/loading";
+import { useReducedMotion } from "framer-motion";
 import { useState, useEffect } from 'react';
 import { Building2, Users, GraduationCap, FileText, TrendingUp } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -13,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 const PLAN_COLORS = { STARTER: '#6172f3', PROFESSIONAL: '#10b981', ENTERPRISE: '#f59e0b' };
 
 export default function SuperDashboard() {
+  const reducedMotion = useReducedMotion();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -83,7 +86,7 @@ export default function SuperDashboard() {
             <CardTitle>Tenants by Plan</CardTitle>
           </CardHeader>
           <CardContent>
-            {planData.length > 0 ? (
+            {loading ? <LoadingState label="Loading plan distribution…" variant="chart" /> : planData.length > 0 ? (
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={planData} barSize={40}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -96,7 +99,7 @@ export default function SuperDashboard() {
                       background: 'hsl(var(--card))',
                     }}
                   />
-                  <Bar dataKey="count" name="Tenants" radius={[4, 4, 0, 0]}>
+                  <Bar isAnimationActive={!reducedMotion} animationDuration={450} dataKey="count" name="Tenants" radius={[4, 4, 0, 0]}>
                     {planData.map((entry, index) => (
                       <Cell key={index} fill={entry.color} />
                     ))}
@@ -123,7 +126,7 @@ export default function SuperDashboard() {
             {loading ? (
               <div className="p-6 space-y-3">
                 {[...Array(5)].map((_, i) => (
-                  <div key={i} className="h-12 rounded-lg bg-muted animate-pulse" />
+                  <Skeleton key={i} className="h-12 rounded-lg" />
                 ))}
               </div>
             ) : (data?.recentTenants || []).length === 0 ? (

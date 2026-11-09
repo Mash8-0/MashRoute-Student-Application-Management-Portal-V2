@@ -24,7 +24,7 @@ async function resolveViewer(tenantId, user) {
 }
 
 function scopedWhere(tenantId, viewer, filters = {}) {
-  const where = { tenantId, currency: filters.currency || 'MYR', status: { notIn: ['CANCELLED','REFUNDED'] } };
+  const where = { tenantId, currency: filters.currency || 'MYR', status: { notIn: ['CANCELLED','PENDING'] } };
   if (viewer.studentIds) where.studentId = { in: viewer.studentIds.length ? viewer.studentIds : ['__none__'] };
   if (filters.dateFrom || filters.dateTo) where.revenueDate = { ...(filters.dateFrom && { gte: new Date(filters.dateFrom) }), ...(filters.dateTo && { lte: new Date(filters.dateTo) }) };
   if (filters.universityId) where.universityId = filters.universityId;
@@ -77,184 +77,44 @@ async function enrichEntries(rows) {
 }
 
 // ─── Outstanding (expected but not yet collected) across all 3 systems ──────
-async function getOutstanding(tenantId, viewer) {
-  if (viewer.studentIds && !viewer.studentIds.length) return 0;
-  const studentWhere = viewer.studentIds ? { in: viewer.studentIds } : undefined;
-  const [emgsFees, sections, payments] = await Promise.all([
-    prisma.emgsFeeItem.findMany({ where: { tenantId, status: { in: ['PAYMENT_PENDING', 'PARTIALLY_PAID'] }, ...(studentWhere && { studentId: studentWhere }) }, select: { amount: true } }),
-    prisma.paymentFeeSection.findMany({ where: { tenantId, status: { in: ['PAYMENT_PENDING', 'PARTIALLY_PAID'] }, ...(studentWhere && { studentId: studentWhere }) }, include: { lines: { select: { finalAmount: true } } } }),
-    prisma.payment.findMany({ where: { tenantId, status: { in: ['PENDING', 'PARTIAL'] }, ...(studentWhere && { studentId: studentWhere }) }, select: { amount: true } }),
-  ]);
-  let cents = 0n;
-  for (const fee of emgsFees) cents += toCents(fee.amount);
-  for (const section of sections) for (const line of section.lines) cents += toCents(line.finalAmount);
-  for (const payment of payments) cents += toCents(payment.amount);
-  return Number(fromCents(cents));
+async function getOutstanding(tenantId, viewer, currency = 'MYR') {
+  const report=await require('../finance/finance.service').paymentOverview({id:viewer.userId,role:viewer.role,tenantId},tenantId);
+  return report.currencies.find(row=>row.currency===currency)?.outstanding || '0.00';
 }
 
 // ─── KPI summary ──────────────────────────────────────────────────────────────
-async function getSummary(tenantId, user, filters = {}) {
-  const viewer = await resolveViewer(tenantId, user);
-  const range = filters.dateFrom || filters.dateTo ? filters : { ...filters, ...defaultMonthRange() };
-  const where = scopedWhere(tenantId, viewer, range);
-  const isAdmin = ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(viewer.role);
-  const [agg, outstanding] = await Promise.all([
-    prisma.revenueEntry.aggregate({ where, _sum: { amountReceived: true, grossRevenue: true, agentCommission: true, staffIncentive: true, otherExpense: true, refundAmount: true, netRevenue: true } }),
-    getOutstanding(tenantId, viewer),
-  ]);
-  const num = (v) => Number(v || 0);
-  const summary = { totalCollected: num(agg._sum.amountReceived), grossRevenue: num(agg._sum.grossRevenue), outstandingRevenue: outstanding };
-  if (isAdmin) {
-    Object.assign(summary, {
-      agentCommission: num(agg._sum.agentCommission), staffIncentive: num(agg._sum.staffIncentive),
-      otherExpenses: num(agg._sum.otherExpense), refunds: num(agg._sum.refundAmount), netRevenue: num(agg._sum.netRevenue),
-    });
-  }
-  if (viewer.agentId) {
-    const mine = await prisma.revenueEntry.aggregate({ where: { ...where, agentId: viewer.agentId }, _sum: { agentCommission: true } });
-    summary.myCommission = num(mine._sum.agentCommission);
-  }
-  if (viewer.role === 'STAFF') {
-    const mine = await prisma.revenueEntry.aggregate({ where: { ...where, staffId: viewer.userId }, _sum: { staffIncentive: true } });
-    summary.myIncentive = num(mine._sum.staffIncentive);
-  }
-  return summary;
+async function getSummary(tenantId,user,filters={}) {
+ const result=await require('../finance/ledger/reports').report(user,tenantId,{currency:filters.currency||'MYR',from:filters.dateFrom,to:filters.dateTo,universityId:filters.universityId});
+ const row=result.currencies[0];return {...row,grossRevenue:row.companyRevenue,netRevenue:row.netOperatingProfit,outstandingRevenue:await getOutstanding(tenantId,{userId:user.id,role:user.role},filters.currency||'MYR'),basis:result.basis};
 }
 
 // ─── Trend (daily/weekly/monthly gross vs net) ───────────────────────────────
-async function getTrend(tenantId, user, filters = {}) {
-  const viewer = await resolveViewer(tenantId, user);
-  if (!['TENANT_ADMIN', 'SUPER_ADMIN'].includes(viewer.role)) throw { statusCode: 403, message: 'Not authorized to view revenue trend' };
-  const range = filters.dateFrom || filters.dateTo ? filters : { ...filters, ...defaultMonthRange() };
-  const where = scopedWhere(tenantId, viewer, range);
-  const rows = await prisma.revenueEntry.findMany({ where, select: { revenueDate: true, grossRevenue: true, netRevenue: true }, orderBy: { revenueDate: 'asc' } });
-  const bucket = String(filters.granularity || 'DAILY').toUpperCase();
-  const keyFor = (date) => {
-    const d = new Date(date);
-    if (bucket === 'MONTHLY') return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-    if (bucket === 'WEEKLY') { const onejan = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); const week = Math.ceil(((d - onejan) / 86400000 + onejan.getUTCDay() + 1) / 7); return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`; }
-    return d.toISOString().slice(0, 10);
-  };
-  const buckets = {};
-  for (const row of rows) { const key = keyFor(row.revenueDate); buckets[key] ||= { period: key, grossRevenue: 0, netRevenue: 0 }; buckets[key].grossRevenue += Number(row.grossRevenue); buckets[key].netRevenue += Number(row.netRevenue); }
-  return Object.values(buckets).sort((a, b) => a.period.localeCompare(b.period));
+async function getTrend(tenantId,user,filters={}) {
+ if (!['TENANT_ADMIN', 'SUPER_ADMIN'].includes(user.role)) throw { statusCode: 403, message: 'Not authorized to view revenue trend' };
+ const C=require('../finance/ledger/core'),R=require('../finance/ledger/reports');C.scope(user,tenantId);const {from,to}=R.period({from:filters.dateFrom,to:filters.dateTo});const rows=await prisma.financeJournalLine.findMany({where:{tenantId,journal:{currency:C.currency(filters.currency||'MYR'),effectiveAt:{...(from?{gte:from}:{}),lte:to}}},include:{journal:true}}),groups={};
+ for(const row of rows){let key=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur'}).format(row.journal.effectiveAt);if(filters.granularity==='MONTHLY')key=key.slice(0,7);const g=groups[key]||={period:key,grossRevenue:0n,netRevenue:0n};const delta=toCents(row.credit)-toCents(row.debit);if(row.account.startsWith('REVENUE_')){g.grossRevenue+=delta;g.netRevenue+=delta;}if(['DIRECT_COST','OPERATING_EXPENSE'].includes(row.account))g.netRevenue+=delta;}
+ return Object.values(groups).map(g=>({...g,grossRevenue:fromCents(g.grossRevenue),netRevenue:fromCents(g.netRevenue)})).sort((a,b)=>a.period.localeCompare(b.period));
 }
-
-// ─── Revenue by university ────────────────────────────────────────────────────
-async function getByUniversity(tenantId, user, filters = {}) {
-  const viewer = await resolveViewer(tenantId, user);
-  if (!['TENANT_ADMIN', 'SUPER_ADMIN'].includes(viewer.role)) throw { statusCode: 403, message: 'Not authorized to view revenue by university' };
-  const range = filters.dateFrom || filters.dateTo ? filters : { ...filters, ...defaultMonthRange() };
-  const where = scopedWhere(tenantId, viewer, range);
-  const rows = await prisma.revenueEntry.groupBy({ by: ['universityId'], where: { ...where, universityId: { not: null } }, _sum: { amountReceived: true, grossRevenue: true, agentCommission: true, staffIncentive: true, netRevenue: true } });
-  if (!rows.length) return [];
-  const distinctStudents = await prisma.revenueEntry.findMany({ where: { ...where, universityId: { not: null } }, select: { universityId: true, studentId: true }, distinct: ['universityId', 'studentId'] });
-  const studentCounts = {};
-  for (const row of distinctStudents) studentCounts[row.universityId] = (studentCounts[row.universityId] || 0) + 1;
-  const universities = await prisma.university.findMany({ where: { id: { in: rows.map((r) => r.universityId) } }, select: { id: true, name: true } });
-  const universityMap = Object.fromEntries(universities.map((u) => [u.id, u.name]));
-  return rows.map((row) => ({
-    universityId: row.universityId, universityName: universityMap[row.universityId] || 'Unknown', students: studentCounts[row.universityId] || 0,
-    totalCollected: Number(row._sum.amountReceived || 0), grossRevenue: Number(row._sum.grossRevenue || 0),
-    commission: Number(row._sum.agentCommission || 0) + Number(row._sum.staffIncentive || 0), netRevenue: Number(row._sum.netRevenue || 0),
-  })).sort((a, b) => b.grossRevenue - a.grossRevenue);
+async function getByUniversity(tenantId,user,filters={}) {
+ if (!['TENANT_ADMIN', 'SUPER_ADMIN'].includes(user.role)) throw { statusCode: 403, message: 'Not authorized to view revenue by university' };
+ const data=await require('../finance/ledger/reports').report(user,tenantId,{currency:filters.currency||'MYR',from:filters.dateFrom,to:filters.dateTo}),groups={};for(const row of data.profitByApplication){if(!row.universityId)continue;const g=groups[row.universityId]||={universityId:row.universityId,students:0,grossRevenue:0n,netRevenue:0n};g.students++;g.grossRevenue+=toCents(row.revenue);g.netRevenue+=toCents(row.netProfit);}
+ const universities=await prisma.university.findMany({where:{id:{in:Object.keys(groups)}},select:{id:true,name:true}});return Object.values(groups).map(g=>({...g,universityName:universities.find(u=>u.id===g.universityId)?.name||'University',grossRevenue:fromCents(g.grossRevenue),netRevenue:fromCents(g.netRevenue)}));
 }
 
 // ─── Staff & agent performance ────────────────────────────────────────────────
 async function getByEarner(tenantId, user, filters = {}) {
   const viewer = await resolveViewer(tenantId, user);
   if (!['TENANT_ADMIN', 'SUPER_ADMIN'].includes(viewer.role)) throw { statusCode: 403, message: 'Not authorized to view staff/agent performance' };
-  const range = filters.dateFrom || filters.dateTo ? filters : { ...filters, ...defaultMonthRange() };
-  const where = scopedWhere(tenantId, viewer, range);
-
-  const [agentRows, staffRows] = await Promise.all([
-    prisma.revenueEntry.groupBy({ by: ['agentId'], where: { ...where, agentId: { not: null } }, _sum: { grossRevenue: true, agentCommission: true } }),
-    prisma.revenueEntry.groupBy({ by: ['staffId'], where: { ...where, staffId: { not: null } }, _sum: { grossRevenue: true, staffIncentive: true } }),
-  ]);
-  const agentIds = agentRows.map((r) => r.agentId);
-  const staffIds = staffRows.map((r) => r.staffId);
-
-  const [agents, staffUsers, agentCommByAgent, incentiveByStaff, agentStudents, staffStudents] = await Promise.all([
-    agentIds.length ? prisma.agent.findMany({ where: { id: { in: agentIds } }, select: { id: true, displayName: true } }) : [],
-    staffIds.length ? prisma.user.findMany({ where: { id: { in: staffIds } }, select: { id: true, firstName: true, lastName: true } }) : [],
-    agentIds.length ? prisma.agentCommission.findMany({ where: { tenantId, agentId: { in: agentIds } }, select: { agentId: true, agentCommission: true, bonusAmount: true, status: true } }) : [],
-    staffIds.length ? prisma.staffIncentive.findMany({ where: { tenantId, staffUserId: { in: staffIds } }, select: { staffUserId: true, incentiveAmount: true, status: true } }) : [],
-    agentIds.length ? prisma.revenueEntry.findMany({ where: { ...where, agentId: { in: agentIds } }, select: { agentId: true, studentId: true }, distinct: ['agentId', 'studentId'] }) : [],
-    staffIds.length ? prisma.revenueEntry.findMany({ where: { ...where, staffId: { in: staffIds } }, select: { staffId: true, studentId: true }, distinct: ['staffId', 'studentId'] }) : [],
-  ]);
-
-  const paidPending = (rows, idField, amountField) => {
-    const out = {};
-    for (const row of rows) {
-      const id = row[idField];
-      out[id] ||= { paid: 0, pending: 0 };
-      const amount = Number(row[amountField]) + Number(row.bonusAmount || 0);
-      if (row.status === 'PAID') out[id].paid += amount; else if (!['REJECTED', 'CANCELLED', 'NOT_ELIGIBLE'].includes(row.status)) out[id].pending += amount;
-    }
-    return out;
-  };
-  const agentPaidPending = paidPending(agentCommByAgent, 'agentId', 'agentCommission');
-  const staffPaidPending = paidPending(incentiveByStaff, 'staffUserId', 'incentiveAmount');
-  const studentCount = (rows, idField) => { const out = {}; for (const row of rows) out[row[idField]] = (out[row[idField]] || 0) + 1; return out; };
-  const agentStudentCounts = studentCount(agentStudents, 'agentId');
-  const staffStudentCounts = studentCount(staffStudents, 'staffId');
-  const agentMap = Object.fromEntries(agents.map((a) => [a.id, a.displayName]));
-  const staffMap = Object.fromEntries(staffUsers.map((s) => [s.id, `${s.firstName} ${s.lastName}`]));
-
-  const agentResults = agentRows.map((row) => ({
-    id: row.agentId, name: agentMap[row.agentId] || 'Unknown', role: 'Agent', students: agentStudentCounts[row.agentId] || 0,
-    revenueGenerated: Number(row._sum.grossRevenue || 0), commission: Number(row._sum.agentCommission || 0),
-    paidEarnings: agentPaidPending[row.agentId]?.paid || 0, pendingEarnings: agentPaidPending[row.agentId]?.pending || 0,
-  }));
-  const staffResults = staffRows.map((row) => ({
-    id: row.staffId, name: staffMap[row.staffId] || 'Unknown', role: 'Staff', students: staffStudentCounts[row.staffId] || 0,
-    revenueGenerated: Number(row._sum.grossRevenue || 0), commission: Number(row._sum.staffIncentive || 0),
-    paidEarnings: staffPaidPending[row.staffId]?.paid || 0, pendingEarnings: staffPaidPending[row.staffId]?.pending || 0,
-  }));
-  return [...agentResults, ...staffResults].map((row) => ({ ...row, companyNet: row.revenueGenerated - row.commission })).sort((a, b) => b.revenueGenerated - a.revenueGenerated);
+  return require('../finance/ledger/earnerReports').byEarner(user, tenantId, filters);
 }
 
-// ─── Individual earner profile ────────────────────────────────────────────────
 async function getEarnerProfile(tenantId, user, earnerType, earnerId, filters = {}) {
-  const viewer = await resolveViewer(tenantId, user);
-  const isAdmin = ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(viewer.role);
-  if (!isAdmin) {
-    if (earnerType === 'agent' && viewer.agentId !== earnerId) throw { statusCode: 403, message: 'Not authorized to view this profile' };
-    if (earnerType === 'staff' && viewer.userId !== earnerId) throw { statusCode: 403, message: 'Not authorized to view this profile' };
-  }
-  const where = earnerType === 'agent' ? { tenantId, agentId: earnerId } : { tenantId, staffId: earnerId };
-  const entity = earnerType === 'agent'
-    ? await prisma.agent.findFirst({ where: { id: earnerId, tenantId }, select: { id: true, displayName: true, agentCategory: true, _count: { select: { students: true } } } })
-    : await prisma.user.findFirst({ where: { id: earnerId, tenantId }, select: { id: true, firstName: true, lastName: true, agentCategory: true } });
-  if (!entity) throw { statusCode: 404, message: 'Not found' };
-
-  const now = new Date();
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const [allTime, thisMonth, applications, entries] = await Promise.all([
-    prisma.revenueEntry.aggregate({ where, _sum: { grossRevenue: true, agentCommission: true, staffIncentive: true } }),
-    prisma.revenueEntry.aggregate({ where: { ...where, revenueDate: { gte: monthStart } }, _sum: { agentCommission: true, staffIncentive: true } }),
-    prisma.application.count({ where: earnerType === 'agent' ? { tenantId, student: { sourceAgentId: earnerId } } : { tenantId, student: { assignedStaffId: earnerId } } }),
-    prisma.revenueEntry.findMany({ where, orderBy: { revenueDate: 'desc' }, take: 50 }),
-  ]);
-  const earningRows = earnerType === 'agent'
-    ? await prisma.agentCommission.findMany({ where: { tenantId, agentId: earnerId }, select: { agentCommission: true, bonusAmount: true, status: true } })
-    : (await prisma.staffIncentive.findMany({ where: { tenantId, staffUserId: earnerId }, select: { incentiveAmount: true, status: true } })).map((r) => ({ agentCommission: r.incentiveAmount, bonusAmount: 0, status: r.status }));
-  let paid = 0, pending = 0, lifetime = 0;
-  for (const row of earningRows) { const amount = Number(row.agentCommission) + Number(row.bonusAmount || 0); lifetime += amount; if (row.status === 'PAID') paid += amount; else if (!['REJECTED', 'CANCELLED', 'NOT_ELIGIBLE'].includes(row.status)) pending += amount; }
-
-  const enrichedEntries = await enrichEntries(entries);
-  const paidStudents = new Set(entries.map((e) => e.studentId)).size;
-  return {
-    id: entity.id, name: earnerType === 'agent' ? entity.displayName : `${entity.firstName} ${entity.lastName}`,
-    role: earnerType === 'agent' ? 'Agent' : 'Staff', category: entity.agentCategory,
-    assignedStudents: earnerType === 'agent' ? entity._count.students : (await prisma.student.count({ where: { tenantId, assignedStaffId: earnerId } })),
-    applications, paidStudents,
-    revenueGenerated: Number(allTime._sum.grossRevenue || 0),
-    totalEarnings: lifetime, paidEarnings: paid, pendingEarnings: pending,
-    thisMonthEarnings: Number(thisMonth._sum.agentCommission || thisMonth._sum.staffIncentive || 0),
-    lifetimeEarnings: lifetime,
-    transactions: enrichedEntries.map((e) => sanitizeEntry(e, isAdmin ? viewer : { role: earnerType === 'agent' ? 'REGISTERED_AGENT' : 'STAFF', userId: viewer.userId, agentId: viewer.agentId })),
-  };
+  require('../finance/ledger/core').scope(user, tenantId);
+  if (!['agent', 'staff'].includes(earnerType)) throw { statusCode: 400, message: 'Choose agent or staff' };
+  const rows = await getByEarner(tenantId, user, filters);
+  const row = rows.find(r => r.id === earnerId && r.role === (earnerType === 'agent' ? 'Agent' : 'Staff'));
+  if (!row) throw { statusCode: 404, message: 'No earnings in this period and currency' };
+  return { ...row, totalEarnings: row.commission, transactions: [] };
 }
 
 // ─── Transaction table (list) ────────────────────────────────────────────────

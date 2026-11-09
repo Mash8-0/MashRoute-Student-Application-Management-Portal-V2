@@ -377,6 +377,7 @@ model Application {
   agentId                                 String?
   createdById                             String?
   admissionStage                          String                      @default("DRAFT")
+  workflowStage                           String?
   admissionVersion                        Int                         @default(1)
   requirementVersionId                    String?
   qualificationIds                        Json                        @default("[]")
@@ -1346,12 +1347,21 @@ model IntakeSetting {
 }
 
 model Invoice {
+  billToType String @default("STUDENT")
+  billToSnapshot Json?
+  issuerSnapshot Json?
+  financialSnapshot Json?
+  claimId String? @unique
+  sourceJournalId String?
+  generationStatus String @default("PENDING")
+  generationError String?
+
   paymentSectionId       String?
   id                     String                  @id
   tenantId               String
   applicationId          String?
-  studentId              String
-  paymentId              String
+  studentId              String?
+  paymentId              String?
   invoiceNo              String?                 @unique
   invoiceType            String
   amount                 Decimal                 @db.Decimal(12, 2)
@@ -1405,9 +1415,9 @@ model Invoice {
   User                   User?                   @relation(fields: [generatedByUserId], references: [id])
   Invoice                Invoice?                @relation("InvoiceToInvoice", fields: [originalInvoiceId], references: [id])
   other_Invoice          Invoice[]               @relation("InvoiceToInvoice")
-  Payment                Payment                 @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  Student                Student                 @relation(fields: [studentId], references: [id])
-  Tenant                 Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  Payment                Payment?                @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  Student                Student?                @relation(fields: [studentId], references: [id])
+  Tenant                 Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   InvoiceItem            InvoiceItem[]
 
   @@index([applicationId])
@@ -1438,6 +1448,7 @@ model InvoiceAuditLog {
 }
 
 model InvoiceItem {
+  discountAmount Decimal @default(0) @db.Decimal(12, 2)
   id          String   @id
   invoiceId   String
   description String
@@ -1970,8 +1981,8 @@ model SubmissionVersion {
   snapshot           Json
   declaration        String
   channel            String
-  reference          String
-  evidenceDocumentId String
+  reference          String?
+  evidenceDocumentId String?
   submittedAt        DateTime
   recordedById       String
   createdAt          DateTime    @default(now())
@@ -2013,6 +2024,9 @@ model NotificationEvent {
 }
 
 model NotificationDelivery {
+  senderSnapshot Json?
+  firstAttemptAt DateTime?
+  statusEventAt DateTime?
   nextAttemptAt DateTime @default(now())
   id            String   @id @default(uuid())
   tenantId      String
@@ -2118,4 +2132,262 @@ model FinanceEvidence {
   createdAt    DateTime @default(now())
 
   @@index([tenantId])
+}
+
+// Redacted checks only. Provider credentials stay in the operator's secret store.
+model IntegrationDiagnostic {
+  id                String   @id
+  provider          String
+  status            String
+  category          String?
+  message           String
+  configurationHash String
+  details           Json
+  checkedById       String
+  checkedAt         DateTime @default(now())
+  lastSuccessfulAt  DateTime?
+}
+
+model StorageAsset {
+  id                String   @id @default(uuid())
+  tenantId          String?
+  studentId         String?
+  applicationId     String?
+  originalUrl       String   @unique
+  provider          String   @default("LOCAL")
+  syncStatus        String   @default("PENDING")
+  localPath         String
+  originalName      String
+  mimeType          String
+  size              Int
+  checksum          String
+  driveFileId       String?  @unique
+  driveFolderId     String?
+  category          String
+  retryCount        Int      @default(0)
+  lastError         String?
+  syncLeaseUntil    DateTime?
+  syncedAt          DateTime?
+  retentionUntil    DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([tenantId, syncStatus])
+  @@index([syncStatus, syncLeaseUntil])
+}
+
+model StorageFolder {
+  id            String   @id
+  tenantId      String
+  studentId     String?
+  driveFolderId String   @unique
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, studentId])
+}
+
+model EmailProviderEvent {
+  id             String   @id
+  providerId     String
+  eventType      String
+  occurredAt     DateTime
+  appliedAt      DateTime?
+  receivedAt     DateTime @default(now())
+
+  @@index([providerId, occurredAt])
+}
+
+// Canonical company subledger. Money is decimal, one currency per operation/journal.
+model FinanceOperation {
+  id String @id @default(uuid())
+  tenantId String
+  key String
+  kind String
+  payloadHash String
+  result Json
+  actorId String
+  createdAt DateTime @default(now())
+  @@unique([tenantId, key])
+}
+model FinanceJournal {
+  id String @id @default(uuid())
+  tenantId String
+  sourceKey String
+  kind String
+  currency String
+  effectiveAt DateTime
+  postedAt DateTime @default(now())
+  actorId String
+  approvedById String
+  evidenceId String?
+  reference String
+  reason String
+  reversalOfId String? @unique
+  lines FinanceJournalLine[]
+  @@unique([tenantId, sourceKey])
+  @@index([tenantId, currency, effectiveAt])
+}
+model FinanceJournalLine {
+  id String @id @default(uuid())
+  journalId String
+  tenantId String
+  account String
+  debit Decimal @default(0) @db.Decimal(16, 2)
+  credit Decimal @default(0) @db.Decimal(16, 2)
+  applicationId String?
+  universityId String?
+  componentId String?
+  claimId String?
+  expenseId String?
+  receiptId String?
+  journal FinanceJournal @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  @@index([tenantId, account])
+  @@index([tenantId, applicationId])
+  @@index([componentId])
+}
+model CompanyCashAccount {
+  id String @id @default(uuid())
+  tenantId String
+  name String
+  currency String
+  destinationAccountId String? @unique
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  @@unique([tenantId, name, currency])
+}
+model CompanyCommissionContract {
+  id String @id @default(uuid())
+  tenantId String
+  universityId String
+  name String
+  version Int
+  programme String?
+  intake String?
+  category String?
+  effectiveFrom DateTime
+  effectiveTo DateTime?
+  currency String
+  terms Json
+  evidenceId String
+  createdById String
+  approvedById String
+  createdAt DateTime @default(now())
+  @@unique([tenantId, universityId, name, version])
+}
+model CompanyCommissionComponent {
+  id String @id @default(uuid())
+  tenantId String
+  applicationId String
+  universityId String
+  contractId String
+  componentKey String
+  label String
+  currency String
+  expectedAmount Decimal @db.Decimal(16, 2)
+  snapshot Json
+  claimEligible Boolean @default(false)
+  recognitionState String @default("FORECAST")
+  cancelledAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([tenantId, applicationId, contractId, componentKey])
+  @@index([tenantId, universityId])
+}
+model CompanyCommissionClaim {
+  id String @id @default(uuid())
+  tenantId String
+  universityId String
+  reference String
+  currency String
+  status String @default("DRAFT")
+  issueDate DateTime
+  dueDate DateTime
+  submittedAt DateTime?
+  reason String?
+  createdById String
+  lines CompanyCommissionClaimLine[]
+  createdAt DateTime @default(now())
+  @@unique([tenantId, reference])
+}
+model CompanyCommissionClaimLine {
+  id String @id @default(uuid())
+  tenantId String
+  claimId String
+  componentId String @unique
+  applicationId String
+  amount Decimal @db.Decimal(16, 2)
+  approvedAmount Decimal? @db.Decimal(16, 2)
+  snapshot Json
+  claim CompanyCommissionClaim @relation(fields: [claimId], references: [id], onDelete: Restrict)
+}
+model CompanyReceipt {
+  id String @id @default(uuid())
+  tenantId String
+  universityId String?
+  applicationId String?
+  currency String
+  grossAmount Decimal @db.Decimal(16, 2)
+  bankCharges Decimal @default(0) @db.Decimal(16, 2)
+  withholding Decimal @default(0) @db.Decimal(16, 2)
+  accountId String
+  reference String
+  receivedAt DateTime
+  evidenceId String
+  kind String
+  reconciledAt DateTime?
+  allocations CompanyReceiptAllocation[]
+  createdAt DateTime @default(now())
+  @@unique([tenantId, accountId, reference])
+}
+model CompanyReceiptAllocation {
+  id String @id @default(uuid())
+  tenantId String
+  receiptId String
+  claimId String
+  claimLineId String
+  amount Decimal @db.Decimal(16, 2)
+  operationKey String
+  receipt CompanyReceipt @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  @@unique([receiptId, claimLineId, operationKey])
+}
+model CompanyExpense {
+  id String @id @default(uuid())
+  tenantId String
+  applicationId String?
+  universityId String?
+  currency String
+  amount Decimal @db.Decimal(16, 2)
+  classification String
+  category String
+  payee String
+  incurredAt DateTime
+  dueDate DateTime
+  evidenceId String
+  status String @default("DRAFT")
+  sourceKey String? @unique
+  policySnapshot Json?
+  createdById String
+  createdAt DateTime @default(now())
+}
+model CompanyExpenseTemplate {
+  id String @id @default(uuid())
+  tenantId String
+  name String
+  cadence String
+  template Json
+  active Boolean @default(true)
+  createdById String
+}
+model FinanceLegacyMapping {
+  id String @id @default(uuid())
+  tenantId String
+  sourceType String
+  sourceId String
+  sourceHash String
+  journalId String?
+  status String
+  explanation String
+  reviewedById String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([tenantId, sourceType, sourceId])
 }

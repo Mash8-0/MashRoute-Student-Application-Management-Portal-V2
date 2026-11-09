@@ -1,5 +1,7 @@
 # MashRoute Audit Report
 
+Historical audit. Deployment instructions and old test counts below are superseded by [the current upgrade runbook](docs/UPGRADE_RELEASE.md) and [new acceptance evidence](docs/ACCEPTANCE_RESULTS.md).
+
 Date: 2026-07-01
 
 ## Initial Project Status

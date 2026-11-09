@@ -1,3 +1,4 @@
+import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
@@ -20,7 +21,7 @@ export default function TasksPanel({ studentId, applicationId }) {
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({
     title: "",
     dueAt: "",
@@ -104,13 +105,13 @@ export default function TasksPanel({ studentId, applicationId }) {
           {error}
         </p>
       )}
-      {loading && <p role="status">Loading work…</p>}
+      {loading && <LoadingState label="Loading your tasks…" />}
       {!loading && !rows.length && (
         <p className="rounded-lg border p-5 text-muted-foreground">
           No tasks in this queue.
         </p>
       )}
-      {rows.map((row) => (
+      {!loading && rows.map((row) => (
         <div
           key={row.id}
           className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"

@@ -27,7 +27,7 @@ function describe(error) {
   const message = String(error.response?.data?.message || '').trim();
   if (!error.response) return { kind: 'network', retry: true, text: navigator.onLine === false ? 'You are offline. Reconnect, then try again.' : 'MashRoute could not be reached. Check your connection, then try again.' };
   if (status === 401 && /deactivated/i.test(message)) return { kind: 'blocked', text: message };
-  if (status === 401) return { kind: 'credentials', text: message || 'The email or password is not right. Check both and try again.' };
+  if (status === 401) return { kind: 'credentials', text: message || 'The email or password is not right.' };
   if (status === 403) return { kind: 'blocked', text: message || 'This account cannot sign in right now. Contact your company administrator.' };
   if (status === 429) return { kind: 'rate', text: message || 'Too many sign-in attempts. Wait a minute, then try again.' };
   return { kind: 'server', retry: true, text: 'Sign-in could not be completed. Try again in a moment.' };
@@ -89,7 +89,7 @@ export default function Login() {
 
       {failure && <div key={failure.id} id="login-failure" role="alert" className="space-y-2 rounded-lg border border-red-500/40 bg-red-500/5 px-3 py-3 text-sm">
         <p className="flex items-start gap-2 font-medium text-red-700 dark:text-red-300"><AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{failure.text}</p>
-        {failure.kind === 'credentials' && <p className="pl-6 text-xs text-muted-foreground">Forgot it? <Link to="/forgot-password" className="font-medium text-primary underline-offset-4 hover:underline dark:text-indigo-300">Reset your password</Link>.</p>}
+        {failure.kind === 'credentials' && <p className="pl-6 text-xs text-muted-foreground">Check your email address and password, then try again. Forgot it? <Link to="/forgot-password" className="font-medium text-primary underline-offset-4 hover:underline dark:text-indigo-300">Reset your password</Link>.</p>}
         {failure.retry && <div className="pl-6"><Button type="button" variant="outline" size="sm" onClick={handleSubmit(onSubmit)}>Try again</Button></div>}
       </div>}
 

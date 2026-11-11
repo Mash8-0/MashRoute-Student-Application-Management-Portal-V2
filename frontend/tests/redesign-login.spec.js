@@ -27,7 +27,10 @@ test.describe('Login', () => {
     await email(page).fill(accounts.admin);
     await password(page).fill('not-the-password');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('alert').filter({ hasText: 'email or password is not right' })).toBeVisible();
+    // the server's own wording is shown as sent, followed by what to do next
+    const rejected = page.getByRole('alert').filter({ hasText: 'Invalid credentials' });
+    await expect(rejected).toBeVisible();
+    await expect(rejected).toContainText('Check your email address and password, then try again.');
     await expect(email(page)).toHaveValue(accounts.admin);
     await expect(password(page)).toHaveValue('');
     await expect(password(page)).toBeFocused();

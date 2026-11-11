@@ -81,6 +81,7 @@ test('staff actions are a named menu; removing someone asks first, names them, a
   await menu.getByRole('menuitem', { name: 'Delete User' }).click();
   const dialog = page.getByRole('dialog', { name: /^Delete .+\?$/ });
   await expect(dialog).toContainText('This cannot be undone.');
+  await expect(dialog.getByRole('button', { name: 'Cancel' }), 'focus has moved into the dialog before a key is pressed, as it has for a person').toBeFocused();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(trigger, 'focus returns to the menu button').toBeFocused();

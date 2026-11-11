@@ -17,10 +17,12 @@ export function ConfirmProvider({ children }) {
   const [text, setText] = useState('');
   const opener = useRef(null);
   const settle = useRef(null);
+  const dismissedAs = useRef(false); // what the pending request resolves to if it is dismissed: null for a prompt, false for a confirmation
 
   const ask = useCallback((options) => new Promise((resolve) => {
     opener.current = rememberOpener();
     settle.current = resolve;
+    dismissedAs.current = options.inputLabel ? null : false;
     setText(options.defaultValue || '');
     setRequest(options);
   }), []);
@@ -35,7 +37,8 @@ export function ConfirmProvider({ children }) {
     requestAnimationFrame(() => { if (target && target !== document.body && document.contains(target)) target.focus({ preventScroll: true }); });
   }, []);
 
-  useEffect(() => () => settle.current?.(request?.inputLabel ? null : false), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // If the provider goes away while a request is open, the caller is not left waiting.
+  useEffect(() => () => settle.current?.(dismissedAs.current), []);
 
   const prompting = !!request?.inputLabel;
   const typed = request?.typeToConfirm ? text.trim() === request.typeToConfirm : true;

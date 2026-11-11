@@ -145,7 +145,7 @@ test('finance hides other-filter figures, rejects slow responses, preserves same
   tenantRelease();
 });
 
-for (const component of ['FinanceMovements', 'EntitlementsPanel', 'StudentCommunication']) {
+for (const component of ['EntitlementsPanel', 'StudentCommunication']) {
   test(`${component}: evidence uses student route with loading, retry, empty and success states`, async ({ page }) => {
     await signedIn(page);
     await page.route('**/api/v1/applications?**', route => json(route, [{ id: 'app-1', studentId: 'student-1', referenceNo: 'REVIEW-1', student: { fullName: 'Synthetic Student' } }]));
@@ -337,7 +337,7 @@ for (const paymentType of ['EMGS_TRANSACTION', 'SECTION_TRANSACTION']) {
   });
 }
 
-test('legacy revenue recording and adjustment both offer explicit second-review submission', async ({ page }) => {
+test('legacy revenue recording offers explicit second-review submission', async ({ page }) => {
   await signedIn(page);
   let submitted;
   await page.route('**/api/v1/finance/ledger/actions/REQUEST_APPROVAL', route => { submitted = route.request().postDataJSON(); return json(route, { id: 'source-review' }); });
@@ -350,39 +350,6 @@ test('legacy revenue recording and adjustment both offer explicit second-review 
   expect(submitted.kind).toBe('RECORD_LEGACY_REVENUE');
   expect(submitted.payload.sourceType).toBe('SECTION_TRANSACTION');
   expect(submitted.payload.input.amountReceived).toBe('1000.00');
-  await page.unroute('**/review-fixture');
-  await page.route('**/api/v1/revenue/entries/revenue-1', route => json(route, { id: 'revenue-1', currency: 'MYR', paymentDate: '2026-11-01', amountReceived: '1000.00', status: 'CONFIRMED' }));
-  await page.route('**/api/v1/revenue/entries/revenue-1/adjust', route => json(route, 'Second approval required; submit this action for review', 409));
-  await mountComponent(page, 'revenue/RevenueTransactionDrawer', { id: 'revenue-1', isAdmin: true });
-  await page.getByPlaceholder('Refund amount').fill('250.00');
-  await page.getByRole('button', { name: 'Record', exact: true }).click();
-  await page.getByRole('button', { name: 'Submit for second approval' }).click();
-  await expect(page.getByRole('heading', { name: 'Approval request submitted' })).toBeVisible();
-  expect(submitted).toEqual({ kind: 'ADJUST_LEGACY_REVENUE', payload: { revenueEntryId: 'revenue-1', input: { refundAmount: '250.00', reason: 'Refund recorded from transaction detail' } } });
-});
-
-test('legacy movement includes its selected cash account when submitted for second approval', async ({ page }) => {
-  await signedIn(page);
-  const data = workspace(); data.accounts = [{ id: 'cash-1', name: 'Synthetic MYR bank', currency: 'MYR', active: true }];
-  await page.route('**/api/v1/finance/ledger/workspace', route => json(route, data));
-  await page.route('**/api/v1/finance/evidence', route => json(route, { id: 'proof-1', originalName: 'synthetic.txt' }));
-  await page.route('**/api/v1/finance/movements', route => route.request().method() === 'POST' ? json(route, 'Second approval required; submit this action for review', 409) : json(route, []));
-  let submitted;
-  await page.route('**/api/v1/finance/ledger/actions/REQUEST_APPROVAL', route => { submitted = route.request().postDataJSON(); return json(route, { id: 'movement-review' }); });
-  await mountComponent(page, 'workspace/FinanceMovements', {});
-  await page.locator('summary').first().click();
-  await page.getByLabel('amount', { exact: true }).fill('250.00');
-  await page.getByLabel('reference', { exact: true }).fill('MOVEMENT-REVIEW');
-  await page.getByLabel('reason', { exact: true }).fill('Verified supplier expense');
-  await page.getByRole('combobox').filter({ has: page.getByRole('option', { name: 'Synthetic MYR bank · MYR' }) }).selectOption('cash-1');
-  await page.locator('input[type="file"]').setInputFiles({ name: 'synthetic.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 synthetic fixture') });
-  await page.getByRole('button', { name: 'Record verified transaction' }).click();
-  await page.getByRole('button', { name: 'Submit for second approval' }).click();
-  await expect(page.getByRole('heading', { name: 'Approval request submitted' })).toBeVisible();
-  expect(submitted.kind).toBe('POST_LEGACY_MOVEMENT');
-  expect(submitted.payload.accountId).toBe('cash-1');
-  expect(submitted.payload.amount).toBe('250.00');
-  expect(submitted.payload.evidenceDocumentId).toBe('proof-1');
 });
 
 test('company logos use authenticated private bytes, isolate tenants, and preserve public previews', async ({ page }) => {

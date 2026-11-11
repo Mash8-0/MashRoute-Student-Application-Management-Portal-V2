@@ -122,7 +122,7 @@ test('summary records, complete ready queue and timeline work by keyboard with f
   await synthetic(page, info);
   await page.goto('/finance');
   for (const [key, label] of metrics) {
-    const trigger = page.getByTestId(`finance-summary-${key}`).getByRole('button', { name: `View records for ${label}`, exact: true });
+    const trigger = page.getByRole('region', { name: 'Finance summary', exact: true }).getByRole('button', { name: `View records for ${label}`, exact: true });
     await trigger.focus();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: label, exact: true });

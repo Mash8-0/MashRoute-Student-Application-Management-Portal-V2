@@ -1,8 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ['class'],
-  // The dev-only Finance concept previews (src/design-preview) are scanned for utilities everywhere except production builds.
-  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}', ...(process.env.NODE_ENV === 'production' ? ['!./src/design-preview/**'] : [])],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {

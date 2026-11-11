@@ -15,7 +15,6 @@
     --popover-foreground: 222 47% 11%;
 
     --primary: 231 70% 55%;
-    --finance-link: var(--primary);
     --primary-foreground: 0 0% 100%;
 
     --secondary: 210 20% 97%;
@@ -53,7 +52,6 @@
 
   .dark {
     --navy: 224 48% 17%;
-    --finance-link: 231 85% 76%;
     color-scheme: dark;
     --background: 222 47% 7%;
     --foreground: 210 40% 98%;
@@ -189,168 +187,6 @@
   }
 }
 
-/* Finance surfaces stay local to the overview; the portal theme is unchanged. */
-.finance-summary-card {
-  --finance-profit-start: 222 47% 16%;
-  --finance-profit-end: 232 52% 34%;
-  --finance-revenue-start: 215 100% 97%;
-  --finance-revenue-end: 232 100% 96%;
-  --finance-expenses-start: 232 100% 97%;
-  --finance-expenses-end: 263 100% 97%;
-  --finance-commissions-start: 190 76% 96%;
-  --finance-commissions-end: 215 100% 97%;
-  --finance-summary-text: var(--foreground);
-  --finance-summary-muted: 218 24% 42%;
-  --finance-summary-accent: var(--primary);
-  position: relative;
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.75rem;
-  overflow: hidden;
-  border: 1px solid hsl(var(--primary) / 0.12);
-  border-radius: 1rem;
-  padding: 0;
-  color: hsl(var(--finance-summary-text));
-  background: hsl(var(--card));
-  box-shadow: 0 4px 16px hsl(222 47% 11% / 0.025);
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
-}
-
-.dark .finance-summary-card {
-  --finance-profit-start: 222 47% 16%;
-  --finance-profit-end: 232 47% 29%;
-  --finance-revenue-start: 220 44% 15%;
-  --finance-revenue-end: 232 42% 18%;
-  --finance-expenses-start: 233 38% 17%;
-  --finance-expenses-end: 261 31% 18%;
-  --finance-commissions-start: 194 42% 13%;
-  --finance-commissions-end: 218 40% 17%;
-  --finance-summary-muted: 215 24% 74%;
-  --finance-summary-accent: var(--finance-link);
-  border-color: hsl(var(--primary) / 0.22);
-  box-shadow: 0 4px 18px hsl(222 47% 3% / 0.13);
-}
-
-.finance-summary-profit,
-.dark .finance-summary-profit {
-  --finance-summary-text: 210 40% 98%;
-  --finance-summary-muted: 218 35% 82%;
-  --finance-summary-accent: 216 100% 88%;
-  background: linear-gradient(125deg, hsl(var(--finance-profit-start)), hsl(var(--finance-profit-end)));
-  border-color: hsl(231 60% 65% / 0.25);
-}
-
-.finance-summary-profit::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 3px;
-  background: var(--brand-gradient);
-  content: '';
-}
-
-.finance-summary-revenue {
-  background: linear-gradient(135deg, hsl(var(--finance-revenue-start)), hsl(var(--finance-revenue-end)));
-}
-
-.finance-summary-expenses {
-  background: linear-gradient(135deg, hsl(var(--finance-expenses-start)), hsl(var(--finance-expenses-end)));
-}
-
-.finance-summary-commissions {
-  background: linear-gradient(135deg, hsl(var(--finance-commissions-start)), hsl(var(--finance-commissions-end)));
-}
-
-.finance-summary-label,
-.finance-summary-detail { color: hsl(var(--finance-summary-muted)); }
-
-.finance-summary-value {
-  display: block;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.45rem;
-  color: hsl(var(--finance-summary-text));
-  font-size: clamp(1.55rem, 2.15vw, 2.25rem);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  letter-spacing: -0.035em;
-  overflow-wrap: anywhere;
-}
-
-.finance-summary-value-long {
-  font-size: clamp(1.125rem, 1.25vw, 1.25rem);
-  letter-spacing: -0.025em;
-}
-
-.finance-summary-value > * {
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-
-.finance-summary-icon {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.75rem;
-  padding: 0.625rem;
-  color: hsl(var(--finance-summary-accent));
-  background: hsl(var(--finance-summary-accent) / 0.09);
-}
-
-.finance-summary-action { color: hsl(var(--finance-summary-accent)); }
-.dark .finance-ready-panel a.text-primary,
-.dark .finance-ready-panel button.text-primary,
-.dark .finance-balance-link { color: hsl(var(--finance-link)); }
-.finance-summary-card:focus-within { border-color: hsl(var(--primary) / 0.6); }
-
-.finance-cash-panel {
-  --finance-cash-link: var(--primary);
-  min-width: 0;
-  height: 100%;
-  box-shadow: 0 4px 18px hsl(222 47% 11% / 0.025);
-}
-
-.dark .finance-cash-panel { --finance-cash-link: 231 85% 76%; }
-.finance-cash-panel summary { color: hsl(var(--finance-cash-link)); }
-
-.finance-cash-value {
-  font-size: clamp(1rem, 1.6vw, 1.35rem);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.025em;
-  overflow-wrap: anywhere;
-}
-
-.finance-dashboard-enter,
-.finance-row-reveal {
-  animation: finance-panel-enter 220ms ease-out backwards;
-  animation-delay: var(--finance-row-delay, 0ms);
-}
-
-@keyframes finance-panel-enter {
-  from { transform: translateY(6px); }
-  to { transform: translateY(0); }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .finance-summary-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px hsl(222 47% 11% / 0.075);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .finance-dashboard-enter,
-  .finance-row-reveal { animation: none; }
-  .finance-summary-card { transition: none; }
-}
-
 /* Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
@@ -387,15 +223,6 @@
   .app-page-content { padding: 0 !important; }
   .card-premium, [data-print-card] { break-inside: avoid; box-shadow: none; }
   .brand-wordmark { background: none; -webkit-text-fill-color: currentColor; }
-  .finance-summary-card, .dark .finance-summary-card {
-    --finance-summary-text: 222 47% 11%;
-    --finance-summary-muted: 215 16% 35%;
-    --finance-summary-accent: 231 70% 40%;
-    background: white;
-    box-shadow: none;
-    break-inside: avoid;
-  }
-  .finance-cash-panel { break-inside: avoid; box-shadow: none; }
   button, [role="dialog"] { print-color-adjust: exact; }
 }
 

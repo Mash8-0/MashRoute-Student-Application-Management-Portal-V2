@@ -5,7 +5,9 @@ import { useAuthStore } from "../../store/authStore";
 import api from "../../api/axios";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { useConfirm } from '../ui/confirm';
 export default function TasksPanel({ studentId, applicationId }) {
+  const ask = useConfirm();
   const admin = ["TENANT_ADMIN", "SUPER_ADMIN"].includes(
     useAuthStore((s) => s.user?.role),
   );
@@ -60,9 +62,7 @@ export default function TasksPanel({ studentId, applicationId }) {
     }
   };
   const complete = async (row) => {
-    const evidence = window.prompt(
-      "Describe the completed action or provide an evidence reference",
-    );
+    const evidence = await ask({ title: 'Complete this task', inputLabel: 'Describe the completed action or provide an evidence reference', required: true, confirmLabel: 'Mark complete' });
     if (!evidence) return;
     try {
       await api.patch(`/workspace/tasks/${row.id}`, {

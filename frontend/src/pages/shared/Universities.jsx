@@ -10,6 +10,8 @@ import { Card, CardContent } from '../../components/ui/card';
 import { toast } from '../../components/ui/toast';
 import { useAuthStore } from '../../store/authStore';
 import { COUNTRIES, CITIES_BY_COUNTRY, COURSE_LEVELS, COMMON_COURSES, LEVEL_LABELS } from '../../lib/universityData';
+import { useConfirm } from '../../components/ui/confirm';
+import { useModal } from '../../hooks/useModal';
 
 const inputClass = 'h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const labelClass = 'mb-1.5 block text-xs font-medium';
@@ -112,6 +114,7 @@ function CoursesBuilder({ courses, setCourses }) {
 }
 
 export function UniversityModal({ university, onClose, onSaved, isSuper, tenants }) {
+  const modal = useModal({ onClose, label: 'University' });
   const isEdit = Boolean(university?.id);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -188,7 +191,7 @@ export function UniversityModal({ university, onClose, onSaved, isSuper, tenants
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-xl bg-background shadow-2xl border border-border">
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <h2 className="text-base font-semibold">{isEdit ? 'Edit University Profile' : 'Add University Profile'}</h2>
@@ -343,6 +346,7 @@ export function UniversityModal({ university, onClose, onSaved, isSuper, tenants
 
 // ─── Manage courses (step 2, after the profile exists) ──────────────────────────
 export function CoursesModal({ university, onClose, onSaved, readOnly }) {
+  const modal = useModal({ onClose, label: 'University courses' });
   const [courses, setCourses] = useState(Array.isArray(university?.courses) ? university.courses : []);
   const [saving, setSaving] = useState(false);
 
@@ -361,7 +365,7 @@ export function CoursesModal({ university, onClose, onSaved, readOnly }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-xl bg-background shadow-2xl border border-border">
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <div className="min-w-0">
@@ -414,6 +418,7 @@ export function CoursesModal({ university, onClose, onSaved, readOnly }) {
 }
 
 export default function Universities() {
+  const ask = useConfirm();
   const [universities, setUniversities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -449,7 +454,7 @@ export default function Universities() {
   }, [isSuper]);
 
   const handleDelete = async (univ) => {
-    if (!confirm(`Remove ${univ.name}?`)) return;
+    if (!(await ask({ title: `Remove ${univ.name}?`, confirmLabel: 'Remove', tone: 'danger' }))) return;
     setDeleting(univ.id);
     try {
       await universityAPI.delete(univ.id);

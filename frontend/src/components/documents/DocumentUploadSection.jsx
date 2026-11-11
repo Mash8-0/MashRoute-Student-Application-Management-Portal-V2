@@ -5,6 +5,8 @@ import { applicationAPI, documentAPI } from '../../api/endpoints';
 import { toast } from '../ui/toast';
 import { Button } from '../ui/button';
 import { formatDate } from '../../lib/utils';
+import { useConfirm } from '../ui/confirm';
+import { useModal } from '../../hooks/useModal';
 
 // ─── Document definitions ─────────────────────────────────────────────────────
 
@@ -100,9 +102,10 @@ function getPreviewUrl(fileUrl) {
 // ─── File Preview Modal ───────────────────────────────────────────────────────
 
 function PreviewModal({ file, onClose }) {
+  const modal = useModal({ onClose, label: 'Document preview' });
   if (!file) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
       <div className="flex w-full max-w-4xl flex-col rounded-2xl border border-border bg-background shadow-2xl overflow-hidden" style={{ height: '90vh' }}>
         <div className="flex items-center justify-between border-b border-border px-5 py-4 flex-shrink-0">
           <div className="flex items-center gap-3">
@@ -235,10 +238,11 @@ function UploadCard({ docDef, studentId, applicationId, onUploaded }) {
 // ─── Uploaded document row ────────────────────────────────────────────────────
 
 function UploadedDocRow({ doc, docDef, canDelete, onDeleted, onPreview }) {
+  const ask = useConfirm();
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async () => {
-    if (!confirm(`Delete "${docDef?.title || doc.type}"?`)) return;
+    if (!(await ask({ title: `Delete “${docDef?.title || doc.type}”?`, confirmLabel: 'Delete', tone: 'danger' }))) return;
     setDeleting(true);
     try {
       await documentAPI.delete(doc.id);
@@ -299,11 +303,12 @@ export default function DocumentUploadSection({
   extraDocs = [],
   englishProficiency = 'NONE',
 }) {
+  const ask = useConfirm();
   const [previewFile, setPreviewFile] = useState(null);
   const [deletingWorkflowDoc, setDeletingWorkflowDoc] = useState(null);
 
   const handleDeleteWorkflowDoc = async (doc) => {
-    if (!doc.deleteKind || !confirm(`Delete "${doc.label}"?`)) return;
+    if (!doc.deleteKind || !(await ask({ title: `Delete “${doc.label}”?`, confirmLabel: 'Delete', tone: 'danger' }))) return;
     setDeletingWorkflowDoc(doc.key);
     try {
       await applicationAPI.deleteWorkflowDocument(doc.appId, doc.deleteKind);

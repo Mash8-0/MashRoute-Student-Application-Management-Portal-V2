@@ -6,6 +6,7 @@ import { Button } from '../ui/button';
 import { toast } from '../ui/toast';
 import { money, label } from '../../lib/revenue';
 import FinanceApprovalRequest, { needsSecondApproval } from '../workspace/FinanceApprovalRequest';
+import { useModal } from '../../hooks/useModal';
 
 function Row({ label: text, value, strong, tone }) {
   return (
@@ -17,6 +18,7 @@ function Row({ label: text, value, strong, tone }) {
 }
 
 export default function RevenueTransactionDrawer({ id, isAdmin, onClose, onChanged }) {
+  const modal = useModal({ onClose, label: 'Revenue transaction' });
   const [entry, setEntry] = useState(null);
   const [loading, setLoading] = useState(true);
   const [adjusting, setAdjusting] = useState(false);
@@ -44,7 +46,7 @@ export default function RevenueTransactionDrawer({ id, isAdmin, onClose, onChang
   };
 
   return (
-    <div className="fixed inset-0 z-[90] flex justify-end bg-black/60 backdrop-blur-sm">
+    <div {...modal} className="fixed inset-0 z-[90] flex justify-end bg-black/60 backdrop-blur-sm">
       <div className="flex h-full w-full max-w-md flex-col overflow-auto border-l border-border bg-background shadow-2xl">
         <div className="sticky top-0 flex items-center justify-between border-b border-border bg-background/95 px-5 py-4">
           <p className="font-semibold">Transaction Detail</p>

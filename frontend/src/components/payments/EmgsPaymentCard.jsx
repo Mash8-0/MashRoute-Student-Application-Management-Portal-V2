@@ -11,6 +11,7 @@ import { Button } from '../ui/button';
 import { Card, CardContent } from '../ui/card';
 import EmgsPaymentSetupModal from './EmgsPaymentSetupModal';
 import PaymentRevenueBreakdownModal from '../revenue/PaymentRevenueBreakdownModal';
+import { useConfirm } from '../ui/confirm';
 
 const money = (value, currency = 'MYR') => new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(value || 0));
 const label = (value) => String(value || 'NOT_CONFIGURED').replaceAll('_', ' ');
@@ -35,6 +36,7 @@ function AmendFeeModal({ fee, onClose, onSaved }) {
 }
 
 export default function EmgsPaymentCard({ application, canVerify, onChanged }) {
+  const ask = useConfirm();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [action, setAction] = useState('');
@@ -73,7 +75,7 @@ export default function EmgsPaymentCard({ application, canVerify, onChanged }) {
     finally { setAction(''); }
   };
   const issueInvoice = async () => {
-    if (!window.confirm('Issue the EMGS payment invoice?')) return;
+    if (!(await ask({ title: 'Issue the EMGS payment invoice?', confirmLabel: 'Issue invoice' }))) return;
     await run('invoice', () => applicationAPI.issueInvoice(application.id), 'EMGS payment invoice issued');
     onChanged?.();
   };
@@ -103,8 +105,8 @@ export default function EmgsPaymentCard({ application, canVerify, onChanged }) {
             <div className="flex flex-wrap gap-2">
               {tx.proofFileUrl && <Button variant="outline" size="sm" onClick={() => setProofPreview(tx.proofFileUrl)}><Eye className="h-3.5 w-3.5" /> Proof</Button>}
               {canVerify && tx.status === 'PROOF_UPLOADED' && <Button variant="outline" size="sm" onClick={() => run(`review-${tx.id}`, () => emgsPaymentAPI.startReview(tx.id), 'Proof marked under review')}><ShieldCheck className="h-3.5 w-3.5" /> Review</Button>}
-              {canVerify && ['PROOF_UPLOADED', 'UNDER_VERIFICATION'].includes(tx.status) && <><Button size="sm" onClick={() => verifyAndBreakdown(tx)} disabled={action === `verify-${tx.id}`}>{action === `verify-${tx.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />} Verify</Button><Button variant="destructive" size="sm" onClick={() => { const reason = prompt('Reason for rejection'); if (reason) run(`reject-${tx.id}`, () => emgsPaymentAPI.reject(tx.id, { reason, requestNewProof: true }), 'New proof requested'); }}><XCircle className="h-3.5 w-3.5" /> Reject</Button></>}
-              {canVerify && tx.status === 'VERIFIED' && <Button variant="outline" size="sm" className="text-amber-600" onClick={() => { const reason = prompt('Reason for reversing this verified payment'); if (reason) run(`reverse-${tx.id}`, () => emgsPaymentAPI.reverse(tx.id, { reason }), 'Payment reversal recorded', { kind: 'REVERSE_STUDENT_PAYMENT', payload: { transactionId: tx.id, paymentType: 'EMGS_TRANSACTION', reason }, label: `Reverse EMGS payment · ${money(tx.amount, tx.currency)}` }); }}><XCircle className="h-3.5 w-3.5" /> Reverse</Button>}
+              {canVerify && ['PROOF_UPLOADED', 'UNDER_VERIFICATION'].includes(tx.status) && <><Button size="sm" onClick={() => verifyAndBreakdown(tx)} disabled={action === `verify-${tx.id}`}>{action === `verify-${tx.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />} Verify</Button><Button variant="destructive" size="sm" onClick={async () => { const reason = await ask({ title: 'Request a new proof', inputLabel: 'Reason for rejection', required: true, confirmLabel: 'Request new proof', tone: 'danger' }); if (reason) run(`reject-${tx.id}`, () => emgsPaymentAPI.reject(tx.id, { reason, requestNewProof: true }), 'New proof requested'); }}><XCircle className="h-3.5 w-3.5" /> Reject</Button></>}
+              {canVerify && tx.status === 'VERIFIED' && <Button variant="outline" size="sm" className="text-amber-600" onClick={async () => { const reason = await ask({ title: 'Reverse this payment', inputLabel: 'Reason for reversing this verified payment', required: true, confirmLabel: 'Reverse payment', tone: 'danger' }); if (reason) run(`reverse-${tx.id}`, () => emgsPaymentAPI.reverse(tx.id, { reason }), 'Payment reversal recorded', { kind: 'REVERSE_STUDENT_PAYMENT', payload: { transactionId: tx.id, paymentType: 'EMGS_TRANSACTION', reason }, label: `Reverse EMGS payment · ${money(tx.amount, tx.currency)}` }); }}><XCircle className="h-3.5 w-3.5" /> Reverse</Button>}
             </div>
           </div>)}
         </div>}

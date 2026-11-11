@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/ca
 import { Button } from '../../components/ui/button';
 import { toast } from '../../components/ui/toast';
 import { formatDate } from '../../lib/utils';
+import { useModal } from '../../hooks/useModal';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -39,9 +40,10 @@ function initials(name) {
 // ─── Document preview modal (reused from DocumentUploadSection) ────────────────
 
 function PreviewModal({ doc, onClose }) {
+  const modal = useModal({ onClose, label: 'Document preview' });
   if (!doc) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
       <div
         className="flex w-full max-w-4xl flex-col rounded-2xl border border-border bg-background shadow-2xl overflow-hidden"
         style={{ height: '90vh' }}
@@ -87,10 +89,11 @@ function PreviewModal({ doc, onClose }) {
 // ─── Image (logo) enlarge modal ───────────────────────────────────────────────
 
 function ImageModal({ image, onClose }) {
+  const modal = useModal({ onClose, label: 'Image preview' });
   if (!image) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
       onClick={onClose}
     >
       <div className="relative" onClick={(e) => e.stopPropagation()}>

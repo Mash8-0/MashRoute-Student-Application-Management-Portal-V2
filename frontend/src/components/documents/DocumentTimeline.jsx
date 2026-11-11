@@ -5,6 +5,8 @@ import { STAGES, DOC_TITLE_BY_TYPE } from '../../lib/documentStages';
 import { documentAPI } from '../../api/endpoints';
 import { toast } from '../ui/toast';
 import { formatDate } from '../../lib/utils';
+import { useConfirm } from '../ui/confirm';
+import { useModal } from '../../hooks/useModal';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -18,9 +20,10 @@ function getPreviewUrl(fileUrl) {
 // ─── File Preview Modal ───────────────────────────────────────────────────────
 
 function PreviewModal({ file, onClose }) {
+  const modal = useModal({ onClose, label: 'Document preview' });
   if (!file) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
       <div className="flex w-full max-w-4xl flex-col rounded-2xl border border-border bg-background shadow-2xl overflow-hidden" style={{ height: '90vh' }}>
         <div className="flex items-center justify-between border-b border-border px-5 py-4 flex-shrink-0">
           <div className="flex items-center gap-3">
@@ -70,12 +73,13 @@ function VerificationBadge({ status }) {
 // ─── Single document row ──────────────────────────────────────────────────────
 
 function DocRow({ doc, canDelete, onRefresh, onPreview }) {
+  const ask = useConfirm();
   const [deleting, setDeleting] = useState(false);
 
   const title = DOC_TITLE_BY_TYPE[doc.type] || doc.type;
 
   const handleDelete = async () => {
-    if (!confirm(`Delete "${title}"?`)) return;
+    if (!(await ask({ title: `Delete “${title}”?`, confirmLabel: 'Delete', tone: 'danger' }))) return;
     setDeleting(true);
     try {
       await documentAPI.delete(doc.id);

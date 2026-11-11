@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Bell, Sun, Moon, Menu } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuthStore } from "../../store/authStore";
@@ -20,6 +20,14 @@ export default function Navbar({ onMenu }) {
     markAllRead,
   } = useUIStore();
   const [showNotifications, setShowNotifications] = useState(false);
+  const bell = useRef(null);
+  // Escape closes the notifications panel and puts focus back on the bell that opened it.
+  useEffect(() => {
+    if (!showNotifications) return undefined;
+    const onKeyDown = (event) => { if (event.key === 'Escape') { setShowNotifications(false); bell.current?.focus(); } };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showNotifications]);
 
   useEffect(() => {
     const load = async () => {
@@ -82,6 +90,7 @@ export default function Navbar({ onMenu }) {
         {/* Notifications */}
         <div className="relative">
           <Button
+            ref={bell}
             variant="ghost"
             size="icon"
             className="relative h-9 w-9"

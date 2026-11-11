@@ -6,6 +6,8 @@ import { toast } from '../../components/ui/toast';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { useConfirm } from '../../components/ui/confirm';
+import { useModal } from '../../hooks/useModal';
 
 const TYPES = ['REGULAR', 'LATE_INTAKE', 'LATE_REGISTRATION', 'LATE_ARRIVAL', 'SPECIAL_INTAKE', 'MONTHLY', 'RESEARCH', 'ENGLISH', 'SHORT_COURSE'];
 const STATUSES = ['DRAFT', 'UPCOMING', 'OPEN', 'CLOSING_SOON', 'CLOSED', 'FULL', 'COMPLETED', 'CANCELLED'];
@@ -16,16 +18,18 @@ const label = (value) => String(value || '').toLowerCase().replaceAll('_', ' ').
 const dateValue = (value) => value ? new Date(value).toISOString().slice(0, 10) : '';
 
 function Modal({ title, children, onClose }) {
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"><div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-background shadow-2xl"><div className="sticky top-0 z-10 flex items-center justify-between border-b bg-background px-6 py-4"><h2 className="text-lg font-semibold">{title}</h2><Button variant="ghost" size="icon" onClick={onClose}><X className="h-4 w-4" /></Button></div>{children}</div></div>;
+  const modal = useModal({ onClose, label: title });
+  return <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"><div className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-background shadow-2xl"><div className="sticky top-0 z-10 flex items-center justify-between border-b bg-background px-6 py-4"><h2 className="text-lg font-semibold">{title}</h2><Button variant="ghost" size="icon" onClick={onClose}><X className="h-4 w-4" /></Button></div>{children}</div></div>;
 }
 
 export default function IntakeManagement() {
+  const ask = useConfirm();
   const [rows, setRows] = useState([]);
   const [universities, setUniversities] = useState([]);
   const [filters, setFilters] = useState({ search: '', universityId: '', intakeYear: '', intakeType: '', status: '' });
   const [selected, setSelected] = useState([]);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState(empty);
+  const [form, setForm] = useState(null); // the create / edit dialog; closed until asked for
   const [audit, setAudit] = useState(null);
   const [leadDays, setLeadDays] = useState(75);
   const [loading, setLoading] = useState(true);
@@ -40,15 +44,16 @@ export default function IntakeManagement() {
   useEffect(() => { universityAPI.list({ limit: 200 }).then((r) => setUniversities(r.data.data || [])).catch(() => toast.error('Could not load university choices')); intakeAPI.getSetting().then((r) => setLeadDays(r.data.data.minimumInternationalLeadTimeDays)).catch(() => toast.error('Could not load intake lead-time settings')); }, []);
   useEffect(() => { const timer = setTimeout(load, 250); return () => clearTimeout(timer); }, [filters.search, filters.universityId, filters.intakeYear, filters.intakeType, filters.status]);
 
-  const university = universities.find((u) => u.id === form.universityId);
+  const working = form || empty; // what the dialog's choices are derived from; harmless while the dialog is closed
+  const university = universities.find((u) => u.id === working.universityId);
   const courses = Array.isArray(university?.courses) ? university.courses : [];
   const campuses = useMemo(() => {
     const map = new Map();
     courses.forEach((course) => (course.campusCodes || course.campuses || ['MAIN']).forEach((code, i) => map.set(code, { code, name: course.campuses?.[i] || code })));
     return [...map.values()];
   }, [university]);
-  const programmes = courses.filter((course) => !form.campusCode || !(course.campusCodes || course.campuses)?.length || (course.campusCodes || course.campuses).includes(form.campusCode));
-  const parentOptions = rows.filter((r) => r.intakeType === 'REGULAR' && r.universityId === form.universityId && r.campusId === form.campusId && r.programmeId === form.programmeId);
+  const programmes = courses.filter((course) => !working.campusCode || !(course.campusCodes || course.campuses)?.length || (course.campusCodes || course.campuses).includes(working.campusCode));
+  const parentOptions = rows.filter((r) => r.intakeType === 'REGULAR' && r.universityId === working.universityId && r.campusId === working.campusId && r.programmeId === working.programmeId);
   const input = 'h-9 w-full rounded-md border border-input bg-background px-3 text-sm';
   const change = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const openNew = () => { setEditing(null); setForm(empty); };
@@ -59,11 +64,11 @@ export default function IntakeManagement() {
     catch (err) { toast.error(err.response?.data?.message || 'Could not save intake'); }
   };
   const toggle = async (row) => { try { await intakeAPI.setActive(row.id, !row.isActive); toast.success(row.isActive ? 'Intake archived' : 'Intake reopened'); load(); } catch (e) { toast.error(e.response?.data?.message || 'Could not update intake'); } };
-  const duplicate = async (row) => { const target = Number(window.prompt('Duplicate to intake year:', row.intakeYear + 1)); if (!target) return; try { await intakeAPI.duplicate(row.id, target); toast.success('Draft intake created for the new year'); load(); } catch (e) { toast.error(e.response?.data?.message || 'Could not duplicate intake'); } };
+  const duplicate = async (row) => { const target = Number(await ask({ title: 'Duplicate this intake', description: 'A draft copy is created for the year you choose.', inputLabel: 'Intake year', defaultValue: String(row.intakeYear + 1), required: true, confirmLabel: 'Duplicate' })); if (!target) return; try { await intakeAPI.duplicate(row.id, target); toast.success('Draft intake created for the new year'); load(); } catch (e) { toast.error(e.response?.data?.message || 'Could not duplicate intake'); } };
   const bulk = async (isActive) => { try { await intakeAPI.bulkActive(selected, isActive); setSelected([]); toast.success(`${selected.length} intakes updated`); load(); } catch (e) { toast.error(e.response?.data?.message || 'Could not update intakes'); } };
   const showAudit = async (row) => { try { const res = await intakeAPI.audit(row.id); setAudit({ row, logs: res.data.data || [] }); } catch { toast.error('Could not load audit history'); } };
   const saveLead = async () => { try { await intakeAPI.updateSetting(Number(leadDays)); toast.success('Visa lead time updated'); } catch (e) { toast.error(e.response?.data?.message || 'Could not update setting'); } };
-  const review = async (approval, decision) => { const notes = window.prompt(`${decision === 'APPROVED' ? 'Approval' : 'Rejection'} note (optional):`, '') ?? null; if (notes === null) return; try { await intakeAPI.reviewApproval(approval.id, decision, notes); toast.success(`Request ${decision.toLowerCase()}`); load(); } catch (e) { toast.error(e.response?.data?.message || 'Could not review request'); } };
+  const review = async (approval, decision) => { const notes = await ask({ title: decision === 'APPROVED' ? 'Approve this request' : 'Reject this request', inputLabel: `${decision === 'APPROVED' ? 'Approval' : 'Rejection'} note (optional)`, confirmLabel: decision === 'APPROVED' ? 'Approve' : 'Reject', tone: decision === 'APPROVED' ? undefined : 'danger' }); if (notes === null) return; try { await intakeAPI.reviewApproval(approval.id, decision, notes); toast.success(`Request ${decision.toLowerCase()}`); load(); } catch (e) { toast.error(e.response?.data?.message || 'Could not review request'); } };
 
   return <div className="space-y-6">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="flex items-center gap-2 text-2xl font-bold"><CalendarDays className="h-6 w-6 text-primary" /> Intake Management</h1><p className="mt-1 text-sm text-muted-foreground">Programme and campus-specific intake availability for international applications.</p></div><Button onClick={openNew}><Plus className="h-4 w-4" /> Create Intake</Button></div>

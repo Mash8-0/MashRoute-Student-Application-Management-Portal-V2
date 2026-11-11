@@ -6,6 +6,7 @@ const Tasks = lazyPage(() => import('./pages/shared/Tasks'));
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import { roleHome } from './lib/roleHome';
+import { ConfirmProvider } from './components/ui/confirm';
 
 // Layouts
 import AuthLayout from './layouts/AuthLayout';
@@ -94,6 +95,7 @@ function WorkDashboard() { const role = useAuthStore(s => s.user?.role); return 
 export default function App() {
   return (
     <BrowserRouter>
+      <ConfirmProvider>
       <RequestActivity />
       <Routes>
         {/* Public auth routes */}
@@ -218,6 +220,7 @@ export default function App() {
           }
         />
       </Routes>
+    </ConfirmProvider>
     </BrowserRouter>
   );
 }

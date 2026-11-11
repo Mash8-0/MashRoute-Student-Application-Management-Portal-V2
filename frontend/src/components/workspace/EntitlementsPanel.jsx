@@ -5,6 +5,7 @@ import StudentEvidencePicker from "../common/StudentEvidencePicker";
 import FinanceApprovalRequest, { needsSecondApproval } from './FinanceApprovalRequest';
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { useConfirm } from '../ui/confirm';
 const next = {
   NOT_ELIGIBLE: ["PENDING"],
   PENDING: ["ELIGIBLE", "ON_HOLD", "REJECTED"],
@@ -15,6 +16,7 @@ const next = {
   PAID: ["REVERSED"],
 };
 export default function EntitlementsPanel({onPay}) {
+  const ask = useConfirm();
   const [rows, setRows] = useState([]),
     [loading, setLoading] = useState(true),
     [rules, setRules] = useState([]),
@@ -81,7 +83,7 @@ export default function EntitlementsPanel({onPay}) {
     }
   };
   const change = async (row, status) => {
-    const reason = window.prompt("Record the reason or confirmation evidence");
+    const reason = await ask({ title: 'Record this change', description: 'Record the reason or confirmation evidence.', inputLabel: 'Reason or evidence', required: true, confirmLabel: 'Record' });
     if (!reason) return;
     const payout = movements.find(
       (m) =>

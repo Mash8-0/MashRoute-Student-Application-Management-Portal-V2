@@ -5,7 +5,9 @@ import api from "../../api/axios";
 import { useAuthStore } from "../../store/authStore";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { useConfirm } from '../ui/confirm';
 export default function InvoicesPanel() {
+  const ask = useConfirm();
   const user=useAuthStore(s=>s.user),operationStorage=`invoice-operation:${user?.tenantId}:${user?.id}`;
   const lock=useRef(false);
   const [busy,setBusy]=useState(false),[pending,setPending]=useState(()=>{try{return JSON.parse(sessionStorage.getItem(operationStorage));}catch{return null;}});
@@ -256,10 +258,8 @@ export default function InvoicesPanel() {
               !["CANCELLED", "AMENDED", "PAID"].includes(row.status) && (
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    const reason = window.prompt(
-                      "Reason for invoice cancellation",
-                    );
+                  onClick={async () => {
+                    const reason = await ask({ title: 'Cancel this invoice', inputLabel: 'Reason for invoice cancellation', required: true, confirmLabel: 'Cancel invoice', tone: 'danger' });
                     if (reason)
                       run(() =>
                         api.post(`/invoices/${row.id}/cancel`, { reason }),

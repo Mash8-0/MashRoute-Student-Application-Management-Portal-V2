@@ -6,14 +6,18 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { toast } from '../ui/toast';
+import { useConfirm } from '../ui/confirm';
+import { useModal } from '../../hooks/useModal';
 
 const EMPTY = { accountType: 'TENANT_ACCOUNT', universityId: '', label: '', accountHolderName: '', bankName: '', accountNumber: '', currency: 'MYR', branchName: '', swiftBic: '', paymentInstructions: '', isDefault: true };
 
 export default function PaymentAccountsSettings() {
+  const ask = useConfirm();
   const [accounts, setAccounts] = useState([]);
   const [universities, setUniversities] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [showForm, setShowForm] = useState(false);
+  const modal = useModal({ open: showForm, onClose: () => setShowForm(false), label: 'Add payment account' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -53,7 +57,7 @@ export default function PaymentAccountsSettings() {
   };
 
   const archive = async (account) => {
-    if (!confirm(`Archive "${account.label}"?`)) return;
+    if (!(await ask({ title: `Archive “${account.label}”?`, confirmLabel: 'Archive', tone: 'danger' }))) return;
     try { await emgsPaymentAPI.archiveAccount(account.id); toast.success('Payment account archived'); await load(); }
     catch (err) { toast.error(err.response?.data?.message || 'Could not archive payment account'); }
   };
@@ -69,7 +73,7 @@ export default function PaymentAccountsSettings() {
       </CardContent>
     </Card>
 
-    {showForm && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"><form onSubmit={create} className="max-h-[92vh] w-full max-w-xl overflow-auto rounded-2xl border border-border bg-background p-6 shadow-2xl"><div className="mb-5 flex items-center justify-between"><div><h2 className="text-lg font-semibold">Add Payment Account</h2><p className="text-sm text-muted-foreground">Account numbers are encrypted and masked after saving.</p></div><Button type="button" variant="ghost" size="sm" onClick={() => setShowForm(false)}><X className="h-4 w-4"/></Button></div><div className="grid gap-4 sm:grid-cols-2">
+    {showForm && <div {...modal} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"><form onSubmit={create} className="max-h-[92vh] w-full max-w-xl overflow-auto rounded-2xl border border-border bg-background p-6 shadow-2xl"><div className="mb-5 flex items-center justify-between"><div><h2 className="text-lg font-semibold">Add Payment Account</h2><p className="text-sm text-muted-foreground">Account numbers are encrypted and masked after saving.</p></div><Button type="button" variant="ghost" size="sm" onClick={() => setShowForm(false)}><X className="h-4 w-4"/></Button></div><div className="grid gap-4 sm:grid-cols-2">
       <label className="text-sm">Account Type<select className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3" value={form.accountType} onChange={(e) => set('accountType', e.target.value)}><option value="TENANT_ACCOUNT">Tenant / Admin Account</option><option value="UNIVERSITY_ACCOUNT">University Account</option><option value="EMGS_ACCOUNT">EMGS Account</option><option value="OTHER_APPROVED_ACCOUNT">Other Approved Account</option></select></label>
       <label className="text-sm">Currency<select className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3" value={form.currency} onChange={(e) => set('currency', e.target.value)}><option>MYR</option><option>USD</option></select></label>
       {form.accountType === 'UNIVERSITY_ACCOUNT' && <label className="text-sm sm:col-span-2">University<select className="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3" value={form.universityId} onChange={(e) => set('universityId', e.target.value)}><option value="">Select university</option>{universities.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}

@@ -17,6 +17,7 @@ import OperationsPanel from './OperationsPanel';
 import TasksPanel from './TasksPanel';
 import RequirementsEditor from './RequirementsEditor';
 import EmgsPaymentCard from '../payments/EmgsPaymentCard';
+import { useConfirm } from '../ui/confirm';
 const transitions = {
   DRAFT: ["INTERNAL_REVIEW", "WITHDRAWN"],
   ACTION_REQUIRED: ["INTERNAL_REVIEW", "WITHDRAWN"],
@@ -62,6 +63,7 @@ const offerStages = ['CONDITIONAL_OFFER', 'FULL_OFFER_ISSUED'];
 const blankAction = () => ({ stage: '', reason: '', evidenceDocumentId: '', condition: '', dueAt: '' });
 
 export default function AdmissionsPanel({ applicationId, onChange, onNavigate, onWorkflowAction, revisionKey, universityName, arrivalContent }) {
+  const ask = useConfirm();
   const admin = ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(useAuthStore(s => s.user?.role));
   const [data, setData] = useState(null);
   const [education, setEducation] = useState(null);
@@ -248,7 +250,7 @@ export default function AdmissionsPanel({ applicationId, onChange, onNavigate, o
         </details>}
         {admin && <details className="process-compact-details" open={app.admissionStage === 'INTERNAL_REVIEW'}><summary>Review uploaded documents · {data.documents.length}</summary><div className="space-y-3 pt-4">
           {!data.documents.length && <p className="text-xs text-muted-foreground">Upload the student documents before reviewing them.</p>}
-          {data.documents.map(doc => <div key={doc.id} className="process-document"><div><FileText size={17} /><span>{doc.originalName || label(doc.type)}<small>{label(data.reviews.find(item => item.documentId === doc.id)?.status || doc.type)}</small></span></div><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setPreview(doc)}><Eye size={13} />View</Button>{checklistSaved && ['ACCEPTED', 'REJECTED'].map(status => <Button type="button" key={status} size="sm" variant="outline" disabled={busy} onClick={() => { const reason = status === 'REJECTED' ? window.prompt('Explain the correction required') : ''; if (status === 'REJECTED' && !reason) return; run(() => api.post(`/workspace/applications/${applicationId}/reviews`, { documentId: doc.id, status, reason }), 'Document review saved.'); }}>{status === 'ACCEPTED' ? 'Accept document' : 'Request correction'}</Button>)}</div></div>)}
+          {data.documents.map(doc => <div key={doc.id} className="process-document"><div><FileText size={17} /><span>{doc.originalName || label(doc.type)}<small>{label(data.reviews.find(item => item.documentId === doc.id)?.status || doc.type)}</small></span></div><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setPreview(doc)}><Eye size={13} />View</Button>{checklistSaved && ['ACCEPTED', 'REJECTED'].map(status => <Button type="button" key={status} size="sm" variant="outline" disabled={busy} onClick={async () => { const reason = status === 'REJECTED' ? await ask({ title: 'Request a correction', inputLabel: 'Explain the correction required', required: true, confirmLabel: 'Request correction', tone: 'danger' }) : ''; if (status === 'REJECTED' && !reason) return; run(() => api.post(`/workspace/applications/${applicationId}/reviews`, { documentId: doc.id, status, reason }), 'Document review saved.'); }}>{status === 'ACCEPTED' ? 'Accept document' : 'Request correction'}</Button>)}</div></div>)}
         </div></details>}
       </section>}
       {flow.step === 4 && <section ref={nextWork} aria-label="EMGS payment"><EmgsPaymentCard application={app} canVerify={admin} onChanged={async () => { await load(); await onChange?.(); }} /></section>}

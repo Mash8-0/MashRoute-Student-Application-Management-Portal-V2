@@ -15,8 +15,11 @@ import PaymentAccountsSettings from '../../components/settings/PaymentAccountsSe
 import RevenueSummaryStrip from '../../components/revenue/RevenueSummaryStrip';
 import RevenueEarningsTab from './RevenueEarningsTab';
 import PaymentRevenueBreakdownModal from '../../components/revenue/PaymentRevenueBreakdownModal';
+import { useConfirm } from '../../components/ui/confirm';
+import { useModal } from '../../hooks/useModal';
 
 function InvoiceModal({ invoice, onClose, onSaved }) {
+  const modal = useModal({ onClose, label: 'Invoice' });
   const isEdit = Boolean(invoice);
   const [saving, setSaving] = useState(false);
   const [students, setStudents] = useState([]);
@@ -68,7 +71,7 @@ function InvoiceModal({ invoice, onClose, onSaved }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-md rounded-xl bg-background shadow-2xl border border-border">
         <div className="border-b border-border px-6 py-4">
           <h2 className="text-base font-semibold">{isEdit ? 'Edit / Amend Invoice' : 'Create Invoice'}</h2>
@@ -136,6 +139,7 @@ function InvoiceModal({ invoice, onClose, onSaved }) {
 }
 
 export default function Payments() {
+  const ask = useConfirm();
   const [payments, setPayments] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [stats, setStats] = useState(null);
@@ -174,7 +178,7 @@ export default function Payments() {
   useEffect(() => { setPage(1); }, [search, statusFilter]);
 
   const handleDelete = async (row) => {
-    if (!confirm(`Delete invoice ${row.invoiceNo}? This cannot be undone.`)) return;
+    if (!(await ask({ title: `Delete invoice ${row.invoiceNo}?`, description: 'This cannot be undone.', confirmLabel: 'Delete invoice', tone: 'danger' }))) return;
     setDeletingId(row.id);
     try {
       await paymentAPI.delete(row.id);

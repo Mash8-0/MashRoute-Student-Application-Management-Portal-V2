@@ -4,10 +4,12 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { loeAPI } from '../../api/endpoints';
 import { toast } from '../ui/toast';
+import { useModal } from '../../hooks/useModal';
 
 // ─── Generate Modal ────────────────────────────────────────────────────────────
 
 function GenerateModal({ application, onClose, onGenerated }) {
+  const modal = useModal({ onClose, label: 'Generate letter of offer' });
   const [form, setForm] = useState({
     scholarshipPct: 50,
     tuitionPerYear: 18020,
@@ -44,7 +46,7 @@ function GenerateModal({ application, onClose, onGenerated }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-xl rounded-xl bg-background shadow-2xl border border-border">
         {/* Header */}
         <div className="border-b border-border px-5 py-4">

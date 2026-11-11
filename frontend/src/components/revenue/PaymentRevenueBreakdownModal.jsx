@@ -5,6 +5,7 @@ import { Button } from '../ui/button';
 import { toast } from '../ui/toast';
 import { money, PAYMENT_CATEGORIES, COMPANY_REVENUE_CATEGORIES, label } from '../../lib/revenue';
 import FinanceApprovalRequest, { needsSecondApproval } from '../workspace/FinanceApprovalRequest';
+import { useModal } from '../../hooks/useModal';
 
 const input = 'h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const field = (labelText, children) => <label className="text-xs"><span className="mb-1 block font-medium text-muted-foreground">{labelText}</span>{children}</label>;
@@ -14,6 +15,7 @@ const field = (labelText, children) => <label className="text-xs"><span classNam
 // Used both right after Mark Paid / Verify (mode="confirm") and retroactively
 // for already-verified transactions that don't have a breakdown yet (mode="record").
 export default function PaymentRevenueBreakdownModal({ sourceType, sourceId, studentName, invoiceLabel, defaultAmount, currency = 'MYR', mode = 'record', onClose, onSaved }) {
+  const modal = useModal({ onClose, label: 'Payment revenue breakdown' });
   const [saving, setSaving] = useState(false);
   const [approvalRequest, setApprovalRequest] = useState(null);
   const [universities, setUniversities] = useState([]);
@@ -85,7 +87,7 @@ export default function PaymentRevenueBreakdownModal({ sourceType, sourceId, stu
   const suggestedStaffRate = form.staffId && form.staffIncentive === '' && preview?.staffIncentive;
 
   return (
-    <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm">
+    <div {...modal} className="fixed inset-0 z-[95] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm">
       <div className="max-h-[94vh] w-full max-w-2xl overflow-auto rounded-2xl border border-border bg-background shadow-2xl">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/95 px-5 py-4">
           <div>

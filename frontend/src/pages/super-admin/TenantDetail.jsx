@@ -8,8 +8,10 @@ import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import StatusBadge from '../../components/common/StatusBadge';
 import { formatDate } from '../../lib/utils';
+import { useConfirm } from '../../components/ui/confirm';
 
 export default function TenantDetail() {
+  const ask = useConfirm();
   const { id } = useParams();
   const navigate = useNavigate();
   const [tenant, setTenant] = useState(null);
@@ -32,7 +34,7 @@ export default function TenantDetail() {
   useEffect(() => { fetchTenant(); }, [fetchTenant]);
 
   const handleSuspend = async () => {
-    if (!confirm(`Suspend ${tenant.name}? All their users will lose access.`)) return;
+    if (!(await ask({ title: `Suspend ${tenant.name}?`, description: 'All their users will lose access until the company is reinstated.', confirmLabel: 'Suspend', tone: 'danger' }))) return;
     setActioning(true);
     try {
       await tenantAPI.suspend(id);
@@ -59,8 +61,7 @@ export default function TenantDetail() {
   };
 
   const handleDelete = async () => {
-    if (!confirm(`PERMANENTLY DELETE ${tenant.name}? This cannot be undone and will delete ALL their data.`)) return;
-    if (!confirm('Are you absolutely sure? Type-check: this deletes all students, applications, payments, and users for this tenant.')) return;
+    if (!(await ask({ title: `Permanently delete ${tenant.name}?`, description: 'This deletes all of their students, applications, payments and users. It cannot be undone.', typeToConfirm: 'DELETE', confirmLabel: 'Delete company permanently', tone: 'danger' }))) return;
     setActioning(true);
     try {
       await tenantAPI.delete(id);

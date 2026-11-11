@@ -14,6 +14,7 @@ import { Input } from '../../components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { formatDate } from '../../lib/utils';
 import { toast } from '../../components/ui/toast';
+import { useConfirm } from '../../components/ui/confirm';
 
 const PLAN_STYLES = {
   STARTER:      'bg-blue-500/10 text-blue-600',
@@ -22,6 +23,7 @@ const PLAN_STYLES = {
 };
 
 export default function Tenants() {
+  const ask = useConfirm();
   const [tenants, setTenants] = useState([]);
   const [stats, setStats] = useState(null);
   const [pagination, setPagination] = useState(null);
@@ -55,7 +57,7 @@ export default function Tenants() {
   const stop = (e) => e.stopPropagation();
 
   const handleSuspend = async (id) => {
-    if (!confirm('Suspend this tenant? All their users will lose access.')) return;
+    if (!(await ask({ title: 'Suspend this company?', description: 'All their users will lose access until the company is reinstated.', confirmLabel: 'Suspend', tone: 'danger' }))) return;
     setActioningId(id);
     try {
       await tenantAPI.suspend(id);
@@ -82,8 +84,7 @@ export default function Tenants() {
   };
 
   const handleDelete = async (row) => {
-    if (!confirm(`PERMANENTLY DELETE ${row.name}? This deletes ALL their students, applications, payments and users. This cannot be undone.`)) return;
-    if (!confirm('Are you absolutely sure? This is irreversible.')) return;
+    if (!(await ask({ title: `Permanently delete ${row.name}?`, description: 'This deletes all of their students, applications, payments and users. It cannot be undone.', typeToConfirm: 'DELETE', confirmLabel: 'Delete company permanently', tone: 'danger' }))) return;
     setActioningId(row.id);
     try {
       await tenantAPI.delete(row.id);

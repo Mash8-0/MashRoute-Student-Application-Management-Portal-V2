@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Plus, Search, MoreVertical, Loader2, Shield, UserX, KeyRound } from 'lucide-react';
 import { userAPI } from '../../api/endpoints';
 import PageHeader from '../../components/common/PageHeader';
@@ -10,6 +11,8 @@ import { toast } from '../../components/ui/toast';
 import { formatDate, getInitials } from '../../lib/utils';
 import { useAuthStore } from '../../store/authStore';
 import { AGENT_CATEGORIES, categoryLabel } from '../../lib/agentCategories';
+import { useConfirm } from '../../components/ui/confirm';
+import { useModal } from '../../hooks/useModal';
 
 const ROLE_COLORS = {
   SUPER_ADMIN: 'bg-purple-100 text-purple-700',
@@ -18,6 +21,7 @@ const ROLE_COLORS = {
 };
 
 function UserModal({ user: editUser, onClose, onSaved }) {
+  const modal = useModal({ onClose, label: 'User' });
   const [saving, setSaving] = useState(false);
   const isEdit = Boolean(editUser?.id);
   const [form, setForm] = useState({
@@ -69,7 +73,7 @@ function UserModal({ user: editUser, onClose, onSaved }) {
   const inputClass = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-md rounded-xl bg-background shadow-2xl border border-border">
         <div className="border-b border-border px-6 py-4">
           <h2 className="text-base font-semibold">{isEdit ? 'Edit User' : 'New Staff Member'}</h2>
@@ -130,6 +134,7 @@ function UserModal({ user: editUser, onClose, onSaved }) {
 }
 
 function ResetPasswordModal({ userId, userName, onClose }) {
+  const modal = useModal({ onClose, label: 'Reset password' });
   const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -151,7 +156,7 @@ function ResetPasswordModal({ userId, userName, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-sm rounded-xl bg-background shadow-2xl border border-border">
         <div className="border-b border-border px-6 py-4">
           <h2 className="text-base font-semibold">Reset Password</h2>
@@ -180,6 +185,7 @@ function ResetPasswordModal({ userId, userName, onClose }) {
 }
 
 export default function Users() {
+  const ask = useConfirm();
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -188,7 +194,6 @@ export default function Users() {
   const [showModal, setShowModal] = useState(false);
   const [editUser, setEditUser] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
-  const [openMenu, setOpenMenu] = useState(null);
   const { user: currentUser } = useAuthStore();
 
   const canManage = ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(currentUser?.role);
@@ -210,7 +215,7 @@ export default function Users() {
   useEffect(() => { setPage(1); }, [search]);
 
   const handleDelete = async (u) => {
-    if (!confirm(`Delete ${u.firstName} ${u.lastName}? This cannot be undone.`)) return;
+    if (!(await ask({ title: `Delete ${u.firstName} ${u.lastName}?`, description: 'This cannot be undone.', confirmLabel: 'Delete user', tone: 'danger' }))) return;
     try {
       await userAPI.delete(u.id);
       toast.success('User deleted');
@@ -271,42 +276,26 @@ export default function Users() {
       key: 'id',
       label: '',
       render: (val, row) => canManage && row.id !== currentUser?.id ? (
-        <div className="relative">
-          <button
-            onClick={(e) => { e.stopPropagation(); setOpenMenu(openMenu === val ? null : val); }}
-            className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted"
-          >
-            <MoreVertical className="h-4 w-4" />
-          </button>
-          {openMenu === val && (
-            <div className="absolute right-0 top-8 z-20 w-40 rounded-lg border border-border bg-background shadow-lg" onClick={(e) => e.stopPropagation()}>
-              <button
-                onClick={() => { setEditUser(row); setShowModal(true); setOpenMenu(null); }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-muted rounded-t-lg"
-              >
-                Edit User
-              </button>
-              <button
-                onClick={() => { setResetTarget(row); setOpenMenu(null); }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-muted"
-              >
-                <KeyRound className="h-3.5 w-3.5" /> Reset Password
-              </button>
-              <button
-                onClick={() => { handleDelete(row); setOpenMenu(null); }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-sm text-destructive hover:bg-destructive/10 rounded-b-lg"
-              >
-                <UserX className="h-3.5 w-3.5" /> Delete User
-              </button>
-            </div>
-          )}
-        </div>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <button aria-label={`Actions for ${row.firstName} ${row.lastName}`} className="flex h-9 w-9 items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+              <MoreVertical className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content align="end" sideOffset={4} className="z-50 w-44 rounded-lg border border-border bg-background p-1 shadow-lg">
+              <DropdownMenu.Item onSelect={() => { setEditUser(row); setShowModal(true); }} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-muted">Edit User</DropdownMenu.Item>
+              <DropdownMenu.Item onSelect={() => setResetTarget(row)} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-muted"><KeyRound className="h-3.5 w-3.5" aria-hidden="true" /> Reset Password</DropdownMenu.Item>
+              <DropdownMenu.Item onSelect={() => handleDelete(row)} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive outline-none data-[highlighted]:bg-destructive/10"><UserX className="h-3.5 w-3.5" aria-hidden="true" /> Delete User</DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
       ) : null,
     },
   ];
 
   return (
-    <div className="space-y-6" onClick={() => setOpenMenu(null)}>
+    <div className="space-y-6">
       <PageHeader
         title="Staff Management"
         description={`${pagination?.total ?? '—'} team members`}

@@ -4,6 +4,7 @@ import { paymentAPI } from '../../api/endpoints';
 import { Button } from '../ui/button';
 import { toast } from '../ui/toast';
 import { formatDate } from '../../lib/utils';
+import { useModal } from '../../hooks/useModal';
 
 const inputClass = 'h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -27,6 +28,7 @@ function normalizeItems(items) {
 }
 
 export default function InvoicePreviewModal({ payment, onClose, onGenerated }) {
+  const modal = useModal({ onClose, label: 'Invoice preview' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [invoice, setInvoice] = useState(null);
@@ -119,7 +121,7 @@ export default function InvoicePreviewModal({ payment, onClose, onGenerated }) {
   if (!payment) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
+    <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
       <div className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl">
         <div className="flex items-center justify-between border-b border-border px-5 py-3">
           <div>

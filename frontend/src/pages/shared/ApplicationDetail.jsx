@@ -36,6 +36,8 @@ import {
   WORKFLOW_STAGES, EMGS_STAGES, APPLICATION_STATUSES,
   POST_EVAL_UNLOCK_PCT, POST_EVAL_STAGES, postEvalIndex,
 } from '../../lib/utils';
+import { useConfirm } from '../../components/ui/confirm';
+import { useModal } from '../../hooks/useModal';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -161,6 +163,7 @@ function WorkflowTimeline({ app }) {
 // ─── File upload modal ────────────────────────────────────────────────────────
 
 function FileUploadModal({ title, onClose, onUpload, uploading }) {
+  const modal = useModal({ onClose, label: title });
   const [file, setFile] = useState(null);
 
   const handleUpload = () => {
@@ -169,7 +172,7 @@ function FileUploadModal({ title, onClose, onUpload, uploading }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-sm rounded-xl bg-background shadow-2xl border border-border">
         <div className="border-b border-border px-5 py-4">
           <h2 className="text-sm font-semibold">{title}</h2>
@@ -229,6 +232,7 @@ function EmgsModal({ current, onClose, onUpdate, saving }) {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function ApplicationDetail() {
+  const ask = useConfirm();
   const { id } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -259,7 +263,9 @@ export default function ApplicationDetail() {
   const [showEmgsModal, setShowEmgsModal] = useState(false);
   const [editingPostEval, setEditingPostEval] = useState(false);
   const [previewFile, setPreviewFile] = useState(null); // { url, label }
+  const fileModal = useModal({ open: !!previewFile, onClose: () => setPreviewFile(null), label: previewFile?.label || 'File preview' });
   const [emailPreview, setEmailPreview] = useState(null);
+  const emailModal = useModal({ open: !!emailPreview, onClose: () => setEmailPreview(null), label: 'Offer letter email preview' });
   const [emailPreviewWidth, setEmailPreviewWidth] = useState('desktop');
   const [showEmgsPaymentSetup, setShowEmgsPaymentSetup] = useState(false);
 
@@ -461,7 +467,7 @@ export default function ApplicationDetail() {
 
   const handleCommissionStatus = async (status) => {
     const verb = status === 'PAID' ? 'paid' : 'eligible';
-    if (!window.confirm(`Mark commission as ${verb}? This notifies the agent/staff via WhatsApp (if enabled).`)) return;
+    if (!(await ask({ title: `Mark commission as ${verb}?`, description: 'This notifies the agent or staff by WhatsApp when it is enabled.', confirmLabel: 'Confirm' }))) return;
     setProcessing(true);
     try {
       const res = await applicationAPI.setCommissionStatus(id, status);
@@ -559,7 +565,7 @@ export default function ApplicationDetail() {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('Delete this application? It can be restored from Restore.')) return;
+    if (!(await ask({ title: 'Delete this application?', description: 'It can be restored from Restore.', confirmLabel: 'Delete', tone: 'danger' }))) return;
     setProcessing(true);
     try {
       await applicationAPI.delete(id);
@@ -811,7 +817,7 @@ export default function ApplicationDetail() {
         />
       )}
       {emailPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div {...emailModal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
           <div className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
               <div><p className="font-semibold">Offer Letter Issued Email Preview</p><p className="text-xs text-muted-foreground">{emailPreview.subject} · {emailPreview.recipient.type}: {emailPreview.recipient.email}</p></div>
@@ -826,7 +832,7 @@ export default function ApplicationDetail() {
       )}
       {/* File Preview Modal */}
       {previewFile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div {...fileModal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <div className="flex w-full max-w-4xl flex-col rounded-2xl border border-border bg-background shadow-2xl overflow-hidden" style={{ height: '90vh' }}>
             <div className="flex items-center justify-between border-b border-border px-5 py-4 flex-shrink-0">
               <div className="flex items-center gap-3">

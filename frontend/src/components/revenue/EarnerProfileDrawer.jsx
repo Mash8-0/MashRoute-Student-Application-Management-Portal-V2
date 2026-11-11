@@ -5,6 +5,7 @@ import { revenueAPI } from '../../api/endpoints';
 import { Button } from '../ui/button';
 import { toast } from '../ui/toast';
 import { money, label } from '../../lib/revenue';
+import { useModal } from '../../hooks/useModal';
 
 function Tile({ label: text, value, tone }) {
   return (
@@ -16,6 +17,7 @@ function Tile({ label: text, value, tone }) {
 }
 
 export default function EarnerProfileDrawer({ type, id, isAdmin, onClose }) {
+  const modal = useModal({ onClose, label: 'Earner profile' });
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -25,7 +27,7 @@ export default function EarnerProfileDrawer({ type, id, isAdmin, onClose }) {
   }, [type, id]);
 
   return (
-    <div className="fixed inset-0 z-[90] flex justify-end bg-black/60 backdrop-blur-sm">
+    <div {...modal} className="fixed inset-0 z-[90] flex justify-end bg-black/60 backdrop-blur-sm">
       <div className="flex h-full w-full max-w-lg flex-col overflow-auto border-l border-border bg-background shadow-2xl">
         <div className="sticky top-0 flex items-center justify-between border-b border-border bg-background/95 px-5 py-4">
           <div><p className="font-semibold">{profile?.name || 'Earnings Profile'}</p><p className="text-xs text-muted-foreground">{profile?.role}{profile?.category ? ` · ${label(profile.category)}` : ''}</p></div>

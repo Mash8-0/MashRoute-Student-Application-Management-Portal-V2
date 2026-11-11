@@ -11,6 +11,7 @@ import { Badge } from '../../components/ui/badge';
 import { useAuthStore } from '../../store/authStore';
 import { formatDate } from '../../lib/utils';
 import { toast } from '../../components/ui/toast';
+import { useConfirm } from '../../components/ui/confirm';
 
 const tabs = [
   { value: 'students', label: 'Students', icon: GraduationCap },
@@ -18,6 +19,7 @@ const tabs = [
 ];
 
 export default function Restore() {
+  const ask = useConfirm();
   const { user } = useAuthStore();
   const [activeTab, setActiveTab] = useState('students');
   const [rows, setRows] = useState([]);
@@ -55,7 +57,7 @@ export default function Restore() {
     const label = activeTab === 'students'
       ? record.fullName || 'this student'
       : record.referenceNo || 'this application';
-    if (!window.confirm(`Restore ${label}?`)) return;
+    if (!(await ask({ title: `Restore ${label}?`, confirmLabel: 'Restore' }))) return;
 
     try {
       if (activeTab === 'students') {
@@ -75,8 +77,8 @@ export default function Restore() {
     const label = activeTab === 'students'
       ? record.fullName || 'this student'
       : record.referenceNo || 'this application';
-    const typed = window.prompt(`Permanently delete ${label}? This cannot be undone.\n\nType DELETE to confirm.`);
-    if (typed !== 'DELETE') return;
+    const confirmed = await ask({ title: `Permanently delete ${label}?`, description: 'This cannot be undone.', typeToConfirm: 'DELETE', confirmLabel: 'Delete permanently', tone: 'danger' });
+    if (!confirmed) return;
 
     try {
       if (activeTab === 'students') {

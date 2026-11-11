@@ -13,6 +13,8 @@ import { toast } from '../../components/ui/toast';
 import { COURSE_LEVELS, LEVEL_LABELS } from '../../lib/universityData';
 import { AGENT_CATEGORIES, formatCommission, COMMISSION_RELEASE_OPTIONS, releaseLabel, PAYOUT_METHODS } from '../../lib/agentCategories';
 import { UniversityModal, CoursesModal } from './Universities';
+import { useConfirm } from '../../components/ui/confirm';
+import { useModal } from '../../hooks/useModal';
 
 function InfoRow({ icon: Icon, label, value, href }) {
   if (!value) return null;
@@ -40,6 +42,7 @@ const cloneRows = (rows) => (rows || blankRows()).map((r) => ({ ...r }));
 
 // Tenant admin sets commission: pick a level → select course(s) → set rates → apply.
 function CommissionModal({ university, initialRows, initialPolicy, onClose, onSaved }) {
+  const modal = useModal({ onClose, label: 'Commission structure' });
   const courses = Array.isArray(university?.courses) ? university.courses : [];
   const levelsWithCourses = COURSE_LEVELS.filter((lvl) => courses.some((c) => c.level === lvl));
 
@@ -148,7 +151,7 @@ function CommissionModal({ university, initialRows, initialPolicy, onClose, onSa
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div {...modal} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-xl border border-border bg-background shadow-2xl">
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <div className="min-w-0">
@@ -318,6 +321,7 @@ function CommissionModal({ university, initialRows, initialPolicy, onClose, onSa
 }
 
 export default function UniversityDetail() {
+  const ask = useConfirm();
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuthStore();
@@ -382,7 +386,7 @@ export default function UniversityDetail() {
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Remove ${univ.name}?`)) return;
+    if (!(await ask({ title: `Remove ${univ.name}?`, confirmLabel: 'Remove', tone: 'danger' }))) return;
     setDeleting(true);
     try {
       await universityAPI.delete(id);

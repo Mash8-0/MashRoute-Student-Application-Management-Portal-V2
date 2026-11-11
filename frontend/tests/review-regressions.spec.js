@@ -275,8 +275,10 @@ test('source entitlement review submission reconciles a lost response and leaves
   await page.route('**/api/v1/finance/ledger/operations/**', route => json(route, { status: 'COMMITTED', kind: 'REQUEST_APPROVAL', result: { id: 'pending-earning-review' } }));
   await page.goto('/finance');
   await page.getByRole('navigation', { name: 'Finance sections' }).getByRole('link', { name: 'Agent/staff earnings', exact: true }).click();
-  page.once('dialog', dialog => dialog.accept('Verified commission calculation'));
   await page.getByRole('button', { name: 'APPROVED', exact: true }).click();
+  const reasonDialog = page.getByRole('dialog', { name: 'Record this change' });
+  await reasonDialog.getByLabel('Reason or evidence').fill('Verified commission calculation');
+  await reasonDialog.getByRole('button', { name: 'Record', exact: true }).click();
   const review = page.getByRole('region', { name: 'Second approval required' });
   await review.getByRole('button', { name: 'Submit for second approval' }).click();
   await expect(review.getByRole('alert')).toContainText('Submission is unconfirmed');

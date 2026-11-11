@@ -71,7 +71,7 @@ export default function Dashboard() {
       <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle>Recent applications</CardTitle>
-          <Link to="/applications" className="flex items-center gap-1 text-xs font-medium text-primary hover:underline dark:text-indigo-300">View all <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
+          <Link to="/applications" className="link-target gap-1 text-xs font-medium text-primary hover:underline dark:text-indigo-300">View all <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
         </CardHeader>
         <CardContent className="p-0">
           {!data ? <div className="space-y-3 p-6">{[0, 1, 2, 3].map((row) => <Skeleton key={row} className="h-12 rounded-lg" />)}</div>
@@ -88,7 +88,7 @@ export default function Dashboard() {
       <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle>Staff workload</CardTitle>
-          <Link to="/users" className="flex items-center gap-1 text-xs font-medium text-primary hover:underline dark:text-indigo-300">Manage staff <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
+          <Link to="/users" className="link-target gap-1 text-xs font-medium text-primary hover:underline dark:text-indigo-300">Manage staff <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
         </CardHeader>
         <CardContent>
           {!data ? <div className="space-y-3">{[0, 1, 2, 3].map((row) => <Skeleton key={row} className="h-10 rounded-lg" />)}</div>

@@ -19,7 +19,7 @@ export default function StudentHeader({ student, documents, activeApplications, 
   const source = student.sourceAgent?.displayName || SOURCE_LABEL[student.sourceType] || 'Needs review';
   const counsellor = student.assignedStaff ? `${student.assignedStaff.firstName} ${student.assignedStaff.lastName}` : 'Unassigned';
   return <header className="space-y-4">
-    <Link to="/students" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"><ArrowLeft size={14} aria-hidden="true" />All students</Link>
+    <Link to="/students" className="link-target gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"><ArrowLeft size={14} aria-hidden="true" />All students</Link>
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 items-start gap-4">
         <StudentAvatar student={student} documents={documents} size="lg" className="shrink-0" />

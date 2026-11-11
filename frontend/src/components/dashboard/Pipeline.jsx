@@ -15,7 +15,7 @@ export default function Pipeline({ byStatus, summary, loading }) {
   return <section aria-labelledby="pipeline-heading" data-testid="pipeline" className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-5">
     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <h2 id="pipeline-heading" className="text-base font-semibold">Pipeline</h2>
-      <p className="text-xs text-muted-foreground">{loading ? 'Loading…' : <><span className="tabular-nums">{(known + otherCount).toLocaleString()}</span> applications{summary?.totalStudents != null && <> · <span className="tabular-nums">{summary.totalStudents.toLocaleString()}</span> students</>} · <Link to="/applications" className="font-medium text-primary hover:underline dark:text-indigo-300">All applications</Link></>}</p>
+      <p className="text-xs text-muted-foreground">{loading ? 'Loading…' : <><span className="tabular-nums">{(known + otherCount).toLocaleString()}</span> applications{summary?.totalStudents != null && <> · <span className="tabular-nums">{summary.totalStudents.toLocaleString()}</span> students</>} · <Link to="/applications" className="link-target font-medium text-primary hover:underline dark:text-indigo-300">All applications</Link></>}</p>
     </div>
     <ul className="grid grid-cols-3 gap-2 md:grid-cols-5 xl:grid-cols-[repeat(11,minmax(0,1fr))]">
       {tiles.map(([stage, count, label]) => <li key={label}>

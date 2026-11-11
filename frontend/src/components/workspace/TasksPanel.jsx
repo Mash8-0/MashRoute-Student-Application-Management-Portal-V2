@@ -133,7 +133,7 @@ export default function TasksPanel({ studentId, applicationId }) {
             {row.description && <p className="text-sm">{row.description}</p>}
             {row.applicationId && (
               <Link
-                className="text-sm text-primary underline"
+                className="link-target text-sm text-primary underline"
                 to={`/applications/${row.applicationId}`}
               >
                 Open application

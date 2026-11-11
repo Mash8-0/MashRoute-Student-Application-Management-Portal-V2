@@ -83,7 +83,7 @@ export default function FinanceStatement({ report, filters, range, onRecords, ca
             </div>
           </div>
           <div className="mt-3 min-h-5">{!loading && (change ? <Change value={change.profit} comparison={comparison} /> : <span className="on-navy-muted text-xs">{filters.from ? 'No comparable previous period' : 'All time · no comparison'}</span>)}</div>
-          <button type="button" onClick={() => onRecords('netOperatingProfit')} disabled={loading} aria-label="View records for Net operating profit" className="on-navy-link mt-4 inline-flex items-center gap-1.5 rounded text-xs font-medium hover:underline disabled:opacity-50">View records<ArrowRight size={13} aria-hidden="true" /></button>
+          <button type="button" onClick={() => onRecords('netOperatingProfit')} disabled={loading} aria-label="View records for Net operating profit" className="on-navy-link mt-4 inline-flex min-h-8 items-center gap-1.5 rounded text-xs font-medium hover:underline disabled:opacity-50">View records<ArrowRight size={13} aria-hidden="true" /></button>
         </div>
         <div className="min-w-0 divide-y divide-white/10 rounded-xl bg-white/[0.04] p-1.5 ring-1 ring-white/10" role="group" aria-label="What makes up the profit">
           <Figure metric="companyRevenue" label="Earned revenue" sub="Commission earned in the period" value={bucket?.companyRevenue} currency={currency} change={change?.revenue} comparison={comparison} loading={loading} onRecords={onRecords} />

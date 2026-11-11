@@ -187,6 +187,11 @@
   }
 }
 
+@layer components {
+  /* A text link that is a control of its own (not a word inside a sentence) gets a comfortable height to tap. */
+  .link-target { @apply inline-flex min-h-8 items-center; }
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

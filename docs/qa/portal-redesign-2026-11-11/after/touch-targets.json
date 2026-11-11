@@ -1,0 +1,70 @@
+{
+  "viewport": "390x844 touch",
+  "criterion": "WCAG 2.5.8 target size (minimum 24x24 CSS px)",
+  "measuredAt": "2026-11-11T19:36:14.537Z",
+  "pages": [
+    {
+      "path": "/",
+      "controls": 22,
+      "under24": [],
+      "under44": 14,
+      "smallest": 32
+    },
+    {
+      "path": "/login",
+      "controls": 7,
+      "under24": [],
+      "under44": 3,
+      "smallest": 32
+    },
+    {
+      "path": "/dashboard",
+      "controls": 27,
+      "under24": [],
+      "under44": 9,
+      "smallest": 32
+    },
+    {
+      "path": "/finance",
+      "controls": 30,
+      "under24": [],
+      "under44": 15,
+      "smallest": 28
+    },
+    {
+      "path": "/finance?tab=claims",
+      "controls": 22,
+      "under24": [],
+      "under44": 14,
+      "smallest": 32
+    },
+    {
+      "path": "/students/bd459bbc-7d9e-409b-bd73-8d05d3c9f7ad",
+      "controls": 34,
+      "under24": [],
+      "under44": 31,
+      "smallest": 28
+    },
+    {
+      "path": "/applications",
+      "controls": 11,
+      "under24": [],
+      "under44": 7,
+      "smallest": 36
+    },
+    {
+      "path": "/applications/new",
+      "controls": 19,
+      "under24": [],
+      "under44": 16,
+      "smallest": 32
+    },
+    {
+      "path": "/applications/0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "controls": 54,
+      "under24": [],
+      "under44": 54,
+      "smallest": 32
+    }
+  ]
+}

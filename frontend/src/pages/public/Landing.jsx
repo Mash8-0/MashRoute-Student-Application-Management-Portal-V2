@@ -88,7 +88,7 @@ export default function Landing() {
           <div>
             <h2 id="contact-title" tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none sm:text-3xl">Talk to us</h2>
             <ul className="mt-4 space-y-2 text-sm">
-              <li className="flex items-center gap-2"><Mail size={16} className="text-muted-foreground" aria-hidden="true" /><a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-primary underline-offset-4 hover:underline dark:text-indigo-300">{SUPPORT_EMAIL}</a></li>
+              <li className="flex items-center gap-2"><Mail size={16} className="text-muted-foreground" aria-hidden="true" /><a href={`mailto:${SUPPORT_EMAIL}`} className="link-target font-medium text-primary underline-offset-4 hover:underline dark:text-indigo-300">{SUPPORT_EMAIL}</a></li>
               {SUPPORT_PHONE && <li className="flex items-center gap-2"><Phone size={16} className="text-muted-foreground" aria-hidden="true" /><a href={`tel:${SUPPORT_PHONE.replace(/[^+\d]/g, '')}`} className="font-medium">{SUPPORT_PHONE}</a></li>}
               {OFFICE && <li className="flex items-center gap-2"><MapPin size={16} className="text-muted-foreground" aria-hidden="true" />{OFFICE}</li>}
             </ul>
@@ -105,9 +105,9 @@ export default function Landing() {
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
         <Wordmark />
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-          <Link to="/login" className="rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Sign in</Link>
-          <Link to="/signup" className="rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Register your agency</Link>
-          {SECTIONS.map(({ id, label }) => <a key={id} href={`#${id}`} onClick={(event) => { event.preventDefault(); goTo(id); }} className="rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{label}</a>)}
+          <Link to="/login" className="link-target rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Sign in</Link>
+          <Link to="/signup" className="link-target rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Register your agency</Link>
+          {SECTIONS.map(({ id, label }) => <a key={id} href={`#${id}`} onClick={(event) => { event.preventDefault(); goTo(id); }} className="link-target rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{label}</a>)}
         </nav>
         <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} MashRoute</p>
       </div>

@@ -31,7 +31,7 @@ function Completion({ studentId, completion }) {
         <ul className="mt-1.5 space-y-1">
           {issues.slice(0, SHOWN_GAPS).map((issue) => <li key={issue.field}><Link to={fixTo(studentId, issue)} className="group flex items-center justify-between gap-2 rounded-md py-1 text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring dark:text-indigo-300"><span className="min-w-0 break-words">{issue.label}</span><ChevronRight size={14} className="shrink-0" aria-hidden="true" /><span className="sr-only">in {STEPS[issue.step]}</span></Link></li>)}
         </ul>
-        {issues.length > SHOWN_GAPS && <Link to={`/students/${studentId}/edit?step=5`} className="mt-1 inline-block text-xs font-medium text-muted-foreground hover:text-foreground hover:underline">See all {issues.length}</Link>}
+        {issues.length > SHOWN_GAPS && <Link to={`/students/${studentId}/edit?step=5`} className="link-target text-xs font-medium text-muted-foreground hover:text-foreground hover:underline">See all {issues.length}</Link>}
       </div>}
   </div>;
 }
@@ -58,7 +58,7 @@ export default function WorkspaceOverview({ studentId, section = 'overview' }) {
       <div className="rounded-xl border border-border bg-card p-4 shadow-card">
         <p className="text-sm text-muted-foreground">Active applications</p>
         <p className="mt-1 text-2xl font-semibold tabular-nums">{data.activeApplicationCount}</p>
-        <Link to="?tab=applications" replace className="mt-3 inline-block text-sm text-primary hover:underline dark:text-indigo-300">View applications</Link>
+        <Link to="?tab=applications" replace className="link-target mt-2 text-sm text-primary hover:underline dark:text-indigo-300">View applications</Link>
       </div>
       <div className="rounded-xl border border-border bg-card p-4 shadow-card">
         <p className="text-sm text-muted-foreground">Next action</p>

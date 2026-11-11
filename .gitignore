@@ -49,3 +49,7 @@ npm-debug.log*
 # Browser test artifacts (reviewed screenshots live in docs/qa)
 frontend/test-results/
 frontend/playwright-report/
+
+# Playwright run folders for the redesign specs (reviewed captures live in docs/qa/portal-redesign-2026-11-11/after)
+docs/qa/portal-redesign-2026-11-11/browser-artifacts/
+docs/qa/portal-redesign-2026-11-11/browser-results.json

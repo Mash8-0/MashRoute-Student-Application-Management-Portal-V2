@@ -83,7 +83,7 @@ export default function Login() {
         {(a11y) => <Input {...a11y} {...register('email')} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@company.com" className="h-11" />}
       </Field>
       <Field label="Password" error={errors.password?.message}
-        action={<Link to="/forgot-password" className="rounded text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-indigo-300">Forgot password?</Link>}>
+        action={<Link to="/forgot-password" className="link-target rounded text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-indigo-300">Forgot password?</Link>}>
         {(a11y) => <PasswordInput {...a11y} {...register('password')} autoComplete="current-password" className="h-11" />}
       </Field>
 

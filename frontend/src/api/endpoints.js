@@ -262,7 +262,8 @@ export const whatsappAPI = {
 
 // ─── Analytics ────────────────────────────────────────────────────────────────
 export const analyticsAPI = {
-  dashboard: () => api.get('/analytics/dashboard'),
+  dashboard: (config) => api.get('/analytics/dashboard', config),
+  attention: (config) => api.get('/analytics/attention', config),
   global: () => api.get('/analytics/global'),
   notifications: () => api.get('/analytics/notifications'),
   markNotificationRead: (id) => api.patch(`/analytics/notifications/${id}/read`),

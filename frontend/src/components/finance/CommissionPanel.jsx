@@ -1,5 +1,5 @@
 import { ArrowDownLeft, Banknote, Check, CheckCircle2, CornerDownRight, ExternalLink, FileCheck2, FileText, FolderOpen, TrendingUp } from 'lucide-react';
-import RecordLink from './RecordLink';
+import RecordLink from '../common/RecordLink';
 import { Link } from 'react-router-dom';
 import { Button } from '../ui/button';
 import { cn } from '../../lib/utils';

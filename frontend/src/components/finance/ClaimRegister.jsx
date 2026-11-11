@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQueryParams } from '../../hooks/useQueryParams';
 import { ChevronDown } from 'lucide-react';
 import { Button, buttonVariants } from '../ui/button';
-import RecordLink from './RecordLink';
+import RecordLink from '../common/RecordLink';
 import { LoadingState } from '../ui/loading';
 import Expandable from '../ui/Expandable';
 import EmptyState from '../common/EmptyState';

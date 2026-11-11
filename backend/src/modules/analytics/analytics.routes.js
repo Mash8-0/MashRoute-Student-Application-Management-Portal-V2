@@ -49,7 +49,8 @@ router.get('/dashboard', authorize('SUPER_ADMIN','TENANT_ADMIN'), asyncHandler(a
         id: true,
         firstName: true,
         lastName: true,
-        _count: { select: { assignedApplications: true } },
+        // Workload is what is still open: removed and finished applications are not work.
+        _count: { select: { assignedApplications: { where: { deletedAt: null, status: { notIn: ['COMPLETED', 'REJECTED'] } } } } },
       },
     }),
     // Last 6 months application volume (tenant-scoped when applicable)
@@ -97,6 +98,11 @@ router.get('/dashboard', authorize('SUPER_ADMIN','TENANT_ADMIN'), asyncHandler(a
     agentPerformance,
     monthlyApplications,
   });
+}));
+
+// Applications that need an administrator's attention, with the exact missing documents and sections
+router.get('/attention', authorize('SUPER_ADMIN', 'TENANT_ADMIN'), asyncHandler(async (req, res) => {
+  return ApiResponse.success(res, await require('./attention').attention(req.tenantId));
 }));
 
 // Super admin global stats

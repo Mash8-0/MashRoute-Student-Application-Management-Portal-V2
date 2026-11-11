@@ -279,11 +279,12 @@ export default function ProfileDocuments({
         key={type}
         id={`documents.${type === "MOI_CERTIFICATE" || Object.values(ENGLISH_TYPES).includes(type) ? "ENGLISH" : type}`}
         tabIndex={-1}
+        aria-labelledby={`upload-heading-${type}`}
         className="profile-upload-card"
       >
         <div className="profile-upload-heading">
           <Icon size={18} aria-hidden="true" />
-          <h3>{label}</h3>
+          <h3 id={`upload-heading-${type}`}>{label}</h3>
           <span
             className={`profile-upload-badge ${received ? "uploaded" : required ? "required" : ""}`}
           >

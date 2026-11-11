@@ -1,6 +1,7 @@
 import { LoadingState } from "../../components/ui/loading";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { useQueryParams } from "../../hooks/useQueryParams";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { studentAPI, agentAPI } from "../../api/endpoints";
 import api from "../../api/axios";
@@ -153,7 +154,7 @@ const stepFor = (field) =>
 export default function StudentForm() {
   const { id } = useParams(),
     navigate = useNavigate(),
-    [params] = useSearchParams(),
+    [params, updateParams] = useQueryParams(),
     user = useAuthStore((s) => s.user);
   const admin = ["TENANT_ADMIN", "SUPER_ADMIN"].includes(user?.role),
     registered = user?.role === "REGISTERED_AGENT";
@@ -269,6 +270,24 @@ export default function StudentForm() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [state, uploading]);
+  // A link such as /students/:id/edit?step=5&focus=documents.PASSPORT (from the dashboard or the profile overview) opens that
+  // section and puts focus on the exact field or upload. The content may still be arriving, so look for it for a moment.
+  const focusTarget = params.get("focus");
+  useEffect(() => {
+    if (!focusTarget || state === "Loading…") return undefined;
+    let tries = 0,
+      timer = 0;
+    const look = () => {
+      const target = document.getElementById(focusTarget);
+      if (target) {
+        target.scrollIntoView({ block: "center" });
+        target.focus({ preventScroll: true });
+        updateParams({ focus: null });
+      } else if (tries++ < 30) timer = setTimeout(look, 100);
+    };
+    look();
+    return () => clearTimeout(timer);
+  }, [focusTarget, state, step]);
   if (state === "Loading…")
     return (
       <LoadingState
@@ -301,6 +320,7 @@ export default function StudentForm() {
   const go = (next, field) => {
     const previousFocus = document.activeElement;
     setStep(next);
+    updateParams({ step: next, focus: null });
     if (field)
       requestAnimationFrame(() => {
         // Do not steal focus if the user has already moved to another control.

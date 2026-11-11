@@ -1,82 +1,22 @@
 import { test, expect } from '@playwright/test';
 
-const apiURL = process.env.PLAYWRIGHT_API_URL || 'http://127.0.0.1:3001/api/v1';
-const metrics = [
-  ['netOperatingProfit', 'Net operating profit'],
-  ['companyRevenue', 'Earned revenue'],
-  ['totalRecognizedExpenses', 'Recognized expenses'],
-  ['commissionReceivable', 'Outstanding university commissions'],
-];
-const permissions = ['READ', 'RECORD', 'APPROVE', 'PAY', 'REVERSE', 'CONFIGURE'];
-const actor = (role = 'TENANT_ADMIN', tenantId = 'dashboard-tenant') => ({ id: `dashboard-${role}`, role, tenantId, firstName: 'Synthetic', lastName: 'Review', email: 'finance-dashboard@example.invalid', tenant: { id: tenantId, name: 'Dashboard review company', status: 'ACTIVE' } });
-const json = (route, data) => route.fulfill({ json: { success: true, data } });
-const money = (value, currency = 'MYR') => {
-  const [whole, fraction = '00'] = String(value).split('.');
-  return `${currency} ${BigInt(whole).toLocaleString('en-MY')}.${fraction.padEnd(2, '0')}`;
-};
-const amount = value => money(value).slice(4);
-
-async function seedSession(page, auth, info) {
-  await page.addInitScript(({ auth, theme }) => {
-    localStorage.setItem('mashroute-auth', JSON.stringify({ state: { user: auth.user, accessToken: auth.accessToken, isAuthenticated: true }, version: 0 }));
-    localStorage.setItem('mashroute-theme', theme);
-  }, { auth, theme: info.project.name.endsWith('dark') ? 'dark' : 'light' });
-}
-
-async function signIn(page, request, info, account = 'admin') {
-  const response = await request.post(`${apiURL}/auth/login`, { data: { email: `${account}@mashroute.example`, password: 'MashRoutePreview!2026' } });
-  expect(response.ok()).toBeTruthy();
-  const auth = (await response.json()).data;
-  await seedSession(page, auth, info);
-  return auth;
-}
-
-function reportFixture(currency = 'MYR', overrides = {}) {
-  const totals = { currency, companyRevenue: '6000.00', netOperatingProfit: '4200.00', totalRecognizedExpenses: '1800.00', operatingExpenses: '800.00', directCosts: '1000.00', commissionReceivable: '1200.00', overdueCommissionReceivable: '200.00', earnedUnbilled: '2400.00', forecastCommission: '1000.00', cashBalance: '2000.00', cashMovement: '1000.00', conditionalEarned: '0.00', universityRemittancePayable: '0.00', ...overrides };
-  const journal = { id: 'journal-earned', reference: 'SYNTHETIC-EARNED-001', kind: 'COMMISSION_RECOGNITION', effectiveAt: '2026-11-05T04:00:00.000Z', reason: 'Verified enrollment', currency, lines: [
-    { id: 'line-revenue', account: 'REVENUE_COMMISSION', debit: '0.00', credit: totals.companyRevenue },
-    { id: 'line-receivable', account: 'COMMISSION_RECEIVABLE', debit: totals.commissionReceivable, credit: '0.00' },
-    { id: 'line-expense', account: 'EXPENSE_OPERATING', debit: totals.operatingExpenses, credit: '0.00' },
-    { id: 'line-direct', account: 'DIRECT_COST', debit: totals.directCosts, credit: '0.00' },
-  ] };
-  return { basis: 'Synthetic journal fixture', from: '2026-11-01T00:00:00.000Z', to: '2026-11-11T23:59:59.999Z', currencies: [totals], journals: [journal], balanceJournals: [journal], forecastComponents: [], profitByApplication: [], aging: [], comparison: { from: '2026-10-21', to: '2026-10-31', currencies: [{ ...totals, companyRevenue: '0.00', netOperatingProfit: '0.00', totalRecognizedExpenses: '0.00' }], deltas: [{ currency, companyRevenue: totals.companyRevenue, netOperatingProfit: totals.netOperatingProfit, totalRecognizedExpenses: totals.totalRecognizedExpenses }] }, cashFlow: [{ date: '2026-11-05', currency, cashIn: '2000.25', cashOut: '500.10' }, { date: '2026-11-06', currency, cashIn: '1000.75', cashOut: '700.90' }] };
-}
-
-function workspaceFixture(count = 7) {
-  const applications = Array.from({ length: count }, (_, index) => ({ id: `application-${index + 1}`, referenceNo: `DASHBOARD-${String(index + 1).padStart(3, '0')}`, universityId: 'university-1', student: { fullName: `Synthetic student ${index + 1}` } }));
-  const components = applications.map((application, index) => ({ id: `component-${index + 1}`, applicationId: application.id, universityId: 'university-1', label: `Registration commission ${index + 1}`, currency: 'MYR', claimEligible: true, unbilledAmount: '900.00', earnedAmount: '1000.00', expectedAmount: '1200.00' }));
-  const readyToClaim = components.map((component, index) => ({ componentId: component.id, applicationId: component.applicationId, universityId: component.universityId, universityName: 'Synthetic International University with a long descriptive campus name', applicationReference: applications[index].referenceNo, componentLabel: component.label, componentKey: component.id, eligible: true, canCreateClaim: true, currency: 'MYR', amount: '900.00', reason: 'Enrollment verified and contract eligibility approved', nextAction: 'CREATE_CLAIM', timeline: [
-    { eventId: `recognition-${index}`, journalId: `history-${index}`, kind: 'RECOGNIZE', title: 'Commission earned', effectiveAt: '2026-11-05T04:00:00.000Z', reference: `HISTORY-${index + 1}`, reason: 'Enrollment evidence checked', currency: 'MYR', amount: '1000.00', revenueEffect: '1000.00', cashMovement: '0.00', lines: [{ account: 'REVENUE_COMMISSION', debit: '0.00', credit: '1000.00' }] },
-    { eventId: `advance-${index}`, journalId: `advance-journal-${index}`, kind: 'ADVANCE_RECEIPT', title: 'Advance cash received', effectiveAt: '2026-11-03T04:00:00.000Z', reference: `ADVANCE-${index + 1}`, currency: 'MYR', amount: '475.00', advanceAmount: '500.00', cashMovement: '475.00', revenueEffect: '0.00', lines: [] },
-    { eventId: `advance-applied-${index}`, parentEventId: `recognition-${index}`, journalId: `history-${index}`, kind: 'ADVANCE_APPLIED', title: 'Advance applied (included in earnings)', effectiveAt: '2026-11-05T04:00:00.000Z', reference: `HISTORY-${index + 1}`, currency: 'MYR', amount: '500.00', isBreakdown: true, revenueEffect: '0.00', cashMovement: '0.00', lines: [] },
-    { eventId: `cancelled-draft-${index}`, journalId: null, kind: 'CLAIM_DRAFT', title: 'Claim draft created', currentStatus: 'CANCELLED', effectiveAt: '2026-11-06T04:00:00.000Z', reference: `CANCELLED-${index + 1}`, currency: 'MYR', amount: '900.00', revenueEffect: '0.00', cashMovement: '0.00', lines: [] },
-  ] }));
-  return { asOf: '2026-11-11T08:00:00.000Z', accounts: [], contracts: [], components, claims: [], receipts: [], expenses: [], templates: [], exceptions: [], applications, universities: [{ id: 'university-1', name: 'Synthetic International University with a long descriptive campus name' }], readyToClaim, controls: { policy: { thresholds: { MYR: null, BDT: null }, version: 0 }, locks: [], approvals: [], permissions, grants: [] }, needsAttention: { overdueClaims: [], pendingApprovals: [], unmatchedPayments: [] } };
-}
-
-async function synthetic(page, info, { workspace = workspaceFixture(), report = reportFixture(), role = 'TENANT_ADMIN' } = {}) {
-  await seedSession(page, { user: actor(role), accessToken: 'synthetic-dashboard-token' }, info);
-  await page.route('**/api/v1/**', route => {
-    const path = new URL(route.request().url()).pathname;
-    if (path.endsWith('/ledger/workspace')) return json(route, workspace);
-    if (path.endsWith('/ledger/permissions')) return json(route, role === 'TENANT_ADMIN' ? permissions : []);
-    if (path.endsWith('/ledger/report')) return json(route, report);
-    if (path.endsWith('/finance/overview') || path.endsWith('/finance/mine')) return json(route, { currencies: [], rows: [], total: 0 });
-    return json(route, []);
-  });
-}
+import { actor, amount, json, metrics, money, permissions, reportFixture, signIn, synthetic, workspaceFixture, figure, financeTab, setFrom } from './finance-fixtures.js';
 
 async function assertLayout(page, info) {
   const summary = page.getByRole('region', { name: 'Finance summary', exact: true });
-  await expect(summary.locator('article')).toHaveCount(4);
+  await expect(summary).toBeVisible();
+  const balances = summary.getByTestId('balances').locator('> div');
+  await expect(balances).toHaveCount(3);
   await summary.evaluate(element => Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {}))));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(await page.locator('main').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
-  const boxes = await summary.locator('article').evaluateAll(elements => elements.map(element => ({ x: element.getBoundingClientRect().x, y: element.getBoundingClientRect().y, width: element.clientWidth, scroll: element.scrollWidth })));
+  const boxes = await balances.evaluateAll(elements => elements.map(element => ({ y: element.getBoundingClientRect().y, width: element.clientWidth, scroll: element.scrollWidth })));
   expect(boxes.every(box => box.scroll <= box.width + 1)).toBe(true);
-  if (info.project.name.startsWith('desktop')) expect(Math.max(...boxes.map(box => box.y)) - Math.min(...boxes.map(box => box.y))).toBeLessThan(2);
-  if (info.project.name.startsWith('tablet')) { expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThan(2); expect(boxes[2].y - boxes[0].y).toBeGreaterThan(50); }
+  const statement = await summary.getByTestId('finance-summary-netOperatingProfit').evaluate(element => ({ width: element.clientWidth, scroll: element.scrollWidth }));
+  expect(statement.scroll).toBeLessThanOrEqual(statement.width + 1);
+  // Three balances share a row from the small breakpoint up and stack on a phone.
   if (info.project.name.startsWith('phone')) expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
+  else expect(Math.max(...boxes.map(box => box.y)) - Math.min(...boxes.map(box => box.y))).toBeLessThan(2);
   expect(await page.locator('html').evaluate(element => element.classList.contains('dark'))).toBe(info.project.name.endsWith('dark'));
 }
 
@@ -93,12 +33,13 @@ test('real API dashboard shows four balances, selected period, cash chart and cu
   await page.goto('/finance');
   const data = (await (await response).json()).data;
   const currentWork = (await (await workspaceResponse).json()).data;
-  await expect(page.getByRole('heading', { name: 'Finance', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Finance', exact: true })).toBeVisible();
   await expect(page.getByTestId('active-role')).toHaveText('tenant admin');
   await expect(page.getByTestId('finance-reporting-period')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Net operating profit', exact: true })).toBeVisible();
   for (const [key, label] of metrics) {
-    const card = page.getByTestId(`finance-summary-${key}`);
-    await expect(card.getByRole('heading', { name: label, exact: true })).toBeVisible();
+    const card = figure(page, key);
+    await expect(page.getByRole('button', { name: `View records for ${label}`, exact: true })).toBeVisible();
     await expect(card.getByTestId('summary-amount')).toHaveText(amount(data.currencies.find(row => row.currency === 'MYR')[key]));
     await expect(card).toContainText('MYR');
   }
@@ -125,13 +66,14 @@ test('long exact balances and a negative profit remain readable without false pe
   const data = reportFixture('MYR', { netOperatingProfit: '-123456789012345.67', companyRevenue: '900719925474099.99', totalRecognizedExpenses: '1024176714486445.66', commissionReceivable: '987654321098765.43' });
   await synthetic(page, info, { report: data });
   await page.goto('/finance');
-  await page.getByLabel('From', { exact: true }).fill('2026-11-01');
-  for (const [key] of metrics) await expect(page.getByTestId(`finance-summary-${key}`).getByTestId('summary-amount')).toHaveText(amount(data.currencies[0][key]));
+  await setFrom(page, '2026-11-01');
+  for (const [key] of metrics) await expect(figure(page, key).getByTestId('summary-amount')).toHaveText(amount(data.currencies[0][key]));
   await expect(page.getByTestId('cash-flow-cash-in')).toContainText('MYR 3,001.00');
   await expect(page.getByTestId('cash-flow-cash-out')).toContainText('MYR 1,201.00');
-  const series = page.getByTestId('cash-flow-chart').locator('path.recharts-line-curve');
+  const series = page.getByTestId('cash-flow-chart').locator('svg[viewBox] path[fill="none"]');
   await expect(series).toHaveCount(2);
-  await expect(series.nth(1)).toHaveAttribute('stroke-dasharray', '6 4');
+  await expect(series.nth(0)).toHaveAttribute('stroke-dasharray', '6 4');
+  await expect(series.nth(1)).not.toHaveAttribute('stroke-dasharray', /.+/);
   expect(await series.nth(0).getAttribute('stroke')).not.toBe(await series.nth(1).getAttribute('stroke'));
   await assertLayout(page, info);
   await expect(page.getByRole('region', { name: 'Finance summary', exact: true })).not.toContainText(/Infinity|NaN|\d[,.\d]*%/);
@@ -145,8 +87,8 @@ test('zero activity shows genuine zero balances and an explicit empty cash chart
   data.journals = []; data.balanceJournals = [];
   await synthetic(page, info, { workspace: workspaceFixture(0), report: data });
   await page.goto('/finance');
-  await page.getByLabel('From', { exact: true }).fill('2026-11-01');
-  for (const [key] of metrics) await expect(page.getByTestId(`finance-summary-${key}`).getByTestId('summary-amount')).toHaveText('0.00');
+  await setFrom(page, '2026-11-01');
+  for (const [key] of metrics) await expect(figure(page, key).getByTestId('summary-amount')).toHaveText('0.00');
   await expect(page.getByTestId('cash-flow-empty')).toContainText('No cash movements recorded for this period.');
   await expect(page.getByTestId('cash-flow-cash-in')).toContainText('MYR 0.00');
   await expect(page.getByTestId('cash-flow-cash-out')).toContainText('MYR 0.00');
@@ -202,10 +144,11 @@ test('summary records, complete ready queue and timeline work by keyboard with f
   await expect(history).toHaveAttribute('aria-expanded', 'true');
   const timeline = queue.getByRole('region', { name: 'Commission history for DASHBOARD-001 · Registration commission 1', exact: true });
   await expect(timeline).toBeVisible();
-  await expect(timeline.locator('ol')).toHaveCount(1);
+  const dated = timeline.getByTestId('commission-history');
+  await expect(dated).toHaveCount(1);
   await expect(timeline).toContainText('HISTORY-1');
   await expect(timeline).toContainText('Enrollment evidence checked');
-  await expect(timeline.locator('li').first()).toContainText('Advance cash received');
+  await expect(dated.locator('li').first()).toContainText('Advance cash received');
   await expect(timeline).toContainText('Included in the earning above; no additional revenue or cash.');
   await expect(timeline).toContainText('Current claim status: cancelled');
   await capture(page, info, 'ready-list-expanded-history');
@@ -215,7 +158,7 @@ test('summary records, complete ready queue and timeline work by keyboard with f
   await expect(history).toBeFocused();
   await queue.getByRole('button', { name: 'Show fewer commissions', exact: true }).click();
   await expect(queue.getByTestId('ready-claim-row')).toHaveCount(5);
-  const claim = queue.getByTestId('ready-claim-row').first().getByRole('button', { name: 'Create university claim', exact: true });
+  const claim = queue.getByTestId('ready-claim-row').first().getByRole('button', { name: /^Create university claim/ });
   await claim.focus();
   await page.keyboard.press('Enter');
   const form = page.getByRole('dialog', { name: 'Create university claim', exact: true });
@@ -254,7 +197,7 @@ test('date and currency changes hide stale figures while same-filter refresh ret
     return json(route, reportFixture(params.get('currency'), { companyRevenue: params.get('currency') === 'BDT' ? '8888.88' : '4444.44' }));
   });
   try {
-    await page.getByLabel('From', { exact: true }).fill('2026-10-01');
+    await setFrom(page, '2026-10-01');
     await expect.poll(() => oldStarted).toBe(true);
     await expect(revenue).not.toContainText('6,000.00');
     await page.getByRole('combobox', { name: 'Currency', exact: true }).selectOption('BDT');
@@ -262,7 +205,7 @@ test('date and currency changes hide stale figures while same-filter refresh ret
     await expect(balance).toHaveText('8,888.88');
     releaseOld();
     await expect(revenue).not.toContainText('999,999.99');
-    await page.getByLabel('From', { exact: true }).fill('2026-11-01');
+    await setFrom(page, '2026-11-01');
     await page.getByRole('combobox', { name: 'Currency', exact: true }).selectOption('MYR');
     await expect(revenue).toContainText('MYR');
     await expect(balance).toHaveText('4,444.44');
@@ -316,11 +259,12 @@ test('needs-attention actions retain the source record and focus inside the next
   workspace.controls.permissions = ['READ'];
   workspace.needsAttention.pendingApprovals = [];
   await page.route('**/api/v1/finance/ledger/permissions', route => json(route, ['READ']));
-  await page.evaluate(async value => {
-    const { useAuthStore } = await import('/src/store/authStore.js');
+  await page.evaluate(async ({ value, url }) => {
+    const { useAuthStore } = await import(url);
     useAuthStore.getState().setAuth(value, 'synthetic-read-token');
-  }, actor('STAFF'));
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  }, { value: actor('STAFF'), url: await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name).find(name => /\/src\/store\/authStore\.js/.test(name))) });
+  await expect(page.getByTestId('active-role')).toHaveText('staff');
+  await financeTab(page, 'Overview').click();
   await page.getByRole('region', { name: 'Needs attention', exact: true }).getByRole('button', { name: 'Unmatched payments', exact: true }).click();
   const readOnly = page.getByRole('dialog', { name: 'Unmatched payments', exact: true });
   await expect(readOnly).toContainText('DASH-RECEIPT-UNMATCHED');
@@ -337,7 +281,7 @@ for (const [account, role] of [['staff', 'staff'], ['agent', 'registered agent']
     await expect(page.getByRole('heading', { name: 'My earnings', exact: true })).toBeVisible();
     await expect(page.getByTestId('active-role')).toHaveText(role);
     await expect(page.getByRole('region', { name: 'Finance summary', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Overview', exact: true })).toHaveCount(0);
+    await expect(financeTab(page, 'Overview')).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Loading financial overview' })).toHaveCount(0);
     expect(companyRequests).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

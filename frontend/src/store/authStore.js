@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { clearScopedQueryCache } from '../hooks/useScopedQuery';
 
 export const useAuthStore = create(
   persist(
@@ -16,8 +17,10 @@ export const useAuthStore = create(
       updateUser: (updates) =>
         set((state) => ({ user: { ...state.user, ...updates } })),
 
-      logout: () =>
-        set({ user: null, accessToken: null, isAuthenticated: false }),
+      logout: () => {
+        clearScopedQueryCache(); // earlier answers never outlive the session that asked for them
+        set({ user: null, accessToken: null, isAuthenticated: false });
+      },
 
       // Convenience getters
       isSuperAdmin: () => get().user?.role === 'SUPER_ADMIN',

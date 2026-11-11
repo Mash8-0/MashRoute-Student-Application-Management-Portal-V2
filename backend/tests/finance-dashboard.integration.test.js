@@ -84,6 +84,7 @@ test('finance dashboard separates period earnings, dated claim balances and curr
     assert.equal(ready.amount, '1000.23');
     assert.equal(ready.universityName, university.name);
     assert.equal(ready.applicationReference, application.referenceNo);
+    assert.equal(ready.studentName, 'Dashboard Student', 'a ready row names its student, so the register identifies the commission without opening it');
     assert.equal(ready.componentLabel, 'University commission');
     assert.equal(ready.eligible, true);
     assert.equal(ready.canCreateClaim, true);

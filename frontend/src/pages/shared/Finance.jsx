@@ -1,148 +1,101 @@
-import { LoadingState } from "../../components/ui/loading";
-import { useEffect, useState } from "react";
-import api from "../../api/axios";
-import { useAuthStore } from "../../store/authStore";
-import { Button } from "../../components/ui/button";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import api from '../../api/axios';
+import { useAuthStore } from '../../store/authStore';
+import { LoadingState } from '../../components/ui/loading';
 import SlidingTabIndicator from '../../components/ui/SlidingTabIndicator';
-import PaymentAccountsSettings from "../../components/settings/PaymentAccountsSettings";
-import AccountDocuments from "../../components/workspace/AccountDocuments";
-import CompanyFinance from "../../components/workspace/CompanyFinance";
-import EntitlementsPanel from "../../components/workspace/EntitlementsPanel";
-import InvoicesPanel from "../../components/workspace/InvoicesPanel";
+import PageHeader from '../../components/common/PageHeader';
+import ErrorState from '../../components/common/ErrorState';
+import PaymentAccountsSettings from '../../components/settings/PaymentAccountsSettings';
+import AccountDocuments from '../../components/workspace/AccountDocuments';
+import CompanyFinance from '../../components/workspace/CompanyFinance';
+import EntitlementsPanel from '../../components/workspace/EntitlementsPanel';
+import InvoicesPanel from '../../components/workspace/InvoicesPanel';
+import MyEarnings from '../../components/finance/MyEarnings';
+import { financeTabs, tabSearch } from '../../components/finance/tabs';
+import { cn } from '../../lib/utils';
+
+const COMPANY_SECTIONS = ['overview', 'claims', 'expenses', 'accounts', 'reports'];
+
 export default function Finance() {
-  const user = useAuthStore(s => s.user);
+  const user = useAuthStore((state) => state.user);
   return <FinanceWorkspace key={`${user?.tenantId}:${user?.id}:${user?.role}`} />;
 }
-function FinanceWorkspace() {
-  const [permissions, setPermissions] = useState([]);
-  const [permissionError, setPermissionError] = useState('');
-  const loadPermissions = () => api.get('/finance/ledger/permissions').then(response => { setPermissions(response.data.data); setPermissionError(''); }).catch(() => setPermissionError('Could not check delegated company finance access.'));
-  useEffect(() => { loadPermissions(); }, []);
-  const admin = ["TENANT_ADMIN", "SUPER_ADMIN"].includes(
-    useAuthStore((s) => s.user?.role),
-  );
-  const [tab, setTab] = useState(admin ? "Overview" : "My earnings"),
-    [data, setData] = useState(null),
-    [loading, setLoading] = useState(true),
-    [error, setError] = useState(""),
-    [page, setPage] = useState(1);
-  const load = () => {
-    setLoading(true);
-    api
-      .get(admin ? "/finance/overview" : "/finance/mine", { params: { page } })
-      .then((r) => setData(r.data.data))
-      .catch((e) =>
-        setError(e.response?.data?.message || "Finance unavailable"),
-      )
-      .finally(() => setLoading(false));
-  };
-  useEffect(load, [admin, page]);
-  const companyAccess = admin || permissions.includes("READ");
-  const tabs = admin
-    ? ["Overview", "University commissions/claims", "Student payments", "Invoices/folios", "Expenses", "Agent/staff earnings", "Accounts/reconciliation", "Reports"]
-    : companyAccess ? ["My earnings", "Overview", "University commissions/claims", "Expenses", "Accounts/reconciliation", "Reports"] : ["My earnings"];
-  return (
-    <div className="space-y-5">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">{companyAccess ? "Finance" : "My earnings"}</h1>
-        <p className="text-sm text-muted-foreground">{companyAccess ? "A clear view of earnings, cash and the next action." : "Your earnings, milestones and payment progress."}</p>
-      </header>
-      {!admin && (
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
-          >
-            Previous
-          </Button>
-          <span>
-            Page {page} · {data?.total || 0} entitlements
-          </span>
-          <Button
-            variant="outline"
-            disabled={page * 20 >= (data?.total || 0)}
-            onClick={() => setPage(page + 1)}
-          >
-            Next
-          </Button>
-        </div>
-      )}
-      <nav aria-label="Finance sections" className="flex gap-2 overflow-x-auto border-b border-border pb-1">
-        {tabs.map((t) => (
-          <Button
-            key={t}
-            variant="ghost"
-            className={`relative shrink-0 rounded-b-none ${tab === t ? 'text-primary' : 'text-muted-foreground'}`}
-            aria-pressed={tab === t}
-            onClick={() => setTab(t)}
-          >
-            {t}
-            {tab === t && <SlidingTabIndicator scope="finance-sections" />}
-          </Button>
-        ))}
-      </nav>
-      {permissionError && <div role="alert" className="text-sm text-destructive">{permissionError} <Button variant="link" onClick={loadPermissions}>Retry access check</Button></div>}
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
-      <div key={tab} className="space-y-5">
-        {loading && tab === "My earnings" && (
-          <LoadingState
-            label="Loading financial overview…"
-            variant={data ? "inline" : "cards"}
-            rows={3}
-          />
-        )}
-        {tab === "My earnings" && (
-          <>
-            <div className="space-y-4">
-              {data?.currencies.map((b) => (
-                <div key={b.currency} className="rounded-xl border p-5">
-                  <h2 className="mb-3 font-semibold">{b.currency}</h2>
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    {Object.entries(b)
-                      .filter(([k]) => k !== "currency")
-                      .map(([k, v]) => (
-                        <div key={k}>
-                          <p className="text-xs capitalize text-muted-foreground">
-                            {k.replace(/([A-Z])/g, " $1")}
-                          </p>
-                          <strong className="text-lg">
-                            {v} {b.currency}
-                          </strong>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-            {data?.policy && (
-              <p className="text-sm text-muted-foreground">{data.policy}</p>
-            )}
-            {data?.legacyRecordsNeedingReconciliation > 0 && (
-              <p className="rounded border p-3 text-sm">
-                {data.legacyRecordsNeedingReconciliation} legacy posted records
-                need reconciliation before inclusion in verified collections.
-              </p>
-            )}
-            {data?.rows?.map((r) => (
-              <div key={r.id} className="rounded border p-3">
-                {r.amount} {r.currency} · {r.status} ·{" "}
-                {r.eligibilityMilestone || "Milestone pending"}
-              </div>
-            ))}
-          </>
-        )}
-        {tab === "Agent/staff earnings" && <EntitlementsPanel onPay={()=>setTab("Expenses")} />}
-        {tab === "Invoices/folios" && <><AccountDocuments/><InvoicesPanel /></>}
-        {tab === "Student payments" && <AccountDocuments/>}
-        {admin && tab === "Accounts/reconciliation" && <PaymentAccountsSettings />}
-        {companyAccess && ["Overview","University commissions/claims","Expenses","Accounts/reconciliation","Reports"].includes(tab) && <CompanyFinance key={tab} section={tab}/>}
 
-      </div>
+// Sections scroll sideways on narrow screens. A soft fade marks each edge that has more beyond it, and the current section is
+// brought into view when it is not (for example after following a link straight to "Reports").
+function TabStrip({ tabs, active, search }) {
+  const strip = useRef(null);
+  const [edges, setEdges] = useState({ start: false, end: false });
+  const measure = useCallback(() => {
+    const element = strip.current;
+    if (element) setEdges({ start: element.scrollLeft > 4, end: element.scrollLeft + element.clientWidth < element.scrollWidth - 4 });
+  }, []);
+  useLayoutEffect(() => {
+    const element = strip.current;
+    if (!element) return undefined;
+    const current = element.querySelector('[aria-current="page"]');
+    if (current) element.scrollLeft = Math.max(0, current.offsetLeft - (element.clientWidth - current.offsetWidth) / 2);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [active, tabs.length, measure]);
+  const fade = `linear-gradient(to right, transparent 0, #000 ${edges.start ? 28 : 0}px, #000 calc(100% - ${edges.end ? 28 : 0}px), transparent 100%)`;
+  // The rule under the tabs spans the content; the strip itself reaches 12 px past it so the first label lines up with the heading
+  // while tabs still scroll under the screen edge on a phone.
+  return <div className="border-b border-border"><nav ref={strip} aria-label="Finance sections" onScroll={measure} style={{ WebkitMaskImage: fade, maskImage: fade }}
+    className="-mx-3 flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    {tabs.map((tab) => {
+      const current = tab.slug === active;
+      return <Link key={tab.slug} to={{ search: search(tab.slug) }} aria-current={current ? 'page' : undefined}
+        className={cn('relative inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-t-md px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+          current ? 'text-primary dark:text-indigo-300' : 'text-foreground/70 hover:text-foreground')}>
+        {tab.label}
+        {current && <SlidingTabIndicator scope="finance-sections" />}
+      </Link>;
+    })}
+  </nav></div>;
+}
+
+function FinanceWorkspace() {
+  const role = useAuthStore((state) => state.user?.role);
+  const admin = ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(role);
+  const [params, setParams] = useSearchParams();
+  const [actionSlot, setActionSlot] = useState(null);
+
+  // Delegated company access is checked once. Administrators already have it, so they skip the request.
+  const [permissions, setPermissions] = useState(null);
+  const [permissionError, setPermissionError] = useState(false);
+  const loadPermissions = useCallback(() => {
+    setPermissionError(false);
+    api.get('/finance/ledger/permissions').then((response) => setPermissions(response.data.data || [])).catch(() => { setPermissions([]); setPermissionError(true); });
+  }, []);
+  useEffect(() => { if (!admin) loadPermissions(); }, [admin, loadPermissions]);
+
+  const companyAccess = admin || !!permissions?.includes('READ');
+  const checkingAccess = !admin && permissions === null;
+  const tabs = useMemo(() => financeTabs({ admin, companyAccess }), [admin, companyAccess]);
+  const requested = params.get('tab');
+  const current = tabs.find((tab) => tab.slug === requested) || tabs[0];
+  // A link straight to a company section must wait for the access check rather than flash the personal view first.
+  const waiting = checkingAccess && requested && requested !== 'my';
+  const search = useCallback((slug) => tabSearch(params, slug), [params]);
+
+  return <div className="space-y-5">
+    <PageHeader title={companyAccess ? 'Finance' : 'My earnings'} actionsRef={setActionSlot}
+      description={companyAccess ? 'Profit, cash and the claims that need following up.' : 'What you have earned, what is still to be paid, and when.'} />
+    {permissionError && <ErrorState compact title="Could not check delegated company finance access" onRetry={loadPermissions} />}
+    {tabs.length > 1 && <TabStrip tabs={tabs} active={current.slug} search={search} />}
+    <div key={current.slug} className="space-y-5">
+      {waiting && <LoadingState label="Checking finance access…" variant="cards" rows={3} />}
+      {!waiting && current.slug === 'my' && <MyEarnings />}
+      {!waiting && current.slug === 'earnings' && <EntitlementsPanel onPay={() => setParams(new URLSearchParams(tabSearch(params, 'expenses')))} />}
+      {!waiting && current.slug === 'invoices' && <><AccountDocuments /><InvoicesPanel /></>}
+      {!waiting && current.slug === 'student-payments' && <AccountDocuments />}
+      {!waiting && admin && current.slug === 'accounts' && <PaymentAccountsSettings />}
+      {!waiting && companyAccess && COMPANY_SECTIONS.includes(current.slug) && <CompanyFinance key={current.slug} section={current.label} actionSlot={actionSlot} />}
     </div>
-  );
+  </div>;
 }

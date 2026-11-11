@@ -1,9 +1,19 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useScopedQuery } from '../../hooks/useScopedQuery';
 import FinanceControls, { ApprovalDetails, FINANCE_CONTROL_ACTIONS, financePermissionFor } from './FinanceControls';
 import FinanceOverview from './FinanceOverview';
 import { financeDate, reportingPeriod } from '../../lib/financeDashboard';
 import { Link } from 'react-router-dom';
+import { useQueryParams } from '../../hooks/useQueryParams';
+import FinanceContextBar from '../finance/FinanceContextBar';
+import RecordsDrawer from '../finance/RecordsDrawer';
+import { Disclosure, Empty, LedgerRow, Section } from '../finance/sections';
+import ErrorState from '../common/ErrorState';
+import { CheckCircle2 } from 'lucide-react';
+import { decimalAmount, minorUnits, money as formatMoneyExact, plural } from '../../lib/financeFormat';
+import { formatStatusLabel } from '../../lib/utils';
+import { resolveRange } from '../finance/periods';
 import api from '../../api/axios';
 import { useAuthStore } from '../../store/authStore';
 import { Button } from '../ui/button';
@@ -174,21 +184,23 @@ const blankTerm = () => ({
   claimCondition: '',
   settlementMethod: 'CLAIM',
 });
-export default function CompanyFinance({ section = 'Overview' }) {
+export default function CompanyFinance({ section = 'Overview', actionSlot = null }) {
   const user = useAuthStore(s => s.user);
-  return <CompanyFinanceWorkspace key={`${user?.tenantId}:${user?.id}`} section={section} />;
+  return <CompanyFinanceWorkspace key={`${user?.tenantId}:${user?.id}`} section={section} actionSlot={actionSlot} />;
 }
 
-function CompanyFinanceWorkspace({ section }) {
+function CompanyFinanceWorkspace({ section, actionSlot }) {
   const user = useAuthStore((s) => s.user),
     storageKey = `finance-operation:${user?.tenantId || 'platform'}:${user?.id}`;
+  const [params, changeFilters] = useQueryParams();
+  const range = useMemo(() => resolveRange(params.get('period'), params.get('from'), params.get('to')), [params]);
+  const filters = useMemo(() => ({
+    currency: params.get('currency') === 'BDT' ? 'BDT' : 'MYR', from: range.from, to: range.to, compare: true,
+    ...(params.get('universityId') ? { universityId: params.get('universityId') } : {}),
+    ...(params.get('applicationId') ? { applicationId: params.get('applicationId') } : {}),
+    ...(params.get('intake') ? { intake: params.get('intake') } : {}),
+  }), [params, range]);
   const [error, setError] = useState(''),
-    [filters, setFilters] = useState({
-      currency: 'MYR',
-      from: '',
-      to: '',
-      compare: true,
-    }),
     [action, setAction] = useState(''),
     [form, setForm] = useState({}),
     [terms, setTerms] = useState([blankTerm()]),
@@ -213,8 +225,8 @@ function CompanyFinanceWorkspace({ section }) {
   const fetchWorkspace = useCallback(async signal => (await api.get('/finance/ledger/workspace', { signal })).data.data, []);
   const fetchReport = useCallback(async signal => (await api.get('/finance/ledger/report', { params: filters, signal })).data.data, [filters]);
   const identity = JSON.stringify([user?.tenantId, user?.id]);
-  const workspaceQuery = useScopedQuery(identity, fetchWorkspace);
-  const reportQuery = useScopedQuery(`${identity}:${JSON.stringify(filters)}`, fetchReport);
+  const workspaceQuery = useScopedQuery(identity, fetchWorkspace, { cache: true });
+  const reportQuery = useScopedQuery(`${identity}:${JSON.stringify(filters)}`, fetchReport, { cache: true });
   const workspace = workspaceQuery.data, report = reportQuery.data;
   const loading = workspaceQuery.loading || reportQuery.loading;
   const loadError = workspaceQuery.error || reportQuery.error;
@@ -488,8 +500,22 @@ function CompanyFinanceWorkspace({ section }) {
       setBusy(false);
     }
   };
-  const money = (value, ccy = filters.currency) => `${ccy} ${value || '0.00'}`;
+  // Exact decimal formatting with grouping; an unexpected value is shown as received rather than hiding the whole page.
+  const money = (value, ccy = filters.currency) => { try { return formatMoneyExact(value || '0.00', ccy); } catch { return `${ccy} ${value}`; } };
+  const issueClaimInvoice = async (claim) => {
+    setBusy(true);
+    try {
+      const draft = await api.post('/invoices/company', { claimId: claim.id, effectiveAt: today() }, { headers: { 'Idempotency-Key': `claim-invoice:${claim.id}` } });
+      await api.post(`/invoices/${draft.data.data.id}/generate`);
+      setMessage('Claim invoice issued. Open Invoices/folios to download it.');
+    } catch (e) {
+      setError(e.response?.data?.message || 'Invoice generation failed; retry uses the existing claim invoice');
+    } finally {
+      setBusy(false);
+    }
+  };
   const canIssueDocuments = ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(user?.role);
+  const primaryAction = { Overview: { kind: 'CREATE_CLAIM', label: 'Create claim' }, 'University commissions/claims': { kind: 'CREATE_CLAIM', label: titles.CREATE_CLAIM }, Expenses: { kind: 'EXPENSE', label: titles.EXPENSE } }[section];
   const canAction = kind => (kind !== 'CREATE_DOCUMENT' || canIssueDocuments) && (workspace?.controls?.permissions || (canIssueDocuments ? ['READ', 'RECORD', 'APPROVE', 'PAY', 'REVERSE', 'CONFIGURE'] : [])).includes(financePermissionFor(kind));
   const quick = (kind, preset = {}) => canAction(kind) && (
     <Button
@@ -507,24 +533,10 @@ function CompanyFinanceWorkspace({ section }) {
     );
   return (
     <div className="space-y-5">
-      {loadError && <div role="alert" className="space-y-2 rounded-lg border border-destructive p-3 text-sm">
-        <p className="text-destructive">{loadError.response?.data?.message || 'Finance could not load. Try again.'}</p>
-        {report && <p>Showing the last successful figures for this selection.</p>}
-        <Button variant="outline" disabled={loading} onClick={load}>Retry finance</Button>
-      </div>}
-      {error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive p-3 text-sm text-destructive"
-        >
-          {error}
-        </p>
-      )}
-      {message && (
-        <p role="status" className="text-sm text-emerald-600">
-          {message}
-        </p>
-      )}
+      {loadError && <ErrorState compact title={loadError.response?.data?.message || 'Finance could not load. Try again.'} message={report ? 'Showing the last successful figures for this selection.' : undefined}
+        onRetry={load} retryLabel="Retry finance" retrying={loading} />}
+      {error && <ErrorState compact title={error} />}
+      {message && <p role="status" className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-sm font-medium text-emerald-700 dark:text-emerald-300"><CheckCircle2 size={16} aria-hidden="true" />{message}</p>}
       {pending && (
         <div className="rounded-xl border bg-muted p-4 text-sm">
           <p>
@@ -535,45 +547,21 @@ function CompanyFinanceWorkspace({ section }) {
           </Button>
         </div>
       )}
+      {/* Each section has at most one primary action, and it lives in the page header. */}
+      {actionSlot && primaryAction && canAction(primaryAction.kind) && createPortal(
+        <Button disabled={!!pending} onClick={() => open(primaryAction.kind)}>{primaryAction.label}</Button>, actionSlot)}
       {['Overview', 'Reports'].includes(section) && (
         <>
-          <div role="region" aria-label="Reporting period" data-testid="finance-reporting-period" className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4 sm:p-5">
-            <div className="mr-auto w-full space-y-1 sm:w-auto sm:pr-5"><p className="text-xs font-medium text-muted-foreground">Reporting period</p><p className="text-sm font-semibold">{reportingPeriod(filters, report)}</p></div>
-            <label className="text-sm">
-              Currency
-              <select
-                aria-label="Currency"
-                className="ml-2 rounded border bg-background p-2"
-                value={filters.currency}
-                onChange={(e) =>
-                  setFilters({ ...filters, currency: e.target.value })
-                }
-              >
-                <option>MYR</option>
-                <option>BDT</option>
-              </select>
-            </label>
-            {['from', 'to'].map((k) => (
-              <label key={k} className="text-sm">
-                {k === 'from' ? 'From' : 'Through'}
-                <Input
-                  type="date"
-                  value={filters[k]}
-                  onChange={(e) =>
-                    setFilters({ ...filters, [k]: e.target.value })
-                  }
-                />
-              </label>
-            ))}
-            {section === 'Reports' && (
-              <>
+          <FinanceContextBar filters={filters} range={range} onChange={changeFilters} loading={reportQuery.loading} updating={reportQuery.updating || workspaceQuery.updating} asOf={workspace?.asOf} onRefresh={load}>
+            {section === 'Reports' && <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
+
                 <label className="text-sm">
                   University
                   <select
                     className="ml-2 rounded border bg-background p-2"
                     value={filters.universityId || ''}
                     onChange={(e) =>
-                      setFilters({ ...filters, universityId: e.target.value })
+                      changeFilters({ universityId: e.target.value })
                     }
                   >
                     <option value="">All universities</option>
@@ -586,7 +574,7 @@ function CompanyFinanceWorkspace({ section }) {
                 </label>
                 <label className="text-sm">
                   Application
-                  <select aria-label="Application filter" className="ml-2 rounded border bg-background p-2" value={filters.applicationId || ''} onChange={event => setFilters({ ...filters, applicationId: event.target.value })}>
+                  <select aria-label="Application filter" className="ml-2 rounded border bg-background p-2" value={filters.applicationId || ''} onChange={event => changeFilters({ applicationId: event.target.value })}>
                     <option value="">All applications</option>
                     {workspace?.applications.map(application => <option key={application.id} value={application.id}>{application.referenceNo}</option>)}
                   </select>
@@ -596,7 +584,7 @@ function CompanyFinanceWorkspace({ section }) {
                   <Input
                     value={filters.intake || ''}
                     onChange={(e) =>
-                      setFilters({ ...filters, intake: e.target.value })
+                      changeFilters({ intake: e.target.value })
                     }
                     placeholder="Exact intake name"
                   />
@@ -615,14 +603,12 @@ function CompanyFinanceWorkspace({ section }) {
                 >
                   Export PDF
                 </Button>
-              </>
-            )}
-            <Button variant="outline" disabled={loading} onClick={load}>Refresh balances</Button>
-            {loading && <RocketLoader label="Refreshing balances…" />}
-          </div>
+
+            </div>}
+          </FinanceContextBar>
           {!report && <p role="status" className="text-sm text-muted-foreground">{loading ? "Loading figures for this selection…" : "Figures are unavailable for this selection."}</p>}
           {section === 'Overview' ? <FinanceOverview
-            key={JSON.stringify(filters)} report={report} workspace={workspace} filters={filters}
+            report={report} workspace={workspace} filters={filters} range={range} queries={{ report: reportQuery, workspace: workspaceQuery }}
             onRecords={showDrilldown} onAction={(kind, preset, trigger) => open(kind, preset, null, trigger)} onEdit={(request, trigger) => open(request.kind, request.payload, request, trigger)}
             canAction={canAction} pending={!!pending} userId={user?.id}
           /> : <>
@@ -762,229 +748,114 @@ function CompanyFinanceWorkspace({ section }) {
       )}
       {section === 'University commissions/claims' && (
         <>
-          <div className="flex flex-wrap gap-2">
-            {[
-              'CONTRACT',
-              'ASSIGN_CONTRACT',
-              'CREATE_CLAIM',
-              'RECEIPT',
-              'ALLOCATE_RECEIPT',
-              'REMIT',
-            ].map((k) => (
-              <span key={k}>{quick(k)}</span>
-            ))}
+          <div role="group" aria-label="More claim actions" className="flex flex-wrap items-center gap-2">
+            {['RECEIPT', 'ALLOCATE_RECEIPT', 'ASSIGN_CONTRACT', 'CONTRACT', 'REMIT'].map((k) => <span key={k}>{quick(k)}</span>)}
           </div>
           <p className="text-sm text-muted-foreground">
-            Expected amounts become income only after an authorized recognition
-            decision. Claims and receipts settle that income.
+            Expected amounts become income only after an authorized recognition decision. Claims and receipts settle that income.
           </p>
-          <h3 className="font-semibold">Application commission schedule</h3>
-          {workspace?.components.map((r) => (
-            <article key={r.id} className="rounded-xl border bg-card p-4">
-              <div className="flex flex-wrap justify-between gap-3">
-                <div>
-                  <h4 className="font-medium">{r.label}</h4>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {
-                      workspace.applications.find(
-                        (a) => a.id === r.applicationId,
-                      )?.referenceNo
-                    }{' '}
-                    · Contract v{r.snapshot.version} ·{' '}
-                    {r.recognitionState.replaceAll('_', ' ')}
-                  </p>
-                </div>
-                <strong>{money(r.expectedAmount, r.currency)}</strong>
-              </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {quick('RECOGNIZE', {
-                  componentId: r.id,
-                  amount: r.expectedAmount,
-                })}
-                {!r.claimEligible &&
-                  quick('CLAIM_ELIGIBILITY', { componentId: r.id })}
-                {r.snapshot.term.settlementMethod === 'RETENTION' &&
-                  quick('RETENTION', { componentId: r.id })}
-                {r.snapshot.term.settlementMethod === 'RETENTION' &&
-                  quick('LINK_RETAINED_INCOME', { componentId: r.id })}
-                {quick('CREDIT_COMMISSION', { componentId: r.id })}
-              </div>
-            </article>
-          ))}
-          {!workspace?.components.length && (
-            <Empty text="Add a university contract, then assign it to an application to build its commission schedule." />
-          )}
-          <h3 className="font-semibold">University claims</h3>
-          {workspace?.claims.map((r) => (
-            <article key={r.id} className="rounded-xl border p-4">
-              <div className="flex flex-wrap justify-between gap-3">
-                <div>
-                  <h4 className="font-medium">{r.reference}</h4>
-                  <p className="text-sm text-muted-foreground">
-                    {r.status.replaceAll('_', ' ')} · Due{' '}
-                    {new Date(r.dueDate).toLocaleDateString()} ·{' '}
-                    {r.lines.length} application lines
-                  </p>
-                </div>
-                {quick('CLAIM_STATUS', { claimId: r.id })}
-              </div>
-              {canIssueDocuments && <Button
-                variant="link"
-                disabled={busy || r.status === 'DRAFT'}
-                onClick={async () => {
-                  setBusy(true);
-                  try {
-                    const draft = await api.post(
-                      '/invoices/company',
-                      { claimId: r.id, effectiveAt: today() },
-                      {
-                        headers: { 'Idempotency-Key': `claim-invoice:${r.id}` },
-                      },
-                    );
-                    await api.post(`/invoices/${draft.data.data.id}/generate`);
-                    setMessage(
-                      'Claim invoice issued. Open Invoices/folios to download it.',
-                    );
-                  } catch (e) {
-                    setError(
-                      e.response?.data?.message ||
-                        'Invoice generation failed; retry uses the existing claim invoice',
-                    );
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                Issue claim invoice
-              </Button>}
-            </article>
-          ))}
+          <Section title="Application commission schedule" description="What each application is expected to earn, and where it stands.">
+            {workspace?.components.map((r) => {
+              const application = workspace.applications.find((a) => a.id === r.applicationId);
+              const owing = Number(r.unbilledAmount) > 0 || Number(r.receivableAmount) > 0;
+              return <LedgerRow key={r.id} title={r.label} amount={money(r.expectedAmount, r.currency)} status={r.recognitionState}
+                meta={[application?.referenceNo, application?.program, `Contract v${r.snapshot.version}`].filter(Boolean).join(' · ')}
+                note={owing ? `${money(r.unbilledAmount, r.currency)} earned and not yet claimed · ${money(r.receivableAmount, r.currency)} claimed and unpaid` : undefined}
+                actions={<>
+                  {quick('RECOGNIZE', { componentId: r.id, amount: r.expectedAmount })}
+                  {!r.claimEligible && quick('CLAIM_ELIGIBILITY', { componentId: r.id })}
+                  {r.snapshot.term.settlementMethod === 'RETENTION' && quick('RETENTION', { componentId: r.id })}
+                  {r.snapshot.term.settlementMethod === 'RETENTION' && quick('LINK_RETAINED_INCOME', { componentId: r.id })}
+                  {quick('CREDIT_COMMISSION', { componentId: r.id })}
+                </>} />;
+            })}
+            {!workspace?.components.length && <Empty title="No commission schedule yet" description="Add a university contract, then assign it to an application to build its commission schedule." />}
+          </Section>
+          <Section title="University claims" description="Claims sent to universities, newest first.">
+            {workspace?.claims.map((r) => {
+              const claimed = r.lines.reduce((sum, line) => sum + minorUnits(line.amount), 0n);
+              const overdue = r.dueDate && !['APPROVED', 'PARTIALLY_APPROVED', 'SETTLED', 'CANCELLED', 'REJECTED'].includes(r.status) && Date.parse(r.dueDate) < Date.now();
+              const waitingForSubmission = r.status === 'DRAFT';
+              return <LedgerRow key={r.id} title={r.reference} amount={money(decimalAmount(claimed), r.currency)} status={r.status}
+                meta={`Due ${financeDate(r.dueDate)}${overdue ? ' · overdue' : ''} · ${plural(r.lines.length, 'application line')}`}
+                actions={<>
+                  {quick('CLAIM_STATUS', { claimId: r.id })}
+                  {canIssueDocuments && <Button variant="outline" size="sm" disabled={busy || waitingForSubmission} aria-describedby={waitingForSubmission ? `invoice-hint-${r.id}` : undefined}
+                    onClick={() => issueClaimInvoice(r)}>Issue claim invoice</Button>}
+                  {canIssueDocuments && waitingForSubmission && <span id={`invoice-hint-${r.id}`} className="text-xs text-muted-foreground">Submit the claim before issuing its invoice.</span>}
+                </>}>
+                <Disclosure label={`Show ${plural(r.lines.length, 'application line')}`}>
+                  <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+                    {r.lines.map((line) => {
+                      const application = workspace.applications.find((a) => a.id === line.applicationId);
+                      return <li key={line.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-3 py-2">
+                        <span className="min-w-0"><span className="font-medium">{application?.referenceNo || 'Application'}</span><span className="block text-xs text-muted-foreground">{[line.snapshot?.term?.label, line.snapshot?.programme, line.snapshot?.intake].filter(Boolean).join(' · ')}</span></span>
+                        <span className="text-right"><span className="financial-value block">{money(line.amount, r.currency)}</span>{line.approvedAmount != null && <span className="financial-value block text-xs text-muted-foreground">{money(line.approvedAmount, r.currency)} approved</span>}</span>
+                      </li>;
+                    })}
+                  </ul>
+                </Disclosure>
+              </LedgerRow>;
+            })}
+            {!workspace?.claims.length && <Empty title="No university claims yet" description="Commission that is earned and eligible appears under Ready to claim on the Overview, where a claim can be created." />}
+          </Section>
         </>
       )}
       {section === 'Expenses' && (
         <>
-          <div className="flex gap-2">{quick('EXPENSE')}</div>
           <p className="text-sm text-muted-foreground">
-            Approve an incurred expense once. Partial payments reduce its
-            payable without reducing profit again.
+            Approve an incurred expense once. Partial payments reduce its payable without reducing profit again.
           </p>
-          {workspace?.expenses.map((r) => (
-            <article className="rounded-xl border p-4" key={r.id}>
-              <div className="flex justify-between">
-                <div>
-                  <h3 className="font-medium">
-                    {r.category} · {r.payee}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {r.classification} · {r.status.replaceAll('_', ' ')}
-                  </p>
-                </div>
-                <strong>{money(r.amount, r.currency)}</strong>
-              </div>
-              <div className="mt-3 flex gap-2">
-                {['DRAFT', 'HELD'].includes(r.status)
-                  ? quick('APPROVE_EXPENSE', { expenseId: r.id })
-                  : ['APPROVED', 'PARTIALLY_PAID'].includes(r.status)
-                    ? quick('PAY_EXPENSE', { expenseId: r.id })
-                    : null}
-                {r.status === 'DRAFT' &&
-                  quick('HOLD_EXPENSE', { expenseId: r.id })}
-                {['DIRECT', 'OPERATING'].includes(r.classification) &&
-                  quick('EXPENSE_TEMPLATE', {
+          <Section title="Expenses" description="Direct costs and operating expenses, newest first.">
+            {workspace?.expenses.map((r) => (
+              <LedgerRow key={r.id} title={`${r.category} · ${r.payee}`} amount={money(r.amount, r.currency)} status={r.status}
+                meta={[formatStatusLabel(r.classification), r.dueDate && `Due ${financeDate(r.dueDate)}`].filter(Boolean).join(' · ')}
+                note={['APPROVED', 'PARTIALLY_PAID', 'PAID'].includes(r.status) && r.payableAmount != null
+                  ? `${money(decimalAmount(minorUnits(r.amount) - minorUnits(r.payableAmount)), r.currency)} paid · ${money(r.payableAmount, r.currency)} still payable` : undefined}
+                actions={<>
+                  {['DRAFT', 'HELD'].includes(r.status) ? quick('APPROVE_EXPENSE', { expenseId: r.id })
+                    : ['APPROVED', 'PARTIALLY_PAID'].includes(r.status) ? quick('PAY_EXPENSE', { expenseId: r.id }) : null}
+                  {r.status === 'DRAFT' && quick('HOLD_EXPENSE', { expenseId: r.id })}
+                  {['DIRECT', 'OPERATING'].includes(r.classification) && quick('EXPENSE_TEMPLATE', {
                     name: r.category,
-                    template: {
-                      classification: r.classification,
-                      category: r.category,
-                      payee: r.payee,
-                      currency: r.currency,
-                      amount: r.amount,
-                      applicationId: r.applicationId,
-                    },
+                    template: { classification: r.classification, category: r.category, payee: r.payee, currency: r.currency, amount: r.amount, applicationId: r.applicationId },
                   })}
-              </div>
-            </article>
-          ))}
-          {!workspace?.expenses.length && (
-            <Empty text="Record your first direct cost or operating expense." />
-          )}
+                </>} />
+            ))}
+            {!workspace?.expenses.length && <Empty title="No expenses recorded" description="Record your first direct cost or operating expense." />}
+          </Section>
           {!!workspace?.templates.length && (
-            <>
-              <h3 className="font-semibold">Recurring templates</h3>
-              <p className="text-sm text-muted-foreground">
-                Create a draft only when a real bill is incurred, then attach
-                its evidence.
-              </p>
-              {workspace.templates.map((t) => (
-                <div
-                  key={t.id}
-                  className="flex flex-wrap justify-between gap-3 rounded border p-3"
-                >
-                  <span>
-                    {t.name} · {t.cadence}
-                  </span>
-                  {quick('EXPENSE', t.template)}
-                </div>
-              ))}
-            </>
+            <Section title="Recurring templates" description="Create a draft only when a real bill is incurred, then attach its evidence.">
+              {workspace.templates.map((t) => <LedgerRow key={t.id} title={t.name} meta={formatStatusLabel(t.cadence)} actions={quick('EXPENSE', t.template)} />)}
+            </Section>
           )}
         </>
       )}
       {section === 'Accounts/reconciliation' && (
         <>
-          <div className="flex flex-wrap gap-2">
-            {[
-              'CREATE_ACCOUNT',
-              'OPENING_BALANCE',
-              'TRANSFER',
-              'RECEIPT',
-              'REFUND_FUNDS',
-              'OWNER_WITHDRAWAL',
-            ].map((k) => (
-              <span key={k}>{quick(k)}</span>
-            ))}
+          <div role="group" aria-label="Account actions" className="flex flex-wrap items-center gap-2">
+            {['CREATE_ACCOUNT', 'OPENING_BALANCE', 'TRANSFER', 'RECEIPT', 'REFUND_FUNDS', 'OWNER_WITHDRAWAL'].map((k) => <span key={k}>{quick(k)}</span>)}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {workspace?.accounts.map((r) => (
-              <div key={r.id} className="rounded-xl border p-4">
-                <h3>{r.name}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {r.currency} · {r.active ? 'Active' : 'Archived'} · Balance{' '}
-                  {r.balance || '0.00'}
-                </p>
-              </div>
-            ))}
-          </div>
-          <h3 className="font-semibold">Bank receipts</h3>
-          {workspace?.receipts.map((r) => (
-            <div
-              key={r.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4"
-            >
-              <div>
-                <strong>{r.reference}</strong>
-                <p className="text-sm text-muted-foreground">
-                  {money(r.grossAmount, r.currency)} ·{' '}
-                  {r.reconciledAt ? 'Reconciled' : 'Awaiting bank match'}
-                </p>
-              </div>
-              {!r.reconciledAt &&
-                quick('RECONCILE_RECEIPT', { receiptId: r.id })}
+          <Section title="Cash and bank accounts">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {workspace?.accounts.map((r) => <LedgerRow key={r.id} title={r.name} amount={money(r.balance || '0.00', r.currency)} status={r.active ? 'ACTIVE' : 'ARCHIVED'} meta={`${r.currency} account`} />)}
             </div>
-          ))}
-          <h3 className="font-semibold">Historical records needing review</h3>
-          {workspace?.exceptions
-            .filter((r) => r.status === 'EXCEPTION')
-            .map((r) => (
-              <p className="rounded border p-3 text-sm" key={r.id}>
-                {r.sourceType} · {r.sourceId}
-                <br />
-                {r.explanation}
-              </p>
-            ))}
+            {!workspace?.accounts.length && <Empty title="No accounts yet" description="Add a cash or bank account to start recording receipts and payments." />}
+          </Section>
+          <Section title="Bank receipts" description="Money received, and whether it has been matched to the bank statement.">
+            {workspace?.receipts.map((r) => <LedgerRow key={r.id} title={r.reference} amount={money(r.grossAmount, r.currency)}
+              status={r.reconciledAt ? 'RECONCILED' : 'AWAITING_BANK_MATCH'} statusLabel={r.reconciledAt ? 'Reconciled' : 'Awaiting bank match'}
+              meta={`${formatStatusLabel(r.kind)} · Received ${financeDate(r.receivedAt)}`}
+              actions={!r.reconciledAt ? quick('RECONCILE_RECEIPT', { receiptId: r.id }) : null} />)}
+            {!workspace?.receipts.length && <Empty title="No bank receipts yet" description="Receipts you record appear here until they are matched to the bank statement." />}
+          </Section>
+          {!!workspace?.exceptions.filter((r) => r.status === 'EXCEPTION').length && <Section title="Historical records needing review" description="Older records that could not be placed in the ledger automatically.">
+            {workspace.exceptions.filter((r) => r.status === 'EXCEPTION').map((r) => <LedgerRow key={r.id} title={`${r.sourceType} · ${r.sourceId}`} status="EXCEPTION" statusLabel="Needs review" note={r.explanation} />)}
+          </Section>}
         </>
       )}
       {section === 'Accounts/reconciliation' && <FinanceControls configuration controls={workspace?.controls} staff={workspace?.staff} userId={user?.id} onAction={open} onEdit={request => open(request.kind, request.payload, request)} />}
-      <FinanceDrilldown metric={drilldown} report={report} filters={filters} onClose={() => setDrilldown(null)} returnFocus={() => drilldownTrigger.current?.focus()} />
+      <RecordsDrawer metric={drilldown} report={report} filters={filters} onClose={() => setDrilldown(null)} />
       <Dialog
         open={!!action}
         onOpenChange={(v) => {
@@ -1263,30 +1134,4 @@ function CompanyFinanceWorkspace({ section }) {
       </Dialog>
     </div>
   );
-}
-function Empty({ text }) {
-  return (
-    <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-      {text}
-    </p>
-  );
-}
-
-const drilldownAccounts = {
-  companyRevenue: ['REVENUE_COMMISSION', 'REVENUE_FEE'],
-  netOperatingProfit: ['REVENUE_COMMISSION', 'REVENUE_FEE', 'DIRECT_COST', 'OPERATING_EXPENSE'],
-  totalRecognizedExpenses: ['DIRECT_COST', 'OPERATING_EXPENSE'],
-  operatingExpenses: ['OPERATING_EXPENSE'], directCosts: ['DIRECT_COST'],
-  commissionReceivable: ['COMMISSION_RECEIVABLE'], earnedUnbilled: ['COMMISSION_UNBILLED'],
-  conditionalEarned: ['COMMISSION_CONDITIONAL'], universityRemittancePayable: ['UNIVERSITY_PAYABLE'],
-};
-function FinanceDrilldown({ metric, report, filters, onClose, returnFocus }) {
-  const balanceMetric = ['cashBalance', 'commissionReceivable', 'earnedUnbilled', 'conditionalEarned', 'universityRemittancePayable'].includes(metric);
-  const journals = (balanceMetric ? report?.balanceJournals : report?.journals) || [];
-  const selected = journals.filter(journal => journal.lines?.some(line =>
-    metric === 'cashBalance' || metric === 'cashMovement' ? line.account.startsWith('CASH:') : drilldownAccounts[metric]?.includes(line.account)));
-  return <Dialog open={!!metric} onOpenChange={open => !open && onClose()}><DialogContent className="max-h-[90vh] overflow-y-auto data-[state=closed]:animate-none sm:max-w-3xl" overlayClassName="data-[state=closed]:animate-none" onKeyDownCapture={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } }} onCloseAutoFocus={event => { event.preventDefault(); returnFocus(); }}>
-    <DialogHeader><DialogTitle>{metric ? label(metric) : 'Financial records'}</DialogTitle><DialogDescription>{filters.currency} · {balanceMetric ? 'All postings' : filters.from || 'Beginning'} through {filters.to || 'Today'}. {metric === 'forecastCommission' ? 'Contract value still to be earned.' : 'Posted records contributing to the selected figure.'}</DialogDescription></DialogHeader>
-    {metric === 'forecastCommission' ? (report?.forecastComponents?.length ? report.forecastComponents.map(component => <article key={component.id} className="space-y-2 rounded border p-3 text-sm"><p className="font-semibold">{component.label}</p><p>Still to earn: {component.currency} {component.forecastAmount}</p><Link className="text-primary hover:underline" to={`/applications/${component.applicationId}`}>Open application</Link></article>) : <p className="text-sm text-muted-foreground">No unearned contract value for this selection.</p>) : selected.length ? selected.map(journal => <article key={journal.id} className="space-y-2 rounded border p-3 text-sm"><p className="font-semibold">{journal.reference} · {journal.kind.replaceAll('_', ' ')}</p><p>{financeDate(journal.effectiveAt)} · {journal.reason}</p>{journal.lines.filter(line => metric === 'cashBalance' || metric === 'cashMovement' ? line.account.startsWith('CASH:') : drilldownAccounts[metric]?.includes(line.account)).map(line => <p key={line.id} className="flex flex-wrap justify-between gap-2"><span>{line.account.replaceAll('_', ' ')}</span><span className="tabular-nums">Debit {line.debit} · Credit {line.credit} {journal.currency}</span></p>)}</article>) : <p className="text-sm text-muted-foreground">No posted records for this selection.</p>}
-  </DialogContent></Dialog>;
 }

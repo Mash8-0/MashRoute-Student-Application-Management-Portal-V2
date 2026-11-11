@@ -351,7 +351,7 @@ async function workspace(actor, tenantId, db = prisma) {
   });
   const [universities, applications] = await Promise.all([
     db.university.findMany({ where: { tenantId }, select: { id: true, name: true } }),
-    db.application.findMany({ where: { tenantId }, select: { id: true, referenceNo: true, program: true, intake: true } }),
+    db.application.findMany({ where: { tenantId }, select: { id: true, referenceNo: true, program: true, intake: true, student: { select: { fullName: true } } } }),
   ]);
   const universityNames = new Map(universities.map(row => [row.id, row.name]));
   const applicationNames = new Map(applications.map(row => [row.id, row]));
@@ -366,6 +366,12 @@ async function workspace(actor, tenantId, db = prisma) {
     component.unbilledAmount = decimal(sum(own, 'COMMISSION_UNBILLED'));
     component.receivableAmount = decimal(sum(own, 'COMMISSION_RECEIVABLE'));
   }
+  // What is still owed on each recognized expense, from its own journal lines (credit balance of its payable account). Approval
+  // creates the payable and each payment reduces it, so a partly paid expense shows exactly what remains.
+  for (const expense of result.expenses) {
+    const payableAccount = expense.classification === 'AGENT' ? 'AGENT_PAYABLE' : expense.classification === 'STAFF' ? 'STAFF_PAYABLE' : 'EXPENSE_PAYABLE';
+    expense.payableAmount = decimal(-sum(lines.filter((l) => l.expenseId === expense.id && l.journal.currency === expense.currency), payableAccount));
+  }
   for (const account of result.accounts)
     account.balance = decimal(
       sum(
@@ -379,6 +385,7 @@ async function workspace(actor, tenantId, db = prisma) {
     .map(row => ({ componentId: row.id, applicationId: row.applicationId, universityId: row.universityId,
       universityName: universityNames.get(row.universityId) || null,
       applicationReference: applicationNames.get(row.applicationId)?.referenceNo || null,
+      studentName: applicationNames.get(row.applicationId)?.student?.fullName || null,
       program: applicationNames.get(row.applicationId)?.program || null,
       intake: applicationNames.get(row.applicationId)?.intake || null,
       componentLabel: row.label, componentKey: row.componentKey, eligible: true, canCreateClaim: allowed('RECORD'),

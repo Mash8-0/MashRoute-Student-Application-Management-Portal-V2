@@ -82,6 +82,10 @@ test('canonical finance scenario and server approval, delegation, period and set
     assert.equal(lines.reduce((n, row) => n + C.cents(row.debit) - C.cents(row.credit), 0n), 0n);
     assert.equal(lines.filter(row => row.account.startsWith('CASH:')).reduce((n, row) => n + C.cents(row.debit) - C.cents(row.credit), 0n), 280000n);
     assert.ok(report.data.journals.every(journal => journal.lines.length >= 2));
+    // The workspace shows the same balances the report does: the bank account holds the cash, and the part-paid expense still owes MYR 300.
+    const books = await R.workspace(f.actor, f.tenant.id);
+    assert.equal(books.accounts.find(row => row.id === account.id).balance, '2800.00');
+    assert.equal(books.expenses.find(row => row.id === expense.id).payableAmount, '300.00');
     assert.deepEqual(report.data.cashFlow, [{ date: '2026-01-05', currency: 'MYR', cashIn: '3000.00', cashOut: '200.00' }]);
     assert.equal(report.data.forecastComponents.find(row => row.id === component.id).forecastAmount, '0.00');
     const laterPeriod = await R.report(f.actor, f.tenant.id, { currency: 'MYR', from: '2026-02-01' });

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 const api = process.env.PLAYWRIGHT_API_URL || 'http://127.0.0.1:3001/api/v1';
+const amount = (value) => { const [whole, fraction = '00'] = String(value).split('.'); return `${BigInt(whole).toLocaleString('en-MY')}.${fraction}`; };
 test.beforeEach(async ({ page, request }) => {
   const response = await request.post(`${api}/auth/login`, {
     data: {
@@ -39,32 +40,32 @@ test('finance navigation, reports, keyboard dialog, integration diagnostics and 
     page.getByRole('heading', { name: 'Finance', exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText('Company Revenue', { exact: true }),
+    page.getByText('Earned revenue', { exact: true }),
   ).toBeVisible();
   await expect(page.locator('main').getByText(/MYR [\d,]+\.\d{2}/).first()).toBeVisible();
-  for (const [label, key] of [['Company Revenue', 'companyRevenue'], ['Operating profit', 'netOperatingProfit'], ['Operating expenses', 'operatingExpenses'], ['Recorded cash', 'cashBalance']]) {
-    await expect(page.locator('article').filter({ has: page.getByText(label, { exact: true }) })).toContainText(`MYR ${totals[key]}`);
+  for (const key of ['companyRevenue', 'netOperatingProfit', 'totalRecognizedExpenses', 'commissionReceivable']) {
+    await expect(page.getByTestId(`finance-summary-${key}`).getByTestId('summary-amount')).toHaveText(amount(totals[key]));
   }
   for (const theme of ['light', 'dark']) {
     if ((await page.locator('html').getAttribute('class') || '').includes('dark') !== (theme === 'dark')) await page.getByRole('button', { name: 'Toggle color theme' }).click();
     await expect(page.getByRole('heading', { name: 'Finance', exact: true })).toBeVisible();
     await expect(page.getByTestId('active-role')).toHaveText('tenant admin');
-    await page.screenshot({ path: `../docs/qa/review-2026-11-11/finance-overview-${info.project.name}-${theme}.png`, fullPage: true, animations: 'disabled' });
+    await page.screenshot({ path: `../docs/qa/finance-dashboard-2026-11-11/legacy-regressions/finance-overview-${info.project.name}-${theme}.png`, fullPage: true, animations: 'disabled' });
     const cash = page.getByRole('region', { name: 'Recorded cash movements' });
     await cash.scrollIntoViewIfNeeded();
     await expect(cash.getByRole('heading', { name: 'Cash in and out' })).toBeVisible();
     await expect(cash.getByText('Cash in', { exact: false }).first()).toBeVisible();
-    await page.screenshot({ path: `../docs/qa/review-2026-11-11/finance-cash-${info.project.name}-${theme}.png`, fullPage: true, animations: 'disabled' });
+    await page.screenshot({ path: `../docs/qa/finance-dashboard-2026-11-11/legacy-regressions/finance-cash-${info.project.name}-${theme}.png`, fullPage: true, animations: 'disabled' });
     await page.locator('main').evaluate((element) => { element.scrollTop = 0; });
   }
-  await page.locator('article').filter({ has: page.getByText('Company Revenue', { exact: true }) }).getByRole('button', { name: /View records/ }).click();
-  const records = page.getByRole('dialog', { name: 'Company Revenue' });
+  await page.getByTestId('finance-summary-companyRevenue').getByRole('button', { name: 'View records for Earned revenue', exact: true }).click();
+  const records = page.getByRole('dialog', { name: 'Earned revenue', exact: true });
   await expect(records).toBeVisible();
   for (const journal of report.journals.filter((row) => row.lines.some((line) => ['REVENUE_COMMISSION', 'REVENUE_FEE'].includes(line.account)))) {
     await expect(records).toContainText(journal.reference);
     for (const line of journal.lines.filter((row) => ['REVENUE_COMMISSION', 'REVENUE_FEE'].includes(row.account))) await expect(records).toContainText(`Debit ${line.debit} · Credit ${line.credit} MYR`);
   }
-  await page.screenshot({ path: `../docs/qa/review-2026-11-11/finance-revenue-records-${info.project.name}-dark.png`, fullPage: true, animations: 'disabled' });
+  await page.screenshot({ path: `../docs/qa/finance-dashboard-2026-11-11/legacy-regressions/finance-revenue-records-${info.project.name}-dark.png`, fullPage: true, animations: 'disabled' });
   await page.keyboard.press('Escape');
   await page
     .getByRole('button', { name: 'University commissions/claims', exact: true })
@@ -75,7 +76,7 @@ test('finance navigation, reports, keyboard dialog, integration diagnostics and 
     await expect(page.getByRole('heading', { name: 'Finance', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Application commission schedule' })).toBeVisible();
     await expect(page.getByTestId('active-role')).toHaveText('tenant admin');
-    await page.screenshot({ path: `../docs/qa/review-2026-11-11/finance-commissions-${info.project.name}-${theme}.png`, fullPage: true, animations: 'disabled' });
+    await page.screenshot({ path: `../docs/qa/finance-dashboard-2026-11-11/legacy-regressions/finance-commissions-${info.project.name}-${theme}.png`, fullPage: true, animations: 'disabled' });
   }
   await page
     .getByRole('button', { name: 'Add contract version', exact: true })
@@ -105,7 +106,7 @@ test('finance navigation, reports, keyboard dialog, integration diagnostics and 
     ),
   ).toBeTruthy();
   await page.screenshot({
-    path: `../docs/qa/review-2026-11-11/settings-integrations-${info.project.name}-dark.png`,
+    path: `../docs/qa/finance-dashboard-2026-11-11/legacy-regressions/settings-integrations-${info.project.name}-dark.png`,
     fullPage: true,
   });
   expect(errors).toEqual([]);
@@ -116,7 +117,7 @@ test('rocket respects reduced motion and finance retains data during refresh', a
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/finance');
   await expect(
-    page.getByText('Company Revenue', { exact: true }),
+    page.getByText('Earned revenue', { exact: true }),
   ).toBeVisible();
   let release;
   const gate = new Promise((resolve) => {
@@ -129,7 +130,7 @@ test('rocket respects reduced motion and finance retains data during refresh', a
   try {
     await page.getByRole('combobox').first().selectOption('BDT');
     await expect(
-      page.getByText('Company Revenue', { exact: true }),
+      page.getByText('Earned revenue', { exact: true }),
     ).toBeVisible();
     await expect(page.locator('.rocket-body').first()).toHaveCSS(
       'animation-name',

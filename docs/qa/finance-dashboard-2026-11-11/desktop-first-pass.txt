@@ -1,0 +1,62 @@
+
+Running 7 tests using 1 worker
+
+(node:22942) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22942) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop-light] › tests/finance-dashboard.spec.js:81:1 › real API dashboard shows four balances, selected period, cash chart and current work (2.1s)
+  ✓  2 [desktop-light] › tests/finance-dashboard.spec.js:106:1 › long exact balances and a negative profit remain readable without false percentage growth (956ms)
+  ✓  3 [desktop-light] › tests/finance-dashboard.spec.js:116:1 › zero activity shows genuine zero balances and an explicit empty cash chart (1.0s)
+  ✘  4 [desktop-light] › tests/finance-dashboard.spec.js:132:1 › summary records, complete ready queue and timeline work by keyboard with focus restored (10.9s)
+(node:23004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  5 [desktop-light] › tests/finance-dashboard.spec.js:188:1 › date and currency changes hide stale figures while same-filter refresh retains a successful balance (1.1s)
+  ✓  6 [desktop-light] › tests/finance-dashboard.spec.js:231:3 › ordinary staff keeps personal earnings and does not load company reports (1.1s)
+  ✓  7 [desktop-light] › tests/finance-dashboard.spec.js:231:3 › ordinary agent keeps personal earnings and does not load company reports (1.7s)
+
+
+  1) [desktop-light] › tests/finance-dashboard.spec.js:132:1 › summary records, complete ready queue and timeline work by keyboard with focus restored
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  getByTestId('finance-summary-netOperatingProfit').getByRole('button', { name: 'View records for Net operating profit', exact: true })
+    Expected: focused
+    Received: inactive
+    Timeout:  10000ms
+
+    Call log:
+    [2m  - Expect "toBeFocused" with timeout 10000ms[22m
+    [2m  - waiting for getByTestId('finance-summary-netOperatingProfit').getByRole('button', { name: 'View records for Net operating profit', exact: true })[22m
+    [2m    19 × locator resolved to <button type="button" aria-label="View records for Net operating profit" class="group flex h-full w-full min-w-0 flex-1 flex-col items-start rounded-xl p-5 text-left outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-wait sm:p-6">…</button>[22m
+    [2m       - unexpected value "inactive"[22m
+
+
+      143 |     await page.keyboard.press('Escape');
+      144 |     await expect(dialog).toHaveCount(0);
+    > 145 |     await expect(trigger).toBeFocused();
+          |                           ^
+      146 |   }
+      147 |   const queue = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });
+      148 |   await expect(queue.getByTestId('ready-claim-row')).toHaveCount(5);
+        at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:145:27
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-summary--f0bef-eyboard-with-focus-restored-desktop-light/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-summary--f0bef-eyboard-with-focus-restored-desktop-light/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-summary--f0bef-eyboard-with-focus-restored-desktop-light/trace.zip
+    Usage:
+
+        npx playwright show-trace ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-summary--f0bef-eyboard-with-focus-restored-desktop-light/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop-light] › tests/finance-dashboard.spec.js:132:1 › summary records, complete ready queue and timeline work by keyboard with focus restored
+  6 passed (20.7s)

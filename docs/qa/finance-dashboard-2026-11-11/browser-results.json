@@ -1,0 +1,1995 @@
+{
+  "config": {
+    "configFile": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/playwright.finance-dashboard.config.js",
+    "rootDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "desktop-light",
+        "name": "desktop-light",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "finance-dashboard.spec.js"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "tablet-light",
+        "name": "tablet-light",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "finance-dashboard.spec.js"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "phone-light",
+        "name": "phone-light",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "finance-dashboard.spec.js"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "desktop-dark",
+        "name": "desktop-dark",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "finance-dashboard.spec.js"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "tablet-dark",
+        "name": "tablet-dark",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "finance-dashboard.spec.js"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "phone-dark",
+        "name": "phone-dark",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "finance-dashboard.spec.js"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "../docs/qa/finance-dashboard-2026-11-11/browser-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.60.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "finance-dashboard.spec.js",
+      "file": "finance-dashboard.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real API dashboard shows four balances, selected period, cash chart and current work",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1914,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:02.388Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-7c99167f1159ad558a77",
+          "file": "finance-dashboard.spec.js",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "long exact balances and a negative profit remain readable without false percentage growth",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1223,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:04.437Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-72067487ad4865ab9e45",
+          "file": "finance-dashboard.spec.js",
+          "line": 124,
+          "column": 1
+        },
+        {
+          "title": "zero activity shows genuine zero balances and an explicit empty cash chart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1376,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:05.668Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-536faa574825d57127db",
+          "file": "finance-dashboard.spec.js",
+          "line": 141,
+          "column": 1
+        },
+        {
+          "title": "loaded financial values have opaque ancestors with normal and reduced motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1172,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:07.051Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-73b1561ba41b5b6471cc",
+          "file": "finance-dashboard.spec.js",
+          "line": 158,
+          "column": 1
+        },
+        {
+          "title": "summary records, complete ready queue and timeline work by keyboard with focus restored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4412,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:08.233Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-0d88ae32b533acfe0ff4",
+          "file": "finance-dashboard.spec.js",
+          "line": 178,
+          "column": 1
+        },
+        {
+          "title": "date and currency changes hide stale figures while same-filter refresh retains a successful balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1016,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:12.652Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-e5c7d1670c35eb54159a",
+          "file": "finance-dashboard.spec.js",
+          "line": 239,
+          "column": 1
+        },
+        {
+          "title": "needs-attention actions retain the source record and focus inside the next dialog",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2016,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:13.675Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-293581ea4bab617f8486",
+          "file": "finance-dashboard.spec.js",
+          "line": 281,
+          "column": 1
+        },
+        {
+          "title": "ordinary staff keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1076,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:15.709Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-eb2e6cbb829f9f75f866",
+          "file": "finance-dashboard.spec.js",
+          "line": 332,
+          "column": 3
+        },
+        {
+          "title": "ordinary agent keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1143,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:16.792Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-2c007411d15a0eee71b9",
+          "file": "finance-dashboard.spec.js",
+          "line": 332,
+          "column": 3
+        },
+        {
+          "title": "real API dashboard shows four balances, selected period, cash chart and current work",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1697,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:18.409Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-c2be4396e1c055c236bd",
+          "file": "finance-dashboard.spec.js",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "long exact balances and a negative profit remain readable without false percentage growth",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1154,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:20.245Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-c1963f49f875ea34e5bf",
+          "file": "finance-dashboard.spec.js",
+          "line": 124,
+          "column": 1
+        },
+        {
+          "title": "zero activity shows genuine zero balances and an explicit empty cash chart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1105,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:21.407Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-e7cc36ca9e1968f6f60c",
+          "file": "finance-dashboard.spec.js",
+          "line": 141,
+          "column": 1
+        },
+        {
+          "title": "loaded financial values have opaque ancestors with normal and reduced motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1160,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:22.519Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-6366f5de5c7bd6605857",
+          "file": "finance-dashboard.spec.js",
+          "line": 158,
+          "column": 1
+        },
+        {
+          "title": "summary records, complete ready queue and timeline work by keyboard with focus restored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3552,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:23.686Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-44e0021771e18173e544",
+          "file": "finance-dashboard.spec.js",
+          "line": 178,
+          "column": 1
+        },
+        {
+          "title": "date and currency changes hide stale figures while same-filter refresh retains a successful balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1033,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:27.244Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-916bf4eae0afe286e5ec",
+          "file": "finance-dashboard.spec.js",
+          "line": 239,
+          "column": 1
+        },
+        {
+          "title": "needs-attention actions retain the source record and focus inside the next dialog",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1935,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:28.283Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-f28a44f4534d42024eed",
+          "file": "finance-dashboard.spec.js",
+          "line": 281,
+          "column": 1
+        },
+        {
+          "title": "ordinary staff keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1052,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:30.225Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-5037897c44eb8f7e82c9",
+          "file": "finance-dashboard.spec.js",
+          "line": 332,
+          "column": 3
+        },
+        {
+          "title": "ordinary agent keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1076,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:31.284Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-02a43fd92f2ed8acd75d",
+          "file": "finance-dashboard.spec.js",
+          "line": 332,
+          "column": 3
+        },
+        {
+          "title": "real API dashboard shows four balances, selected period, cash chart and current work",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2174,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:32.845Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-422dea17a03218faab49",
+          "file": "finance-dashboard.spec.js",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "long exact balances and a negative profit remain readable without false percentage growth",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1539,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:35.160Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-d037267a0499917821f6",
+          "file": "finance-dashboard.spec.js",
+          "line": 124,
+          "column": 1
+        },
+        {
+          "title": "zero activity shows genuine zero balances and an explicit empty cash chart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1495,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:36.714Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-0bca934a135580f92f94",
+          "file": "finance-dashboard.spec.js",
+          "line": 141,
+          "column": 1
+        },
+        {
+          "title": "loaded financial values have opaque ancestors with normal and reduced motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1306,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:38.216Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-db108bd47bce560e79fa",
+          "file": "finance-dashboard.spec.js",
+          "line": 158,
+          "column": 1
+        },
+        {
+          "title": "summary records, complete ready queue and timeline work by keyboard with focus restored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3035,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:39.528Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-9758cc9c974b9e63fd37",
+          "file": "finance-dashboard.spec.js",
+          "line": 178,
+          "column": 1
+        },
+        {
+          "title": "date and currency changes hide stale figures while same-filter refresh retains a successful balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1151,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:42.570Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-3903be706645fe965595",
+          "file": "finance-dashboard.spec.js",
+          "line": 239,
+          "column": 1
+        },
+        {
+          "title": "needs-attention actions retain the source record and focus inside the next dialog",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1967,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:43.728Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-eaa08583dde9b86d0955",
+          "file": "finance-dashboard.spec.js",
+          "line": 281,
+          "column": 1
+        },
+        {
+          "title": "ordinary staff keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1186,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:45.701Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-e64acaa50422f3beaf42",
+          "file": "finance-dashboard.spec.js",
+          "line": 332,
+          "column": 3
+        },
+        {
+          "title": "ordinary agent keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1144,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:46.894Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-f05ccf2c5b2cbd4ecd6a",
+          "file": "finance-dashboard.spec.js",
+          "line": 332,
+          "column": 3
+        },
+        {
+          "title": "real API dashboard shows four balances, selected period, cash chart and current work",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2428,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:48.511Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-24abb3aac65a880b5e3e",
+          "file": "finance-dashboard.spec.js",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "long exact balances and a negative profit remain readable without false percentage growth",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1298,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:51.078Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-10b773765288eafb11dd",
+          "file": "finance-dashboard.spec.js",
+          "line": 124,
+          "column": 1
+        },
+        {
+          "title": "zero activity shows genuine zero balances and an explicit empty cash chart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1285,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:52.384Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-ec2a8d848e51ccfecf5b",
+          "file": "finance-dashboard.spec.js",
+          "line": 141,
+          "column": 1
+        },
+        {
+          "title": "loaded financial values have opaque ancestors with normal and reduced motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1266,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:53.683Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-6b2961d8aebd5efca771",
+          "file": "finance-dashboard.spec.js",
+          "line": 158,
+          "column": 1
+        },
+        {
+          "title": "summary records, complete ready queue and timeline work by keyboard with focus restored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4472,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:54.956Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-7891263704dd46534baf",
+          "file": "finance-dashboard.spec.js",
+          "line": 178,
+          "column": 1
+        },
+        {
+          "title": "date and currency changes hide stale figures while same-filter refresh retains a successful balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1137,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:03:59.435Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-c3d48aa09479ceb9a6c5",
+          "file": "finance-dashboard.spec.js",
+          "line": 239,
+          "column": 1
+        },
+        {
+          "title": "needs-attention actions retain the source record and focus inside the next dialog",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3422,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:00.578Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-49068fdb13f3da236876",
+          "file": "finance-dashboard.spec.js",
+          "line": 281,
+          "column": 1
+        },
+        {
+          "title": "ordinary staff keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1146,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:04.007Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-5b9fcd1c2d37d8dd6685",
+          "file": "finance-dashboard.spec.js",
+          "line": 332,
+          "column": 3
+        },
+        {
+          "title": "ordinary agent keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1143,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:05.161Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-460da779dff6653e4312",
+          "file": "finance-dashboard.spec.js",
+          "line": 332,
+          "column": 3
+        },
+        {
+          "title": "real API dashboard shows four balances, selected period, cash chart and current work",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1773,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:06.821Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-194d6fec48d5193b4c3d",
+          "file": "finance-dashboard.spec.js",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "long exact balances and a negative profit remain readable without false percentage growth",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1195,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:08.746Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-254fd915fb2fb669d8c5",
+          "file": "finance-dashboard.spec.js",
+          "line": 124,
+          "column": 1
+        },
+        {
+          "title": "zero activity shows genuine zero balances and an explicit empty cash chart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1189,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:09.949Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-19850521bc6a3c92bf93",
+          "file": "finance-dashboard.spec.js",
+          "line": 141,
+          "column": 1
+        },
+        {
+          "title": "loaded financial values have opaque ancestors with normal and reduced motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1127,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:11.145Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-ea15fcf563fa6975c016",
+          "file": "finance-dashboard.spec.js",
+          "line": 158,
+          "column": 1
+        },
+        {
+          "title": "summary records, complete ready queue and timeline work by keyboard with focus restored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3276,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:12.279Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-04a4dd23c10d8b8ef971",
+          "file": "finance-dashboard.spec.js",
+          "line": 178,
+          "column": 1
+        },
+        {
+          "title": "date and currency changes hide stale figures while same-filter refresh retains a successful balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 999,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:15.562Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-ff5a736c32e20fd3f1d4",
+          "file": "finance-dashboard.spec.js",
+          "line": 239,
+          "column": 1
+        },
+        {
+          "title": "needs-attention actions retain the source record and focus inside the next dialog",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1948,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:16.567Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-4ffda1530a0cc88331ef",
+          "file": "finance-dashboard.spec.js",
+          "line": 281,
+          "column": 1
+        },
+        {
+          "title": "ordinary staff keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1304,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:18.523Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-6bb637a33a9628900249",
+          "file": "finance-dashboard.spec.js",
+          "line": 332,
+          "column": 3
+        },
+        {
+          "title": "ordinary agent keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1077,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:19.833Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-e3911f753ec34834a6b0",
+          "file": "finance-dashboard.spec.js",
+          "line": 332,
+          "column": 3
+        },
+        {
+          "title": "real API dashboard shows four balances, selected period, cash chart and current work",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2132,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:21.407Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-6900bc4787cb0cf654f2",
+          "file": "finance-dashboard.spec.js",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "long exact balances and a negative profit remain readable without false percentage growth",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1551,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:23.695Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-c8e9c9c9c78696bfee51",
+          "file": "finance-dashboard.spec.js",
+          "line": 124,
+          "column": 1
+        },
+        {
+          "title": "zero activity shows genuine zero balances and an explicit empty cash chart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1508,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:25.254Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-567e9c83e999f6034981",
+          "file": "finance-dashboard.spec.js",
+          "line": 141,
+          "column": 1
+        },
+        {
+          "title": "loaded financial values have opaque ancestors with normal and reduced motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1343,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:26.774Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-9f465bac5e9f29354b0e",
+          "file": "finance-dashboard.spec.js",
+          "line": 158,
+          "column": 1
+        },
+        {
+          "title": "summary records, complete ready queue and timeline work by keyboard with focus restored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4038,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:28.124Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-4c0614c3528c730ac610",
+          "file": "finance-dashboard.spec.js",
+          "line": 178,
+          "column": 1
+        },
+        {
+          "title": "date and currency changes hide stale figures while same-filter refresh retains a successful balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1644,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:32.170Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-b12e316cd9ecfeb70c01",
+          "file": "finance-dashboard.spec.js",
+          "line": 239,
+          "column": 1
+        },
+        {
+          "title": "needs-attention actions retain the source record and focus inside the next dialog",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2129,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:33.821Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-a121920b00936af68436",
+          "file": "finance-dashboard.spec.js",
+          "line": 281,
+          "column": 1
+        },
+        {
+          "title": "ordinary staff keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1198,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:35.957Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-087adcf86dd4bdc8f089",
+          "file": "finance-dashboard.spec.js",
+          "line": 332,
+          "column": 3
+        },
+        {
+          "title": "ordinary agent keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1160,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:04:37.162Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-97630ffe7c8ef5736000",
+          "file": "finance-dashboard.spec.js",
+          "line": 332,
+          "column": 3
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-11T13:03:01.804Z",
+    "duration": 96594.571,
+    "expected": 54,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

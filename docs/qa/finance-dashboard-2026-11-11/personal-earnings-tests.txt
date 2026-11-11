@@ -1,0 +1,41 @@
+
+Running 12 tests using 1 worker
+
+(node:22562) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22562) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop-light] › tests/finance-dashboard.spec.js:226:3 › ordinary staff keeps personal earnings and does not load company reports (1.8s)
+  ✓   2 [desktop-light] › tests/finance-dashboard.spec.js:226:3 › ordinary agent keeps personal earnings and does not load company reports (1.9s)
+(node:22593) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22593) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   3 [tablet-light] › tests/finance-dashboard.spec.js:226:3 › ordinary staff keeps personal earnings and does not load company reports (1.1s)
+  ✓   4 [tablet-light] › tests/finance-dashboard.spec.js:226:3 › ordinary agent keeps personal earnings and does not load company reports (1.1s)
+(node:22607) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22607) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   5 [phone-light] › tests/finance-dashboard.spec.js:226:3 › ordinary staff keeps personal earnings and does not load company reports (1.1s)
+  ✓   6 [phone-light] › tests/finance-dashboard.spec.js:226:3 › ordinary agent keeps personal earnings and does not load company reports (1.3s)
+(node:22626) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22626) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   7 [desktop-dark] › tests/finance-dashboard.spec.js:226:3 › ordinary staff keeps personal earnings and does not load company reports (1.9s)
+  ✓   8 [desktop-dark] › tests/finance-dashboard.spec.js:226:3 › ordinary agent keeps personal earnings and does not load company reports (1.2s)
+(node:22651) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22651) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   9 [tablet-dark] › tests/finance-dashboard.spec.js:226:3 › ordinary staff keeps personal earnings and does not load company reports (1.8s)
+  ✓  10 [tablet-dark] › tests/finance-dashboard.spec.js:226:3 › ordinary agent keeps personal earnings and does not load company reports (1.5s)
+(node:22681) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22681) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  11 [phone-dark] › tests/finance-dashboard.spec.js:226:3 › ordinary staff keeps personal earnings and does not load company reports (1.5s)
+  ✓  12 [phone-dark] › tests/finance-dashboard.spec.js:226:3 › ordinary agent keeps personal earnings and does not load company reports (1.6s)
+
+  12 passed (22.5s)

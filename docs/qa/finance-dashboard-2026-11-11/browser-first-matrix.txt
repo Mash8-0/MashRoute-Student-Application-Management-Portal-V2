@@ -1,0 +1,337 @@
+
+Running 54 tests using 1 worker
+
+(node:24160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   1 [desktop-light] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work (12.0s)
+(node:24188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24188) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   2 [desktop-light] › tests/finance-dashboard.spec.js:118:1 › long exact balances and a negative profit remain readable without false percentage growth (1.5s)
+  ✓   3 [desktop-light] › tests/finance-dashboard.spec.js:135:1 › zero activity shows genuine zero balances and an explicit empty cash chart (1.2s)
+  ✓   4 [desktop-light] › tests/finance-dashboard.spec.js:152:1 › loaded financial values have opaque ancestors with normal and reduced motion (1.3s)
+  ✓   5 [desktop-light] › tests/finance-dashboard.spec.js:172:1 › summary records, complete ready queue and timeline work by keyboard with focus restored (4.5s)
+  ✓   6 [desktop-light] › tests/finance-dashboard.spec.js:233:1 › date and currency changes hide stale figures while same-filter refresh retains a successful balance (1.0s)
+  ✓   7 [desktop-light] › tests/finance-dashboard.spec.js:275:1 › needs-attention actions retain the source record and focus inside the next dialog (2.7s)
+  ✓   8 [desktop-light] › tests/finance-dashboard.spec.js:326:3 › ordinary staff keeps personal earnings and does not load company reports (1.1s)
+  ✓   9 [desktop-light] › tests/finance-dashboard.spec.js:326:3 › ordinary agent keeps personal earnings and does not load company reports (1.1s)
+(node:24254) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24254) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  10 [tablet-light] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work (11.8s)
+(node:24286) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24286) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  11 [tablet-light] › tests/finance-dashboard.spec.js:118:1 › long exact balances and a negative profit remain readable without false percentage growth (1.2s)
+  ✓  12 [tablet-light] › tests/finance-dashboard.spec.js:135:1 › zero activity shows genuine zero balances and an explicit empty cash chart (1.1s)
+  ✓  13 [tablet-light] › tests/finance-dashboard.spec.js:152:1 › loaded financial values have opaque ancestors with normal and reduced motion (1.2s)
+  ✓  14 [tablet-light] › tests/finance-dashboard.spec.js:172:1 › summary records, complete ready queue and timeline work by keyboard with focus restored (3.3s)
+  ✓  15 [tablet-light] › tests/finance-dashboard.spec.js:233:1 › date and currency changes hide stale figures while same-filter refresh retains a successful balance (1.0s)
+  ✓  16 [tablet-light] › tests/finance-dashboard.spec.js:275:1 › needs-attention actions retain the source record and focus inside the next dialog (1.9s)
+  ✓  17 [tablet-light] › tests/finance-dashboard.spec.js:326:3 › ordinary staff keeps personal earnings and does not load company reports (1.1s)
+  ✓  18 [tablet-light] › tests/finance-dashboard.spec.js:326:3 › ordinary agent keeps personal earnings and does not load company reports (1.1s)
+(node:24329) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24329) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  19 [phone-light] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work (12.4s)
+(node:24350) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24350) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  20 [phone-light] › tests/finance-dashboard.spec.js:118:1 › long exact balances and a negative profit remain readable without false percentage growth (1.6s)
+  ✓  21 [phone-light] › tests/finance-dashboard.spec.js:135:1 › zero activity shows genuine zero balances and an explicit empty cash chart (1.5s)
+  ✓  22 [phone-light] › tests/finance-dashboard.spec.js:152:1 › loaded financial values have opaque ancestors with normal and reduced motion (1.3s)
+  ✓  23 [phone-light] › tests/finance-dashboard.spec.js:172:1 › summary records, complete ready queue and timeline work by keyboard with focus restored (3.1s)
+  ✓  24 [phone-light] › tests/finance-dashboard.spec.js:233:1 › date and currency changes hide stale figures while same-filter refresh retains a successful balance (1.4s)
+  ✓  25 [phone-light] › tests/finance-dashboard.spec.js:275:1 › needs-attention actions retain the source record and focus inside the next dialog (2.1s)
+  ✓  26 [phone-light] › tests/finance-dashboard.spec.js:326:3 › ordinary staff keeps personal earnings and does not load company reports (1.1s)
+  ✓  27 [phone-light] › tests/finance-dashboard.spec.js:326:3 › ordinary agent keeps personal earnings and does not load company reports (1.1s)
+(node:24391) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24391) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  28 [desktop-dark] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work (12.0s)
+(node:24413) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24413) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  29 [desktop-dark] › tests/finance-dashboard.spec.js:118:1 › long exact balances and a negative profit remain readable without false percentage growth (1.4s)
+  ✓  30 [desktop-dark] › tests/finance-dashboard.spec.js:135:1 › zero activity shows genuine zero balances and an explicit empty cash chart (1.2s)
+  ✓  31 [desktop-dark] › tests/finance-dashboard.spec.js:152:1 › loaded financial values have opaque ancestors with normal and reduced motion (1.2s)
+  ✓  32 [desktop-dark] › tests/finance-dashboard.spec.js:172:1 › summary records, complete ready queue and timeline work by keyboard with focus restored (4.5s)
+  ✓  33 [desktop-dark] › tests/finance-dashboard.spec.js:233:1 › date and currency changes hide stale figures while same-filter refresh retains a successful balance (1.0s)
+  ✓  34 [desktop-dark] › tests/finance-dashboard.spec.js:275:1 › needs-attention actions retain the source record and focus inside the next dialog (2.7s)
+  ✓  35 [desktop-dark] › tests/finance-dashboard.spec.js:326:3 › ordinary staff keeps personal earnings and does not load company reports (1.2s)
+  ✓  36 [desktop-dark] › tests/finance-dashboard.spec.js:326:3 › ordinary agent keeps personal earnings and does not load company reports (1.2s)
+(node:24456) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24456) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  37 [tablet-dark] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work (11.9s)
+(node:24477) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24477) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  38 [tablet-dark] › tests/finance-dashboard.spec.js:118:1 › long exact balances and a negative profit remain readable without false percentage growth (1.2s)
+  ✓  39 [tablet-dark] › tests/finance-dashboard.spec.js:135:1 › zero activity shows genuine zero balances and an explicit empty cash chart (1.2s)
+  ✓  40 [tablet-dark] › tests/finance-dashboard.spec.js:152:1 › loaded financial values have opaque ancestors with normal and reduced motion (1.6s)
+  ✓  41 [tablet-dark] › tests/finance-dashboard.spec.js:172:1 › summary records, complete ready queue and timeline work by keyboard with focus restored (3.5s)
+  ✓  42 [tablet-dark] › tests/finance-dashboard.spec.js:233:1 › date and currency changes hide stale figures while same-filter refresh retains a successful balance (1.3s)
+  ✓  43 [tablet-dark] › tests/finance-dashboard.spec.js:275:1 › needs-attention actions retain the source record and focus inside the next dialog (2.3s)
+  ✓  44 [tablet-dark] › tests/finance-dashboard.spec.js:326:3 › ordinary staff keeps personal earnings and does not load company reports (1.5s)
+  ✓  45 [tablet-dark] › tests/finance-dashboard.spec.js:326:3 › ordinary agent keeps personal earnings and does not load company reports (1.7s)
+(node:24559) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24559) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  46 [phone-dark] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work (12.8s)
+(node:24601) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24601) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  47 [phone-dark] › tests/finance-dashboard.spec.js:118:1 › long exact balances and a negative profit remain readable without false percentage growth (1.6s)
+  ✓  48 [phone-dark] › tests/finance-dashboard.spec.js:135:1 › zero activity shows genuine zero balances and an explicit empty cash chart (1.5s)
+  ✓  49 [phone-dark] › tests/finance-dashboard.spec.js:152:1 › loaded financial values have opaque ancestors with normal and reduced motion (1.3s)
+  ✓  50 [phone-dark] › tests/finance-dashboard.spec.js:172:1 › summary records, complete ready queue and timeline work by keyboard with focus restored (3.1s)
+  ✓  51 [phone-dark] › tests/finance-dashboard.spec.js:233:1 › date and currency changes hide stale figures while same-filter refresh retains a successful balance (1.1s)
+  ✓  52 [phone-dark] › tests/finance-dashboard.spec.js:275:1 › needs-attention actions retain the source record and focus inside the next dialog (2.1s)
+  ✓  53 [phone-dark] › tests/finance-dashboard.spec.js:326:3 › ordinary staff keeps personal earnings and does not load company reports (1.2s)
+  ✓  54 [phone-dark] › tests/finance-dashboard.spec.js:326:3 › ordinary agent keeps personal earnings and does not load company reports (1.1s)
+
+
+  1) [desktop-light] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 10000ms[22m
+    [2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()[22m
+
+
+      109 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });
+      110 |   const firstReady = ready.getByTestId('ready-claim-row').first();
+    > 111 |   await expect(firstReady).toBeVisible();
+          |                            ^
+      112 |   await firstReady.locator('button[aria-controls^="commission-history-"]').click();
+      113 |   await expect(firstReady.getByRole('region', { name: /Commission history/ })).toBeVisible();
+      114 |   await capture(page, info, 'real-ready-claim-history');
+        at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-light/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-light/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-light/trace.zip
+    Usage:
+
+        npx playwright show-trace ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-light/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [tablet-light] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 10000ms[22m
+    [2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()[22m
+
+
+      109 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });
+      110 |   const firstReady = ready.getByTestId('ready-claim-row').first();
+    > 111 |   await expect(firstReady).toBeVisible();
+          |                            ^
+      112 |   await firstReady.locator('button[aria-controls^="commission-history-"]').click();
+      113 |   await expect(firstReady.getByRole('region', { name: /Commission history/ })).toBeVisible();
+      114 |   await capture(page, info, 'real-ready-claim-history');
+        at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-light/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-light/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-light/trace.zip
+    Usage:
+
+        npx playwright show-trace ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-light/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [phone-light] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 10000ms[22m
+    [2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()[22m
+
+
+      109 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });
+      110 |   const firstReady = ready.getByTestId('ready-claim-row').first();
+    > 111 |   await expect(firstReady).toBeVisible();
+          |                            ^
+      112 |   await firstReady.locator('button[aria-controls^="commission-history-"]').click();
+      113 |   await expect(firstReady.getByRole('region', { name: /Commission history/ })).toBeVisible();
+      114 |   await capture(page, info, 'real-ready-claim-history');
+        at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-light/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-light/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-light/trace.zip
+    Usage:
+
+        npx playwright show-trace ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-light/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [desktop-dark] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 10000ms[22m
+    [2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()[22m
+
+
+      109 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });
+      110 |   const firstReady = ready.getByTestId('ready-claim-row').first();
+    > 111 |   await expect(firstReady).toBeVisible();
+          |                            ^
+      112 |   await firstReady.locator('button[aria-controls^="commission-history-"]').click();
+      113 |   await expect(firstReady.getByRole('region', { name: /Commission history/ })).toBeVisible();
+      114 |   await capture(page, info, 'real-ready-claim-history');
+        at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-dark/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-dark/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-dark/trace.zip
+    Usage:
+
+        npx playwright show-trace ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-dark/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [tablet-dark] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 10000ms[22m
+    [2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()[22m
+
+
+      109 |   await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toBeVisible();
+      110 |   await capture(page, info, 'real-cash-and-attention');
+    > 111 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });
+          |                            ^
+      112 |   const readyCount = currentWork.readyToClaim.filter(row => row.currency === 'MYR').length;
+      113 |   await expect(ready.getByTestId('ready-claim-row')).toHaveCount(Math.min(readyCount, 5));
+      114 |   if (readyCount) {
+        at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-dark/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-dark/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-dark/trace.zip
+    Usage:
+
+        npx playwright show-trace ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-dark/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [phone-dark] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 10000ms[22m
+    [2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()[22m
+
+
+      109 |   await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toBeVisible();
+      110 |   await capture(page, info, 'real-cash-and-attention');
+    > 111 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });
+          |                            ^
+      112 |   const readyCount = currentWork.readyToClaim.filter(row => row.currency === 'MYR').length;
+      113 |   await expect(ready.getByTestId('ready-claim-row')).toHaveCount(Math.min(readyCount, 5));
+      114 |   if (readyCount) {
+        at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-dark/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-dark/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-dark/trace.zip
+    Usage:
+
+        npx playwright show-trace ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-dark/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [desktop-light] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work
+    [tablet-light] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work
+    [phone-light] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work
+    [desktop-dark] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work
+    [tablet-dark] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work
+    [phone-dark] › tests/finance-dashboard.spec.js:87:1 › real API dashboard shows four balances, selected period, cash chart and current work
+  48 passed (2.7m)

@@ -1,0 +1,51 @@
+
+Running 1 test using 1 worker
+
+(node:23117) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23117) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [desktop-light] › tests/finance-dashboard.spec.js:230:1 › needs-attention actions retain the source record and focus inside the next dialog (12.1s)
+
+
+  1) [desktop-light] › tests/finance-dashboard.spec.js:230:1 › needs-attention actions retain the source record and focus inside the next dialog
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveCount[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  getByRole('dialog', { name: 'Allocate receipt to claim', exact: true })
+    Expected: [32m0[39m
+    Received: [31m1[39m
+    Timeout:  10000ms
+
+    Call log:
+    [2m  - Expect "toHaveCount" with timeout 10000ms[22m
+    [2m  - waiting for getByRole('dialog', { name: 'Allocate receipt to claim', exact: true })[22m
+    [2m    24 × locator resolved to 1 element[22m
+    [2m       - unexpected value "1"[22m
+
+
+      261 |     else await expect(dialog).toContainText('Revision 4');
+      262 |     await page.keyboard.press('Escape');
+    > 263 |     await expect(dialog).toHaveCount(0);
+          |                          ^
+      264 |   }
+      265 |   workspace.controls.permissions = ['READ'];
+      266 |   workspace.needsAttention.pendingApprovals = [];
+        at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:263:26
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-needs-at-2453d-ocus-inside-the-next-dialog-desktop-light/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-needs-at-2453d-ocus-inside-the-next-dialog-desktop-light/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-needs-at-2453d-ocus-inside-the-next-dialog-desktop-light/trace.zip
+    Usage:
+
+        npx playwright show-trace ../docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-needs-at-2453d-ocus-inside-the-next-dialog-desktop-light/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [desktop-light] › tests/finance-dashboard.spec.js:230:1 › needs-attention actions retain the source record and focus inside the next dialog

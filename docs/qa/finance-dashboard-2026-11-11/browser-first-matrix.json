@@ -1,0 +1,2235 @@
+{
+  "config": {
+    "configFile": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/playwright.finance-dashboard.config.js",
+    "rootDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "desktop-light",
+        "name": "desktop-light",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "finance-dashboard.spec.js"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "tablet-light",
+        "name": "tablet-light",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "finance-dashboard.spec.js"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "phone-light",
+        "name": "phone-light",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "finance-dashboard.spec.js"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "desktop-dark",
+        "name": "desktop-dark",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "finance-dashboard.spec.js"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "tablet-dark",
+        "name": "tablet-dark",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "finance-dashboard.spec.js"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "phone-dark",
+        "name": "phone-dark",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "finance-dashboard.spec.js"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "../docs/qa/finance-dashboard-2026-11-11/browser-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.60.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "finance-dashboard.spec.js",
+      "file": "finance-dashboard.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real API dashboard shows four balances, selected period, cash chart and current work",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 11972,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n\n    at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28",
+                    "location": {
+                      "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                      "column": 28,
+                      "line": 111
+                    },
+                    "snippet": "  109 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });\n  110 |   const firstReady = ready.getByTestId('ready-claim-row').first();\n> 111 |   await expect(firstReady).toBeVisible();\n      |                            ^\n  112 |   await firstReady.locator('button[aria-controls^=\"commission-history-\"]').click();\n  113 |   await expect(firstReady.getByRole('region', { name: /Commission history/ })).toBeVisible();\n  114 |   await capture(page, info, 'real-ready-claim-history');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                        "column": 28,
+                        "line": 111
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n\n\n  109 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });\n  110 |   const firstReady = ready.getByTestId('ready-claim-row').first();\n> 111 |   await expect(firstReady).toBeVisible();\n      |                            ^\n  112 |   await firstReady.locator('button[aria-controls^=\"commission-history-\"]').click();\n  113 |   await expect(firstReady.getByRole('region', { name: /Commission history/ })).toBeVisible();\n  114 |   await capture(page, info, 'real-ready-claim-history');\n    at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T12:59:24.106Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-light/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-light/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-light/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                    "column": 28,
+                    "line": 111
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-7c99167f1159ad558a77",
+          "file": "finance-dashboard.spec.js",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "long exact balances and a negative profit remain readable without false percentage growth",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1503,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T12:59:36.882Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-72067487ad4865ab9e45",
+          "file": "finance-dashboard.spec.js",
+          "line": 118,
+          "column": 1
+        },
+        {
+          "title": "zero activity shows genuine zero balances and an explicit empty cash chart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1174,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T12:59:38.536Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-536faa574825d57127db",
+          "file": "finance-dashboard.spec.js",
+          "line": 135,
+          "column": 1
+        },
+        {
+          "title": "loaded financial values have opaque ancestors with normal and reduced motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1277,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T12:59:39.718Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-73b1561ba41b5b6471cc",
+          "file": "finance-dashboard.spec.js",
+          "line": 152,
+          "column": 1
+        },
+        {
+          "title": "summary records, complete ready queue and timeline work by keyboard with focus restored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4509,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T12:59:41.003Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-0d88ae32b533acfe0ff4",
+          "file": "finance-dashboard.spec.js",
+          "line": 172,
+          "column": 1
+        },
+        {
+          "title": "date and currency changes hide stale figures while same-filter refresh retains a successful balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1031,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T12:59:45.520Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-e5c7d1670c35eb54159a",
+          "file": "finance-dashboard.spec.js",
+          "line": 233,
+          "column": 1
+        },
+        {
+          "title": "needs-attention actions retain the source record and focus inside the next dialog",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2736,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T12:59:46.558Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-293581ea4bab617f8486",
+          "file": "finance-dashboard.spec.js",
+          "line": 275,
+          "column": 1
+        },
+        {
+          "title": "ordinary staff keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1118,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T12:59:49.300Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-eb2e6cbb829f9f75f866",
+          "file": "finance-dashboard.spec.js",
+          "line": 326,
+          "column": 3
+        },
+        {
+          "title": "ordinary agent keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-light",
+              "projectName": "desktop-light",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1077,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T12:59:50.425Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-2c007411d15a0eee71b9",
+          "file": "finance-dashboard.spec.js",
+          "line": 326,
+          "column": 3
+        },
+        {
+          "title": "real API dashboard shows four balances, selected period, cash chart and current work",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 11797,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n\n    at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28",
+                    "location": {
+                      "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                      "column": 28,
+                      "line": 111
+                    },
+                    "snippet": "  109 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });\n  110 |   const firstReady = ready.getByTestId('ready-claim-row').first();\n> 111 |   await expect(firstReady).toBeVisible();\n      |                            ^\n  112 |   await firstReady.locator('button[aria-controls^=\"commission-history-\"]').click();\n  113 |   await expect(firstReady.getByRole('region', { name: /Commission history/ })).toBeVisible();\n  114 |   await capture(page, info, 'real-ready-claim-history');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                        "column": 28,
+                        "line": 111
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n\n\n  109 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });\n  110 |   const firstReady = ready.getByTestId('ready-claim-row').first();\n> 111 |   await expect(firstReady).toBeVisible();\n      |                            ^\n  112 |   await firstReady.locator('button[aria-controls^=\"commission-history-\"]').click();\n  113 |   await expect(firstReady.getByRole('region', { name: /Commission history/ })).toBeVisible();\n  114 |   await capture(page, info, 'real-ready-claim-history');\n    at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T12:59:51.979Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-light/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-light/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-light/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                    "column": 28,
+                    "line": 111
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-c2be4396e1c055c236bd",
+          "file": "finance-dashboard.spec.js",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "long exact balances and a negative profit remain readable without false percentage growth",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1211,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:04.511Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-c1963f49f875ea34e5bf",
+          "file": "finance-dashboard.spec.js",
+          "line": 118,
+          "column": 1
+        },
+        {
+          "title": "zero activity shows genuine zero balances and an explicit empty cash chart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1105,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:05.874Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-e7cc36ca9e1968f6f60c",
+          "file": "finance-dashboard.spec.js",
+          "line": 135,
+          "column": 1
+        },
+        {
+          "title": "loaded financial values have opaque ancestors with normal and reduced motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1179,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:06.986Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-6366f5de5c7bd6605857",
+          "file": "finance-dashboard.spec.js",
+          "line": 152,
+          "column": 1
+        },
+        {
+          "title": "summary records, complete ready queue and timeline work by keyboard with focus restored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3335,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:08.172Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-44e0021771e18173e544",
+          "file": "finance-dashboard.spec.js",
+          "line": 172,
+          "column": 1
+        },
+        {
+          "title": "date and currency changes hide stale figures while same-filter refresh retains a successful balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1046,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:11.514Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-916bf4eae0afe286e5ec",
+          "file": "finance-dashboard.spec.js",
+          "line": 233,
+          "column": 1
+        },
+        {
+          "title": "needs-attention actions retain the source record and focus inside the next dialog",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1887,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:12.566Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-f28a44f4534d42024eed",
+          "file": "finance-dashboard.spec.js",
+          "line": 275,
+          "column": 1
+        },
+        {
+          "title": "ordinary staff keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1069,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:14.460Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-5037897c44eb8f7e82c9",
+          "file": "finance-dashboard.spec.js",
+          "line": 326,
+          "column": 3
+        },
+        {
+          "title": "ordinary agent keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-light",
+              "projectName": "tablet-light",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1057,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:15.535Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-02a43fd92f2ed8acd75d",
+          "file": "finance-dashboard.spec.js",
+          "line": 326,
+          "column": 3
+        },
+        {
+          "title": "real API dashboard shows four balances, selected period, cash chart and current work",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 12351,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n\n    at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28",
+                    "location": {
+                      "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                      "column": 28,
+                      "line": 111
+                    },
+                    "snippet": "  109 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });\n  110 |   const firstReady = ready.getByTestId('ready-claim-row').first();\n> 111 |   await expect(firstReady).toBeVisible();\n      |                            ^\n  112 |   await firstReady.locator('button[aria-controls^=\"commission-history-\"]').click();\n  113 |   await expect(firstReady.getByRole('region', { name: /Commission history/ })).toBeVisible();\n  114 |   await capture(page, info, 'real-ready-claim-history');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                        "column": 28,
+                        "line": 111
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n\n\n  109 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });\n  110 |   const firstReady = ready.getByTestId('ready-claim-row').first();\n> 111 |   await expect(firstReady).toBeVisible();\n      |                            ^\n  112 |   await firstReady.locator('button[aria-controls^=\"commission-history-\"]').click();\n  113 |   await expect(firstReady.getByRole('region', { name: /Commission history/ })).toBeVisible();\n  114 |   await capture(page, info, 'real-ready-claim-history');\n    at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:17.101Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-light/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-light/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-light/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                    "column": 28,
+                    "line": 111
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-422dea17a03218faab49",
+          "file": "finance-dashboard.spec.js",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "long exact balances and a negative profit remain readable without false percentage growth",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1588,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:30.129Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-d037267a0499917821f6",
+          "file": "finance-dashboard.spec.js",
+          "line": 118,
+          "column": 1
+        },
+        {
+          "title": "zero activity shows genuine zero balances and an explicit empty cash chart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1475,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:31.862Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-0bca934a135580f92f94",
+          "file": "finance-dashboard.spec.js",
+          "line": 135,
+          "column": 1
+        },
+        {
+          "title": "loaded financial values have opaque ancestors with normal and reduced motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1295,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:33.344Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-db108bd47bce560e79fa",
+          "file": "finance-dashboard.spec.js",
+          "line": 152,
+          "column": 1
+        },
+        {
+          "title": "summary records, complete ready queue and timeline work by keyboard with focus restored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3068,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:34.646Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-9758cc9c974b9e63fd37",
+          "file": "finance-dashboard.spec.js",
+          "line": 172,
+          "column": 1
+        },
+        {
+          "title": "date and currency changes hide stale figures while same-filter refresh retains a successful balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1377,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:37.721Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-3903be706645fe965595",
+          "file": "finance-dashboard.spec.js",
+          "line": 233,
+          "column": 1
+        },
+        {
+          "title": "needs-attention actions retain the source record and focus inside the next dialog",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2054,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:39.104Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-eaa08583dde9b86d0955",
+          "file": "finance-dashboard.spec.js",
+          "line": 275,
+          "column": 1
+        },
+        {
+          "title": "ordinary staff keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1140,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:41.164Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-e64acaa50422f3beaf42",
+          "file": "finance-dashboard.spec.js",
+          "line": 326,
+          "column": 3
+        },
+        {
+          "title": "ordinary agent keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-light",
+              "projectName": "phone-light",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1126,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:42.311Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-f05ccf2c5b2cbd4ecd6a",
+          "file": "finance-dashboard.spec.js",
+          "line": 326,
+          "column": 3
+        },
+        {
+          "title": "real API dashboard shows four balances, selected period, cash chart and current work",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 11959,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n\n    at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28",
+                    "location": {
+                      "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                      "column": 28,
+                      "line": 111
+                    },
+                    "snippet": "  109 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });\n  110 |   const firstReady = ready.getByTestId('ready-claim-row').first();\n> 111 |   await expect(firstReady).toBeVisible();\n      |                            ^\n  112 |   await firstReady.locator('button[aria-controls^=\"commission-history-\"]').click();\n  113 |   await expect(firstReady.getByRole('region', { name: /Commission history/ })).toBeVisible();\n  114 |   await capture(page, info, 'real-ready-claim-history');"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                        "column": 28,
+                        "line": 111
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n\n\n  109 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });\n  110 |   const firstReady = ready.getByTestId('ready-claim-row').first();\n> 111 |   await expect(firstReady).toBeVisible();\n      |                            ^\n  112 |   await firstReady.locator('button[aria-controls^=\"commission-history-\"]').click();\n  113 |   await expect(firstReady.getByRole('region', { name: /Commission history/ })).toBeVisible();\n  114 |   await capture(page, info, 'real-ready-claim-history');\n    at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:43.916Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-dark/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-dark/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-desktop-dark/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                    "column": 28,
+                    "line": 111
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-24abb3aac65a880b5e3e",
+          "file": "finance-dashboard.spec.js",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "long exact balances and a negative profit remain readable without false percentage growth",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1358,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:56.604Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-10b773765288eafb11dd",
+          "file": "finance-dashboard.spec.js",
+          "line": 118,
+          "column": 1
+        },
+        {
+          "title": "zero activity shows genuine zero balances and an explicit empty cash chart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1206,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:58.102Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-ec2a8d848e51ccfecf5b",
+          "file": "finance-dashboard.spec.js",
+          "line": 135,
+          "column": 1
+        },
+        {
+          "title": "loaded financial values have opaque ancestors with normal and reduced motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1245,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:00:59.315Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-6b2961d8aebd5efca771",
+          "file": "finance-dashboard.spec.js",
+          "line": 152,
+          "column": 1
+        },
+        {
+          "title": "summary records, complete ready queue and timeline work by keyboard with focus restored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4475,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:00.568Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-7891263704dd46534baf",
+          "file": "finance-dashboard.spec.js",
+          "line": 172,
+          "column": 1
+        },
+        {
+          "title": "date and currency changes hide stale figures while same-filter refresh retains a successful balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1004,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:05.050Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-c3d48aa09479ceb9a6c5",
+          "file": "finance-dashboard.spec.js",
+          "line": 233,
+          "column": 1
+        },
+        {
+          "title": "needs-attention actions retain the source record and focus inside the next dialog",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2700,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:06.062Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-49068fdb13f3da236876",
+          "file": "finance-dashboard.spec.js",
+          "line": 275,
+          "column": 1
+        },
+        {
+          "title": "ordinary staff keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1167,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:08.769Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-5b9fcd1c2d37d8dd6685",
+          "file": "finance-dashboard.spec.js",
+          "line": 326,
+          "column": 3
+        },
+        {
+          "title": "ordinary agent keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-dark",
+              "projectName": "desktop-dark",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1160,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:09.942Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-460da779dff6653e4312",
+          "file": "finance-dashboard.spec.js",
+          "line": 326,
+          "column": 3
+        },
+        {
+          "title": "real API dashboard shows four balances, selected period, cash chart and current work",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 8,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 11909,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n\n    at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28",
+                    "location": {
+                      "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                      "column": 28,
+                      "line": 111
+                    },
+                    "snippet": "  109 |   await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toBeVisible();\n  110 |   await capture(page, info, 'real-cash-and-attention');\n> 111 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });\n      |                            ^\n  112 |   const readyCount = currentWork.readyToClaim.filter(row => row.currency === 'MYR').length;\n  113 |   await expect(ready.getByTestId('ready-claim-row')).toHaveCount(Math.min(readyCount, 5));\n  114 |   if (readyCount) {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                        "column": 28,
+                        "line": 111
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n\n\n  109 |   await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toBeVisible();\n  110 |   await capture(page, info, 'real-cash-and-attention');\n> 111 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });\n      |                            ^\n  112 |   const readyCount = currentWork.readyToClaim.filter(row => row.currency === 'MYR').length;\n  113 |   await expect(ready.getByTestId('ready-claim-row')).toHaveCount(Math.min(readyCount, 5));\n  114 |   if (readyCount) {\n    at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:11.580Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-dark/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-dark/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-tablet-dark/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                    "column": 28,
+                    "line": 111
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-194d6fec48d5193b4c3d",
+          "file": "finance-dashboard.spec.js",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "long exact balances and a negative profit remain readable without false percentage growth",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1200,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:24.235Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-254fd915fb2fb669d8c5",
+          "file": "finance-dashboard.spec.js",
+          "line": 118,
+          "column": 1
+        },
+        {
+          "title": "zero activity shows genuine zero balances and an explicit empty cash chart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1187,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:25.584Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-19850521bc6a3c92bf93",
+          "file": "finance-dashboard.spec.js",
+          "line": 135,
+          "column": 1
+        },
+        {
+          "title": "loaded financial values have opaque ancestors with normal and reduced motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1580,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:26.778Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-ea15fcf563fa6975c016",
+          "file": "finance-dashboard.spec.js",
+          "line": 152,
+          "column": 1
+        },
+        {
+          "title": "summary records, complete ready queue and timeline work by keyboard with focus restored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3524,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:28.366Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-04a4dd23c10d8b8ef971",
+          "file": "finance-dashboard.spec.js",
+          "line": 172,
+          "column": 1
+        },
+        {
+          "title": "date and currency changes hide stale figures while same-filter refresh retains a successful balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1295,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:31.899Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-ff5a736c32e20fd3f1d4",
+          "file": "finance-dashboard.spec.js",
+          "line": 233,
+          "column": 1
+        },
+        {
+          "title": "needs-attention actions retain the source record and focus inside the next dialog",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2286,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:33.203Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-4ffda1530a0cc88331ef",
+          "file": "finance-dashboard.spec.js",
+          "line": 275,
+          "column": 1
+        },
+        {
+          "title": "ordinary staff keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1458,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:35.498Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-6bb637a33a9628900249",
+          "file": "finance-dashboard.spec.js",
+          "line": 326,
+          "column": 3
+        },
+        {
+          "title": "ordinary agent keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "tablet-dark",
+              "projectName": "tablet-dark",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1687,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:36.966Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-e3911f753ec34834a6b0",
+          "file": "finance-dashboard.spec.js",
+          "line": 326,
+          "column": 3
+        },
+        {
+          "title": "real API dashboard shows four balances, selected period, cash chart and current work",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 10,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 12831,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n\n    at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28",
+                    "location": {
+                      "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                      "column": 28,
+                      "line": 111
+                    },
+                    "snippet": "  109 |   await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toBeVisible();\n  110 |   await capture(page, info, 'real-cash-and-attention');\n> 111 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });\n      |                            ^\n  112 |   const readyCount = currentWork.readyToClaim.filter(row => row.currency === 'MYR').length;\n  113 |   await expect(ready.getByTestId('ready-claim-row')).toHaveCount(Math.min(readyCount, 5));\n  114 |   if (readyCount) {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                        "column": 28,
+                        "line": 111
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('region', { name: 'Commissions ready to claim', exact: true }).getByTestId('ready-claim-row').first()\u001b[22m\n\n\n  109 |   await expect(page.getByRole('heading', { name: 'Needs attention', exact: true })).toBeVisible();\n  110 |   await capture(page, info, 'real-cash-and-attention');\n> 111 |   const ready = page.getByRole('region', { name: 'Commissions ready to claim', exact: true });\n      |                            ^\n  112 |   const readyCount = currentWork.readyToClaim.filter(row => row.currency === 'MYR').length;\n  113 |   await expect(ready.getByTestId('ready-claim-row')).toHaveCount(Math.min(readyCount, 5));\n  114 |   if (readyCount) {\n    at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js:111:28"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:39.299Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-dark/test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-dark/error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/docs/qa/finance-dashboard-2026-11-11/browser-artifacts/finance-dashboard-real-API-1f803-cash-chart-and-current-work-phone-dark/trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/finance-dashboard.spec.js",
+                    "column": 28,
+                    "line": 111
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-6900bc4787cb0cf654f2",
+          "file": "finance-dashboard.spec.js",
+          "line": 87,
+          "column": 1
+        },
+        {
+          "title": "long exact balances and a negative profit remain readable without false percentage growth",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1628,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:52.806Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-c8e9c9c9c78696bfee51",
+          "file": "finance-dashboard.spec.js",
+          "line": 118,
+          "column": 1
+        },
+        {
+          "title": "zero activity shows genuine zero balances and an explicit empty cash chart",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1470,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:54.576Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-567e9c83e999f6034981",
+          "file": "finance-dashboard.spec.js",
+          "line": 135,
+          "column": 1
+        },
+        {
+          "title": "loaded financial values have opaque ancestors with normal and reduced motion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1327,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:56.053Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-9f465bac5e9f29354b0e",
+          "file": "finance-dashboard.spec.js",
+          "line": 152,
+          "column": 1
+        },
+        {
+          "title": "summary records, complete ready queue and timeline work by keyboard with focus restored",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3128,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:01:57.387Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-4c0614c3528c730ac610",
+          "file": "finance-dashboard.spec.js",
+          "line": 172,
+          "column": 1
+        },
+        {
+          "title": "date and currency changes hide stale figures while same-filter refresh retains a successful balance",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1092,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:02:00.522Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-b12e316cd9ecfeb70c01",
+          "file": "finance-dashboard.spec.js",
+          "line": 233,
+          "column": 1
+        },
+        {
+          "title": "needs-attention actions retain the source record and focus inside the next dialog",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2123,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:02:01.620Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-a121920b00936af68436",
+          "file": "finance-dashboard.spec.js",
+          "line": 275,
+          "column": 1
+        },
+        {
+          "title": "ordinary staff keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1156,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:02:03.749Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-087adcf86dd4bdc8f089",
+          "file": "finance-dashboard.spec.js",
+          "line": 326,
+          "column": 3
+        },
+        {
+          "title": "ordinary agent keeps personal earnings and does not load company reports",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "phone-dark",
+              "projectName": "phone-dark",
+              "results": [
+                {
+                  "workerIndex": 11,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1143,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T13:02:04.912Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "4641c450a3d4ea0d8585-97630ffe7c8ef5736000",
+          "file": "finance-dashboard.spec.js",
+          "line": 326,
+          "column": 3
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-11T12:59:23.508Z",
+    "duration": 162617.141,
+    "expected": 48,
+    "skipped": 0,
+    "unexpected": 6,
+    "flaky": 0
+  }
+}

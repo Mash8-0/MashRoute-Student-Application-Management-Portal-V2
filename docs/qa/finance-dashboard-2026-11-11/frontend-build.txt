@@ -1,0 +1,96 @@
+
+> mashroute-frontend@1.0.0 build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 3437 modules transformed.
+rendering chunks...
+[plugin vite:reporter]
+(!) /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/node_modules/@react-pdf/renderer/lib/react-pdf.browser.js is dynamically imported by /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/src/components/loe/IIMATTemplate.jsx but also statically imported by /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/src/components/loe/IIMATTemplate.jsx, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                                         1.14 kB │ gzip:   0.54 kB
+dist/assets/student-profile-BOYA3tVK.css               18.19 kB │ gzip:   3.56 kB
+dist/assets/ApplicationWorkspace-uLyT7B6y.css          24.22 kB │ gzip:   4.49 kB
+dist/assets/index-C4NVX66N.css                         73.38 kB │ gzip:  14.13 kB
+dist/assets/StatusBadge-rCJldmlz.js                     0.29 kB │ gzip:   0.24 kB
+dist/assets/SlidingTabIndicator--W63CUpB.js             0.31 kB │ gzip:   0.26 kB
+dist/assets/Tasks-VCwQmKw1.js                           0.36 kB │ gzip:   0.26 kB
+dist/assets/revenue-BHJlcK7a.js                         0.50 kB │ gzip:   0.34 kB
+dist/assets/input-BOdcHzzM.js                           0.54 kB │ gzip:   0.35 kB
+dist/assets/chartTheme-BWDryX9Z.js                      0.65 kB │ gzip:   0.36 kB
+dist/assets/badge-DJgqIssK.js                           0.74 kB │ gzip:   0.43 kB
+dist/assets/useScopedQuery-D5Q8XfS3.js                  0.91 kB │ gzip:   0.46 kB
+dist/assets/PageHeader-D_47IXe2.js                      0.96 kB │ gzip:   0.50 kB
+dist/assets/StudentAvatar-rtPotXTY.js                   0.99 kB │ gzip:   0.62 kB
+dist/assets/card-DNAWqNMC.js                            1.04 kB │ gzip:   0.40 kB
+dist/assets/agentCategories-x3YJ70-z.js                 1.39 kB │ gzip:   0.74 kB
+dist/assets/StudentEvidencePicker-C7SvtTvS.js           1.46 kB │ gzip:   0.79 kB
+dist/assets/ForgotPassword-SiZDZ4GK.js                  2.21 kB │ gzip:   0.95 kB
+dist/assets/KPICard-YZUYXiJw.js                         2.27 kB │ gzip:   1.00 kB
+dist/assets/universityData-BkBWXbZq.js                  2.28 kB │ gzip:   0.99 kB
+dist/assets/DataTable-QEHJ0Psa.js                       2.60 kB │ gzip:   1.13 kB
+dist/assets/ResetPassword-Dv6MadKC.js                   2.70 kB │ gzip:   1.14 kB
+dist/assets/zod-CLwzXgIL.js                             2.71 kB │ gzip:   1.05 kB
+dist/assets/RejectedAccount-C9V5woTV.js                 2.74 kB │ gzip:   1.14 kB
+dist/assets/Login-0za1DNLa.js                           2.86 kB │ gzip:   1.29 kB
+dist/assets/FinanceApprovalRequest-BoyjAd-s.js          2.90 kB │ gzip:   1.41 kB
+dist/assets/Communications-D3U8vlPK.js                  3.05 kB │ gzip:   1.42 kB
+dist/assets/Students-CUTpBlHS.js                        3.13 kB │ gzip:   1.40 kB
+dist/assets/PendingApproval-D3iiqe5N.js                 3.23 kB │ gzip:   1.27 kB
+dist/assets/AgentCommissionDashboard-BzpghhS7.js        3.73 kB │ gzip:   1.43 kB
+dist/assets/Agents-BXrl2HBV.js                          4.23 kB │ gzip:   1.74 kB
+dist/assets/SuperDashboard-CSkDgX_N.js                  4.55 kB │ gzip:   1.88 kB
+dist/assets/TasksPanel-EFIPc83w.js                      4.85 kB │ gzip:   1.91 kB
+dist/assets/TenantDetail-CsUSHYXn.js                    5.64 kB │ gzip:   1.92 kB
+dist/assets/Analytics-CXrjk8mq.js                       5.74 kB │ gzip:   2.13 kB
+dist/assets/Tenants-Bcr-Qp8G.js                         5.80 kB │ gzip:   2.25 kB
+dist/assets/ActivityLog-Dy5JXvya.js                     6.03 kB │ gzip:   2.25 kB
+dist/assets/Restore-ByxWRDGA.js                         6.11 kB │ gzip:   2.06 kB
+dist/assets/Applications-Cuxcpx5x.js                    7.78 kB │ gzip:   2.84 kB
+dist/assets/CompanyApprovals-54ooB-k6.js                9.68 kB │ gzip:   3.16 kB
+dist/assets/Users-DsniUscE.js                          10.00 kB │ gzip:   3.15 kB
+dist/assets/Dashboard-CM6k34OI.js                      10.20 kB │ gzip:   3.42 kB
+dist/assets/ApplicationWorkspace-C-jU5drX.js           10.27 kB │ gzip:   3.08 kB
+dist/assets/TenantForm-CfJm2Qxn.js                     11.54 kB │ gzip:   3.72 kB
+dist/assets/DocumentUploadSection-DLieU5JB.js          11.92 kB │ gzip:   3.50 kB
+dist/assets/CompanySignup-C5cB-AXV.js                  14.34 kB │ gzip:   4.32 kB
+dist/assets/StudentDetail-BRCUVEAS.js                  14.38 kB │ gzip:   4.75 kB
+dist/assets/Landing-CbldAJME.js                        15.78 kB │ gzip:   4.13 kB
+dist/assets/IntakeManagement-BuOmUz2Y.js               17.02 kB │ gzip:   5.14 kB
+dist/assets/Universities-Cx3GzQpG.js                   17.70 kB │ gzip:   4.96 kB
+dist/assets/UniversityDetail-DfiITUUW.js               19.18 kB │ gzip:   5.82 kB
+dist/assets/select-jakBQTWH.js                         21.74 kB │ gzip:   7.71 kB
+dist/assets/Settings-B6ku_oqq.js                       22.04 kB │ gzip:   6.59 kB
+dist/assets/ApplicationForm-CvdWkDQh.js                22.63 kB │ gzip:   7.00 kB
+dist/assets/index-BARDCTco.js                          27.49 kB │ gzip:  10.59 kB
+dist/assets/EducationEditor-DONNlwND.js                36.04 kB │ gzip:  11.82 kB
+dist/assets/ApplicationPaymentSections-D5thj7FD.js     57.64 kB │ gzip:  13.87 kB
+dist/assets/Finance-Y1DYDuUN.js                        94.01 kB │ gzip:  25.71 kB
+dist/assets/ApplicationDetail-fmtNcAPg.js             103.84 kB │ gzip:  27.99 kB
+dist/assets/forms-C_b479WM.js                         108.63 kB │ gzip:  33.44 kB
+dist/assets/ui-AjtPhDX1.js                            146.12 kB │ gzip:  48.57 kB
+dist/assets/vendor-Bjxk0VDX.js                        173.69 kB │ gzip:  57.41 kB
+dist/assets/StudentForm-CF8SU3bU.js                   216.75 kB │ gzip:  58.06 kB
+dist/assets/index-CNsdoZYL.js                         257.89 kB │ gzip:  83.61 kB
+dist/assets/charts-C9-vulqV.js                        431.68 kB │ gzip: 115.03 kB
+dist/assets/IIMATTemplate-CfM5HqBT.js               1,469.61 kB │ gzip: 492.55 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 9.34s

@@ -43,9 +43,10 @@ function FinanceWorkspace() {
     : companyAccess ? ["My earnings", "Overview", "University commissions/claims", "Expenses", "Accounts/reconciliation", "Reports"] : ["My earnings"];
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">
-        {companyAccess ? "Finance" : "My earnings"}
-      </h1>
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">{companyAccess ? "Finance" : "My earnings"}</h1>
+        <p className="text-sm text-muted-foreground">{companyAccess ? "A clear view of earnings, cash and the next action." : "Your earnings, milestones and payment progress."}</p>
+      </header>
       {!admin && (
         <div className="flex gap-2">
           <Button
@@ -87,7 +88,7 @@ function FinanceWorkspace() {
           {error}
         </p>
       )}
-      <div key={tab} className="ui-reveal space-y-5">
+      <div key={tab} className="space-y-5">
         {loading && tab === "My earnings" && (
           <LoadingState
             label="Loading financial overview…"

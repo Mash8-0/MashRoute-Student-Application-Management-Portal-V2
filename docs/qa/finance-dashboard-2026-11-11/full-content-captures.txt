@@ -1,0 +1,6 @@
+finance-overview-desktop-light.png: 1440px CSS width; 1498px full-content capture height; four verified cards
+finance-overview-tablet-light.png: 768px CSS width; 2363px full-content capture height; four verified cards
+finance-overview-phone-light.png: 390px CSS width; 2799px full-content capture height; four verified cards
+finance-overview-desktop-dark.png: 1440px CSS width; 1498px full-content capture height; four verified cards
+finance-overview-tablet-dark.png: 768px CSS width; 2363px full-content capture height; four verified cards
+finance-overview-phone-dark.png: 390px CSS width; 2799px full-content capture height; four verified cards

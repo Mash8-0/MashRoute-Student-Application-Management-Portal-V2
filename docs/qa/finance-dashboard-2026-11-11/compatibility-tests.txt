@@ -1,0 +1,29 @@
+
+Running 16 tests using 1 worker
+
+(node:23200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/finance.spec.js:29:1 › finance navigation, reports, keyboard dialog, integration diagnostics and responsive layout (5.3s)
+  ✓   2 [desktop] › tests/finance.spec.js:114:1 › rocket respects reduced motion and finance retains data during refresh (1.3s)
+  ✓   3 [desktop] › tests/finance.spec.js:144:1 › a committed finance request with a lost response reconciles without posting twice (2.3s)
+  ✓   4 [desktop] › tests/review-regressions.spec.js:113:1 › finance hides other-filter figures, rejects slow responses, preserves same-filter refresh, and isolates tenants (1.5s)
+  ✓   5 [desktop] › tests/review-regressions.spec.js:175:1 › claim queue permits later installments and cancelled replacements and clears selections when currency changes (1.3s)
+  ✓   6 [desktop] › tests/review-regressions.spec.js:199:1 › threshold rejection submits the exact expense action for second approval without posting twice (2.0s)
+  ✓   7 [desktop] › tests/review-regressions.spec.js:224:1 › finance approvals preserve revision and configuration posts currency thresholds with explicit nulls (4.9s)
+  ✓   8 [desktop] › tests/review-regressions.spec.js:252:1 › explicitly delegated staff see permitted company work and retain personal earnings (2.6s)
+(node:23305) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23305) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   9 [mobile] › tests/finance.spec.js:29:1 › finance navigation, reports, keyboard dialog, integration diagnostics and responsive layout (5.1s)
+  ✓  10 [mobile] › tests/finance.spec.js:114:1 › rocket respects reduced motion and finance retains data during refresh (1.4s)
+  ✓  11 [mobile] › tests/finance.spec.js:144:1 › a committed finance request with a lost response reconciles without posting twice (1.9s)
+  ✓  12 [mobile] › tests/review-regressions.spec.js:113:1 › finance hides other-filter figures, rejects slow responses, preserves same-filter refresh, and isolates tenants (885ms)
+  ✓  13 [mobile] › tests/review-regressions.spec.js:175:1 › claim queue permits later installments and cancelled replacements and clears selections when currency changes (1.0s)
+  ✓  14 [mobile] › tests/review-regressions.spec.js:199:1 › threshold rejection submits the exact expense action for second approval without posting twice (1.4s)
+  ✓  15 [mobile] › tests/review-regressions.spec.js:224:1 › finance approvals preserve revision and configuration posts currency thresholds with explicit nulls (2.0s)
+  ✓  16 [mobile] › tests/review-regressions.spec.js:252:1 › explicitly delegated staff see permitted company work and retain personal earnings (837ms)
+
+  16 passed (39.2s)

@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 
 const user = (role = 'TENANT_ADMIN', tenantId = 'synthetic-tenant') => ({ id: `synthetic-${role}`, role, tenantId, firstName: 'Review', lastName: role, email: 'review@example.invalid', tenant: { id: tenantId, name: 'Synthetic review', status: 'ACTIVE' } });
 const json = (route, data, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(status < 400 ? { success: true, data } : { success: false, message: data }) });
-const workspace = () => ({ accounts: [], contracts: [], components: [], claims: [], receipts: [], expenses: [], templates: [], exceptions: [], applications: [], universities: [], readyToClaim: [], controls: { policy: { thresholds: { MYR: null, BDT: null }, version: 0 }, locks: [], approvals: [], permissions: ['READ', 'RECORD', 'APPROVE', 'PAY', 'REVERSE', 'CONFIGURE'], grants: [] } });
-const report = (currency, amount = '1234.00') => ({ basis: 'Synthetic journal fixture', currencies: [{ currency, companyRevenue: amount, netOperatingProfit: amount, operatingExpenses: '0.00', directCosts: '0.00' }], profitByApplication: [], aging: [], journals: [] });
+const workspace = () => ({ asOf: '2026-11-11T00:00:00.000Z', accounts: [], contracts: [], components: [], claims: [], receipts: [], expenses: [], templates: [], exceptions: [], applications: [], universities: [], readyToClaim: [], needsAttention: { overdueClaims: [], pendingApprovals: [], unmatchedPayments: [] }, controls: { policy: { thresholds: { MYR: null, BDT: null }, version: 0 }, locks: [], approvals: [], permissions: ['READ', 'RECORD', 'APPROVE', 'PAY', 'REVERSE', 'CONFIGURE'], grants: [] } });
+const report = (currency, amount = '1234.00') => ({ basis: 'Synthetic journal fixture', currencies: [{ currency, companyRevenue: amount, netOperatingProfit: amount, operatingExpenses: '0.00', directCosts: '0.00', totalRecognizedExpenses: '0.00', commissionReceivable: '0.00', overdueCommissionReceivable: '0.00' }], profitByApplication: [], aging: [], journals: [] });
 async function signedIn(page, role = 'TENANT_ADMIN') {
   await page.addInitScript(value => {
     if (!sessionStorage.getItem('review-session-seeded')) {
@@ -113,8 +113,8 @@ test('initial diagnostics failure shows an error and a working retry', async ({ 
 test('finance hides other-filter figures, rejects slow responses, preserves same-filter refresh, and isolates tenants', async ({ page }) => {
   await signedIn(page);
   await page.goto('/finance');
-  const revenue = page.locator('article').filter({ has: page.getByText('Company Revenue', { exact: true }) });
-  await expect(revenue).toContainText('MYR 1234.00');
+  const revenue = page.getByTestId('finance-summary-companyRevenue');
+  await expect(revenue.getByTestId('summary-amount')).toHaveText('1,234.00');
   let release;
   const gate = new Promise(resolve => { release = resolve; });
   await page.route('**/api/v1/finance/ledger/report?**', async route => {
@@ -124,23 +124,23 @@ test('finance hides other-filter figures, rejects slow responses, preserves same
   });
   await page.getByLabel('Currency', { exact: true }).selectOption('BDT');
   await expect(revenue).toContainText('—');
-  await expect(revenue).not.toContainText('1234');
+  await expect(revenue).not.toContainText('1,234');
   await page.getByLabel('Currency', { exact: true }).selectOption('MYR');
-  await expect(revenue).toContainText('MYR 4321.00');
+  await expect(revenue.getByTestId('summary-amount')).toHaveText('4,321.00');
   release();
-  await expect(revenue).not.toContainText('9999');
+  await expect(revenue).not.toContainText('9,999');
   let refreshRelease;
   const refreshGate = new Promise(resolve => { refreshRelease = resolve; });
   await page.route('**/api/v1/finance/ledger/report?**', async route => { await refreshGate; await json(route, report('MYR', '5678.00')).catch(() => {}); });
   await page.getByRole('button', { name: 'Refresh balances' }).click();
-  await expect(revenue).toContainText('MYR 4321.00');
+  await expect(revenue.getByTestId('summary-amount')).toHaveText('4,321.00');
   refreshRelease();
-  await expect(revenue).toContainText('MYR 5678.00');
+  await expect(revenue.getByTestId('summary-amount')).toHaveText('5,678.00');
   let tenantRelease;
   const tenantGate = new Promise(resolve => { tenantRelease = resolve; });
   await page.route('**/api/v1/finance/ledger/workspace', async route => { await tenantGate; await json(route, workspace()).catch(() => {}); });
   await page.evaluate(async value => { const { useAuthStore } = await import('/src/store/authStore.js'); useAuthStore.getState().setAuth(value, 'other-token'); }, user('TENANT_ADMIN', 'other-synthetic-tenant'));
-  await expect(page.getByText('MYR 5678.00', { exact: true })).not.toBeVisible();
+  await expect(page.getByText('5,678.00', { exact: true })).not.toBeVisible();
   tenantRelease();
 });
 
@@ -179,11 +179,11 @@ test('claim queue permits later installments and cancelled replacements and clea
   data.universities = [{ id: 'university-1', name: 'Synthetic Claim University' }];
   data.components = [{ id: 'component-1', universityId: 'university-1', applicationId: 'application-1', currency: 'MYR', label: 'Registration commission', claimEligible: true, unbilledAmount: '2000.00', snapshot: { version: 1, term: { settlementMethod: 'CLAIM' } }, recognitionState: 'EARNED' }];
   data.claims = [{ id: 'prior-claim', status: 'APPROVED', lines: [{ componentId: 'component-1' }] }, { id: 'cancelled-claim', status: 'CANCELLED', lines: [{ componentId: 'component-1' }] }];
-  data.readyToClaim = [{ componentId: 'component-1', applicationId: 'application-1', universityId: 'university-1', currency: 'MYR', amount: '2000.00', reason: 'Registration verified', nextAction: 'CREATE_CLAIM' }];
+  data.readyToClaim = [{ componentId: 'component-1', applicationId: 'application-1', applicationReference: 'CLAIM-REVIEW', universityId: 'university-1', universityName: 'Synthetic Claim University', componentLabel: 'Registration commission', currency: 'MYR', amount: '2000.00', reason: 'Registration verified', nextAction: 'CREATE_CLAIM', timeline: [] }];
   await page.route('**/api/v1/finance/ledger/workspace', route => json(route, data));
   await page.goto('/finance');
   const queue = page.getByRole('region', { name: 'Commissions ready to claim' });
-  await expect(queue).toContainText('MYR 2000.00');
+  await expect(queue).toContainText('MYR 2,000.00');
   await expect(queue).toContainText('Registration verified');
   await expect(queue.getByRole('link', { name: 'CLAIM-REVIEW' })).toHaveAttribute('href', '/applications/application-1');
   await queue.getByRole('button', { name: 'Create university claim' }).click();
@@ -225,11 +225,13 @@ test('finance approvals preserve revision and configuration posts currency thres
   await signedIn(page);
   const data = workspace();
   data.controls.approvals = [{ id: 'approval-1', kind: 'PAY_EXPENSE', revision: 3, status: 'PENDING', createdAt: '2026-11-01T00:00:00Z', requestedById: 'different-authorized-user', payload: { amount: '200.00', currency: 'MYR', reason: 'Approved supplier invoice', dueDate: '2020-01-01' } }];
+  data.needsAttention.pendingApprovals = data.controls.approvals;
   await page.route('**/api/v1/finance/ledger/workspace', route => json(route, data));
   let approval, policy;
   await page.route('**/api/v1/finance/ledger/actions/APPROVE_REQUEST', route => { approval = route.request().postDataJSON(); return json(route, { status: 'EXECUTED' }); });
   await page.route('**/api/v1/finance/ledger/actions/CONFIGURE_POLICY', route => { policy = route.request().postDataJSON(); return json(route, { version: 1 }); });
   await page.goto('/finance');
+  await page.getByRole('region', { name: 'Needs attention', exact: true }).getByRole('button', { name: 'Pending approvals', exact: true }).click();
   await expect(page.getByText('Overdue obligation — approval is still pending')).toBeVisible();
   await page.getByRole('button', { name: 'Review and approve' }).click();
   await expect(page.getByRole('dialog')).toContainText('Revision 3');
@@ -255,7 +257,7 @@ test('explicitly delegated staff see permitted company work and retain personal 
   await page.route('**/api/v1/finance/ledger/workspace', route => json(route, data));
   await page.goto('/finance');
   await page.getByRole('button', { name: 'Overview', exact: true }).click();
-  await expect(page.getByText('Company Revenue', { exact: true })).toBeVisible();
+  await expect(page.getByText('Earned revenue', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'University commissions/claims', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Add contract version', exact: true })).not.toBeVisible();
   await page.getByRole('button', { name: 'My earnings', exact: true }).click();

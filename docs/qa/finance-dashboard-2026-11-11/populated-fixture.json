@@ -1,0 +1,19 @@
+{
+  "tenantId": "377408b5-ee18-4d34-8875-fe904492cc38",
+  "actorId": "6245deae-75e2-4b00-b30a-1ef7a853c927",
+  "applicationId": "eb50cd32-c7a7-45b7-b1b9-cb85644eb89e",
+  "previewName": "Synthetic populated finance dashboard",
+  "syntheticOnly": true,
+  "database": "127.0.0.1:55439/mashroute_test",
+  "tenantCreatedAt": "2026-11-11T12:58:13.645Z",
+  "checkedAt": "2026-11-11T13:03:46.408Z",
+  "counts": {
+    "readyToClaim": 1,
+    "overdueClaims": 1,
+    "pendingApprovals": 1,
+    "unmatchedPayments": 1
+  },
+  "readyAmount": "1000.23",
+  "currency": "MYR",
+  "timelineEvents": 9
+}

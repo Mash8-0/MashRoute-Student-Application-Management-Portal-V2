@@ -1,0 +1,12 @@
+
+Running 3 tests using 1 worker
+
+(node:23952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop-light] › tests/finance-dashboard.spec.js:146:1 › loaded financial values have opaque ancestors with normal and reduced motion (2.7s)
+  ✓  2 [desktop-light] › tests/finance-dashboard.spec.js:166:1 › summary records, complete ready queue and timeline work by keyboard with focus restored (6.0s)
+  ✓  3 [desktop-light] › tests/finance-dashboard.spec.js:267:1 › needs-attention actions retain the source record and focus inside the next dialog (3.8s)
+
+  3 passed (14.0s)

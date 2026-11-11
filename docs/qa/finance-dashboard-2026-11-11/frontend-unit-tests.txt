@@ -1,0 +1,14 @@
+✔ the complete lifecycle is derived from real approval, payment and arrival records (1.183542ms)
+✔ an admin-selected step takes precedence over retained history and financial records (0.248042ms)
+✔ finance dashboard preserves exact cents for large and negative values (1.350458ms)
+✔ percentage changes require a comparable nonzero positive base (0.23825ms)
+✔ reporting period renders the Kuala Lumpur accounting day (30.921292ms)
+✔ source approvals use their reviewed record currency when the command contains only an ID (0.3175ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 132.591959

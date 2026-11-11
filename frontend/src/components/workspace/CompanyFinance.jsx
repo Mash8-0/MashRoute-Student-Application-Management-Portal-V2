@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useScopedQuery } from '../../hooks/useScopedQuery';
 import FinanceControls, { ApprovalDetails, FINANCE_CONTROL_ACTIONS, financePermissionFor } from './FinanceControls';
-import CashFlowChart from './CashFlowChart';
+import FinanceOverview from './FinanceOverview';
+import { financeDate, reportingPeriod } from '../../lib/financeDashboard';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import { useAuthStore } from '../../store/authStore';
@@ -125,8 +126,11 @@ const labels = {
   action: 'Permission',
   enabled: 'Permission enabled',
   lockedThrough: 'Lock through date',
-  companyRevenue: 'Company Revenue',
-  netOperatingProfit: 'Operating profit',
+  companyRevenue: 'Earned revenue',
+  netOperatingProfit: 'Net operating profit',
+  totalRecognizedExpenses: 'Recognized expenses',
+  commissionReceivable: 'Outstanding university commissions',
+  earnedUnbilled: 'Earned, awaiting claim',
   operatingExpenses: 'Operating expenses',
   directCosts: 'Direct costs',
   cashBalance: 'Recorded cash',
@@ -202,6 +206,10 @@ function CompanyFinanceWorkspace({ section }) {
     [approvalRequired, setApprovalRequired] = useState(false),
     [editingApproval, setEditingApproval] = useState(null),
     [drilldown, setDrilldown] = useState(null);
+  const drilldownTrigger = useRef(null);
+  const actionTrigger = useRef(null);
+  const actionHeading = useRef(null);
+  const showDrilldown = metric => { drilldownTrigger.current = document.activeElement; setDrilldown(metric); };
   const fetchWorkspace = useCallback(async signal => (await api.get('/finance/ledger/workspace', { signal })).data.data, []);
   const fetchReport = useCallback(async signal => (await api.get('/finance/ledger/report', { params: filters, signal })).data.data, [filters]);
   const identity = JSON.stringify([user?.tenantId, user?.id]);
@@ -211,7 +219,8 @@ function CompanyFinanceWorkspace({ section }) {
   const loading = workspaceQuery.loading || reportQuery.loading;
   const loadError = workspaceQuery.error || reportQuery.error;
   const load = () => Promise.all([workspaceQuery.reload(), reportQuery.reload()]);
-  const open = (kind, preset = {}, approval = null) => {
+  const open = (kind, preset = {}, approval = null, returnTarget = document.activeElement) => {
+    actionTrigger.current = returnTarget;
     setEditingApproval(approval);
     setApprovalRequired(false);
     setAction(kind);
@@ -528,7 +537,8 @@ function CompanyFinanceWorkspace({ section }) {
       )}
       {['Overview', 'Reports'].includes(section) && (
         <>
-          <div className="flex flex-wrap items-end gap-3">
+          <div role="region" aria-label="Reporting period" data-testid="finance-reporting-period" className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4 sm:p-5">
+            <div className="mr-auto w-full space-y-1 sm:w-auto sm:pr-5"><p className="text-xs font-medium text-muted-foreground">Reporting period</p><p className="text-sm font-semibold">{reportingPeriod(filters, report)}</p></div>
             <label className="text-sm">
               Currency
               <select
@@ -611,49 +621,19 @@ function CompanyFinanceWorkspace({ section }) {
             {loading && <RocketLoader label="Refreshing balances…" />}
           </div>
           {!report && <p role="status" className="text-sm text-muted-foreground">{loading ? "Loading figures for this selection…" : "Figures are unavailable for this selection."}</p>}
-          <p className="text-xs text-muted-foreground">
-            {report?.basis}. Profit reflects the selected period; balance
-            accounts are as of the end date.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              'netOperatingProfit',
-              'companyRevenue',
-              'operatingExpenses',
-              'directCosts',
-              'cashBalance',
-              'cashMovement',
-              'commissionReceivable',
-              'forecastCommission',
-              'earnedUnbilled',
-              'conditionalEarned',
-              'universityRemittancePayable',
-            ].map((key) => (
-              <article key={key} className="rounded-xl border bg-card p-5">
+          {section === 'Overview' ? <FinanceOverview
+            key={JSON.stringify(filters)} report={report} workspace={workspace} filters={filters}
+            onRecords={showDrilldown} onAction={(kind, preset, trigger) => open(kind, preset, null, trigger)} onEdit={(request, trigger) => open(request.kind, request.payload, request, trigger)}
+            canAction={canAction} pending={!!pending} userId={user?.id}
+          /> : <>
+            <p className="text-xs text-muted-foreground">{report?.basis}. Profit reflects the selected period; balance accounts are as of the end date.</p>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {['netOperatingProfit', 'companyRevenue', 'totalRecognizedExpenses', 'cashBalance', 'cashMovement', 'commissionReceivable', 'forecastCommission', 'earnedUnbilled', 'conditionalEarned', 'universityRemittancePayable'].map(key => <article key={key} className="rounded-xl border bg-card p-5">
                 <p className="text-sm text-muted-foreground">{label(key)}</p>
-                <p className="financial-value mt-2 text-2xl font-semibold tabular-nums">
-                  {report ? money(report.currencies[0]?.[key]) : '—'}
-                </p>
-                {report && <Button size="sm" variant="link" className="mt-2 h-auto p-0" onClick={() => setDrilldown(key)}>View records<span className="sr-only"> for {label(key)}</span></Button>}
-              </article>
-            ))}
-          </div>
-          {section === 'Overview' && <>
-            <section className="space-y-3" aria-label="Commissions ready to claim">
-              <h3 className="text-lg font-semibold">Ready to claim</h3>
-              <p className="text-sm text-muted-foreground">Earned commission with approved eligibility and no existing claim. This queue shows current work in {filters.currency}.</p>
-              {(workspace?.readyToClaim || []).filter(item => item.currency === filters.currency).map(item => <article key={item.componentId} className="flex flex-wrap items-start justify-between gap-4 rounded-xl border bg-card p-4">
-                <div className="min-w-0 space-y-1">
-                  <h4 className="break-words font-semibold">{workspace.universities.find(university => university.id === item.universityId)?.name || 'University'}</h4>
-                  <Link className="text-sm text-primary underline-offset-4 hover:underline" to={`/applications/${item.applicationId}`}>{workspace.applications.find(application => application.id === item.applicationId)?.referenceNo || 'Open application'}</Link>
-                  <p className="text-sm text-muted-foreground">{item.reason}</p>
-                </div>
-                <div className="space-y-2"><p className="financial-value font-semibold">{money(item.amount, item.currency)}</p>{quick('CREATE_CLAIM', { universityId: item.universityId, currency: item.currency, componentIds: [item.componentId] })}</div>
+                <p className="financial-value mt-2 text-2xl font-semibold tabular-nums">{report ? money(report.currencies[0]?.[key]) : '—'}</p>
+                {report && <Button size="sm" variant="link" className="mt-2 h-auto p-0" onClick={() => showDrilldown(key)}>View records<span className="sr-only"> for {label(key)}</span></Button>}
               </article>)}
-              {!(workspace?.readyToClaim || []).some(item => item.currency === filters.currency) && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">No commissions are ready to claim in {filters.currency}.</p>}
-            </section>
-            <FinanceControls controls={workspace?.controls} staff={workspace?.staff} userId={user?.id} onAction={open} onEdit={request => open(request.kind, request.payload, request)} />
-            <CashFlowChart report={report} currency={filters.currency} />
+            </div>
           </>}
           {section === 'Reports' && (
             <>
@@ -1004,16 +984,20 @@ function CompanyFinanceWorkspace({ section }) {
         </>
       )}
       {section === 'Accounts/reconciliation' && <FinanceControls configuration controls={workspace?.controls} staff={workspace?.staff} userId={user?.id} onAction={open} onEdit={request => open(request.kind, request.payload, request)} />}
-      <FinanceDrilldown metric={drilldown} report={report} filters={filters} onClose={() => setDrilldown(null)} />
+      <FinanceDrilldown metric={drilldown} report={report} filters={filters} onClose={() => setDrilldown(null)} returnFocus={() => drilldownTrigger.current?.focus()} />
       <Dialog
         open={!!action}
         onOpenChange={(v) => {
           if (!v && !busy) setAction('');
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto data-[state=closed]:animate-none sm:max-w-2xl" overlayClassName="data-[state=closed]:animate-none"
+          onKeyDownCapture={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (!busy) setAction(''); } }}
+          onOpenAutoFocus={event => { event.preventDefault(); actionHeading.current?.focus(); }}
+          onCloseAutoFocus={event => { event.preventDefault(); const target = actionTrigger.current?.isConnected ? actionTrigger.current : document.querySelector('nav[aria-label="Finance sections"] button[aria-pressed="true"]'); target?.focus(); }}>
+
           <DialogHeader>
-            <DialogTitle>{editingApproval ? `Edit pending request: ${titles[action]}` : titles[action]}</DialogTitle>
+            <DialogTitle ref={actionHeading} tabIndex={-1} className="outline-none">{editingApproval ? `Edit pending request: ${titles[action]}` : titles[action]}</DialogTitle>
             <DialogDescription>
               Record the business decision and its supporting details. Amounts
               use the selected currency.
@@ -1291,17 +1275,18 @@ function Empty({ text }) {
 const drilldownAccounts = {
   companyRevenue: ['REVENUE_COMMISSION', 'REVENUE_FEE'],
   netOperatingProfit: ['REVENUE_COMMISSION', 'REVENUE_FEE', 'DIRECT_COST', 'OPERATING_EXPENSE'],
+  totalRecognizedExpenses: ['DIRECT_COST', 'OPERATING_EXPENSE'],
   operatingExpenses: ['OPERATING_EXPENSE'], directCosts: ['DIRECT_COST'],
   commissionReceivable: ['COMMISSION_RECEIVABLE'], earnedUnbilled: ['COMMISSION_UNBILLED'],
   conditionalEarned: ['COMMISSION_CONDITIONAL'], universityRemittancePayable: ['UNIVERSITY_PAYABLE'],
 };
-function FinanceDrilldown({ metric, report, filters, onClose }) {
+function FinanceDrilldown({ metric, report, filters, onClose, returnFocus }) {
   const balanceMetric = ['cashBalance', 'commissionReceivable', 'earnedUnbilled', 'conditionalEarned', 'universityRemittancePayable'].includes(metric);
   const journals = (balanceMetric ? report?.balanceJournals : report?.journals) || [];
   const selected = journals.filter(journal => journal.lines?.some(line =>
     metric === 'cashBalance' || metric === 'cashMovement' ? line.account.startsWith('CASH:') : drilldownAccounts[metric]?.includes(line.account)));
-  return <Dialog open={!!metric} onOpenChange={open => !open && onClose()}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+  return <Dialog open={!!metric} onOpenChange={open => !open && onClose()}><DialogContent className="max-h-[90vh] overflow-y-auto data-[state=closed]:animate-none sm:max-w-3xl" overlayClassName="data-[state=closed]:animate-none" onKeyDownCapture={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } }} onCloseAutoFocus={event => { event.preventDefault(); returnFocus(); }}>
     <DialogHeader><DialogTitle>{metric ? label(metric) : 'Financial records'}</DialogTitle><DialogDescription>{filters.currency} · {balanceMetric ? 'All postings' : filters.from || 'Beginning'} through {filters.to || 'Today'}. {metric === 'forecastCommission' ? 'Contract value still to be earned.' : 'Posted records contributing to the selected figure.'}</DialogDescription></DialogHeader>
-    {metric === 'forecastCommission' ? (report?.forecastComponents?.length ? report.forecastComponents.map(component => <article key={component.id} className="space-y-2 rounded border p-3 text-sm"><p className="font-semibold">{component.label}</p><p>Still to earn: {component.currency} {component.forecastAmount}</p><Link className="text-primary hover:underline" to={`/applications/${component.applicationId}`}>Open application</Link></article>) : <p className="text-sm text-muted-foreground">No unearned contract value for this selection.</p>) : selected.length ? selected.map(journal => <article key={journal.id} className="space-y-2 rounded border p-3 text-sm"><p className="font-semibold">{journal.reference} · {journal.kind.replaceAll('_', ' ')}</p><p>{new Date(journal.effectiveAt).toLocaleDateString()} · {journal.reason}</p>{journal.lines.filter(line => metric === 'cashBalance' || metric === 'cashMovement' ? line.account.startsWith('CASH:') : drilldownAccounts[metric]?.includes(line.account)).map(line => <p key={line.id} className="flex flex-wrap justify-between gap-2"><span>{line.account.replaceAll('_', ' ')}</span><span className="tabular-nums">Debit {line.debit} · Credit {line.credit} {journal.currency}</span></p>)}</article>) : <p className="text-sm text-muted-foreground">No posted records for this selection.</p>}
+    {metric === 'forecastCommission' ? (report?.forecastComponents?.length ? report.forecastComponents.map(component => <article key={component.id} className="space-y-2 rounded border p-3 text-sm"><p className="font-semibold">{component.label}</p><p>Still to earn: {component.currency} {component.forecastAmount}</p><Link className="text-primary hover:underline" to={`/applications/${component.applicationId}`}>Open application</Link></article>) : <p className="text-sm text-muted-foreground">No unearned contract value for this selection.</p>) : selected.length ? selected.map(journal => <article key={journal.id} className="space-y-2 rounded border p-3 text-sm"><p className="font-semibold">{journal.reference} · {journal.kind.replaceAll('_', ' ')}</p><p>{financeDate(journal.effectiveAt)} · {journal.reason}</p>{journal.lines.filter(line => metric === 'cashBalance' || metric === 'cashMovement' ? line.account.startsWith('CASH:') : drilldownAccounts[metric]?.includes(line.account)).map(line => <p key={line.id} className="flex flex-wrap justify-between gap-2"><span>{line.account.replaceAll('_', ' ')}</span><span className="tabular-nums">Debit {line.debit} · Credit {line.credit} {journal.currency}</span></p>)}</article>) : <p className="text-sm text-muted-foreground">No posted records for this selection.</p>}
   </DialogContent></Dialog>;
 }

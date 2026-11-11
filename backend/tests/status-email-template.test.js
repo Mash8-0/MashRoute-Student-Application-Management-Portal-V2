@@ -109,7 +109,8 @@ test('tuition workflow supports staff request and admin-only folio generation', 
 
 test('admins can delete EMGS approval, eVAL approval, and eVisa workflow files', () => {
   const backendSource = fs.readFileSync(path.join(__dirname, '../src/modules/applications/application.service.js'), 'utf8');
-  const frontendSource = fs.readFileSync(path.join(__dirname, '../../frontend/src/pages/shared/StudentDetail.jsx'), 'utf8');
+  // The live screen that offers the deletion is the application's Documents section (the student record no longer lists workflow files).
+  const frontendSource = fs.readFileSync(path.join(__dirname, '../../frontend/src/pages/shared/ApplicationDetail.jsx'), 'utf8');
   for (const kind of ['emgs-approval', 'eval-approval', 'evisa']) {
     assert.match(backendSource, new RegExp(`['"]?${kind}['"]?: \\{`));
     assert.match(frontendSource, new RegExp(`['"]${kind}['"]`));

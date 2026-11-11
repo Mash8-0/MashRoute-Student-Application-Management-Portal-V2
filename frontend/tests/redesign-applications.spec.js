@@ -145,3 +145,31 @@ test('case workspace: a withdrawn application says so and has no current step', 
   await expect(page.getByRole('status').filter({ hasText: 'Application withdrawn' })).toBeVisible();
   await expect(steps.locator('[aria-current=step]')).toHaveCount(0);
 });
+
+test('administrators can delete a workflow file after a confirmation; the request names the file kind', async ({ page, request }) => {
+  const auth = await signInAs(page, request, 'admin');
+  let deleted = null;
+  await page.route((url) => url.pathname.startsWith('/api/v1/applications/preview-application-1/workflow-document/'), (route) => { deleted = new URL(route.request().url()).pathname.split('/').pop(); return route.fulfill({ json: { success: true, data: {} } }); });
+  await openApplication(page, request, auth, { offerLetterUrl: 'https://example.invalid/offer.pdf', offerLetterUploadedAt: '2026-10-20T04:00:00.000Z', evisaUrl: 'https://example.invalid/evisa.pdf', evisaUploadedAt: '2026-10-25T04:00:00.000Z' });
+  await page.goto('/applications/preview-application-1?tab=documents');
+  const trigger = page.getByRole('button', { name: 'Delete eVisa' });
+  await expect(trigger).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete Offer Letter' })).toBeVisible();
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Delete eVisa?' });
+  await expect(dialog).toContainText('the step that depended on it waits for a new one');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger, 'focus returns to the delete button').toBeFocused();
+  expect(deleted, 'nothing is sent until the person confirms').toBeNull();
+  await trigger.click();
+  await page.getByRole('button', { name: 'Delete file', exact: true }).click();
+  await expect.poll(() => deleted).toBe('evisa');
+});
+
+test('staff cannot delete workflow files', async ({ page, request }) => {
+  const auth = await signInAs(page, request, 'staff');
+  const headers = { Authorization: `Bearer ${auth.accessToken}` };
+  const response = await request.delete(`${apiURL}/applications/preview-application-1/workflow-document/evisa`, { headers });
+  expect([403, 404], 'the server refuses anyone but an administrator').toContain(response.status());
+});

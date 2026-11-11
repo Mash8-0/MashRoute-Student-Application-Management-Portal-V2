@@ -6,6 +6,7 @@ import EmgsPaymentCard from '../../components/payments/EmgsPaymentCard';
 import ApplicationPaymentSections from '../../components/payments/ApplicationPaymentSections';
 import { LoadingState } from "../../components/ui/loading";
 import PrivatePreview from '../../components/common/PrivateFile';
+import WorkflowFileDelete from '../../components/workspace/WorkflowFileDelete';
 import AdmissionsPanel from '../../components/workspace/AdmissionsPanel';
 import WorkflowStatusControl from '../../components/workspace/WorkflowStatusControl';
 import EmgsProgress from '../../components/workspace/EmgsProgress';
@@ -641,10 +642,10 @@ export default function ApplicationDetail() {
   // All workflow documents that have been uploaded — for the Documents section
   // (view / download / replace). Only rows with a file are shown.
   const workflowDocs = [
-    { key: 'offer', label: 'Offer Letter', url: app.offerLetterUrl, at: app.offerLetterUploadedAt, by: app.offerLetterUploadedBy, replace: handleUploadOfferLetter, adminOnly: true },
-    { key: 'emgs', label: 'EMGS Approval Letter', url: app.emgsApprovalUrl, at: app.emgsApprovalUploadedAt, replace: (f) => handleUploadApproval('emgs', f) },
-    { key: 'eval', label: 'eVAL Approval Letter', url: app.evalApprovalUrl, at: app.evalApprovalUploadedAt, replace: (f) => handleUploadApproval('eval', f) },
-    { key: 'evisa', label: 'eVisa', url: app.evisaUrl, at: app.evisaUploadedAt, by: app.evisaUploadedBy, replace: handleUploadEvisa },
+    { key: 'offer', deleteKind: 'offer-letter', label: 'Offer Letter', url: app.offerLetterUrl, at: app.offerLetterUploadedAt, by: app.offerLetterUploadedBy, replace: handleUploadOfferLetter, adminOnly: true },
+    { key: 'emgs', deleteKind: 'emgs-approval', label: 'EMGS Approval Letter', url: app.emgsApprovalUrl, at: app.emgsApprovalUploadedAt, replace: (f) => handleUploadApproval('emgs', f) },
+    { key: 'eval', deleteKind: 'eval-approval', label: 'eVAL Approval Letter', url: app.evalApprovalUrl, at: app.evalApprovalUploadedAt, replace: (f) => handleUploadApproval('eval', f) },
+    { key: 'evisa', deleteKind: 'evisa', label: 'eVisa', url: app.evisaUrl, at: app.evisaUploadedAt, by: app.evisaUploadedBy, replace: handleUploadEvisa },
     { key: 'flight', label: 'Flight Ticket', url: app.flightTicketUrl, replace: handleUploadFlightTicket },
   ].filter((d) => d.url);
 
@@ -960,6 +961,7 @@ export default function ApplicationDetail() {
                             </Button>
                           </>
                         )}
+                        {isAdmin && d.deleteKind && <WorkflowFileDelete applicationId={app.id} kind={d.deleteKind} label={d.label} onDeleted={() => fetchApplication(true)} />}
                       </div>
                     </div>
                   );

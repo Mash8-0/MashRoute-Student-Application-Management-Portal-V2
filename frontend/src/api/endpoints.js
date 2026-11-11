@@ -77,7 +77,7 @@ export const agentAPI = {
 };
 
 export const agentCommissionAPI = {
-  mine: (params) => api.get('/agent-commissions/mine', { params }),
+  mine: (params, config) => api.get('/agent-commissions/mine', { params, ...config }),
   myDetail: (id) => api.get(`/agent-commissions/mine/${id}`),
   uploadInvoice: (id, data) => api.post(`/agent-commissions/mine/${id}/invoice`, data, { headers: { 'Content-Type': 'multipart/form-data' } }),
   list: () => api.get('/agent-commissions'),

@@ -1,9 +1,69 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { agentCommissionAPI, revenueAPI } from '../../api/endpoints';
+import { useCallback, useMemo } from 'react';
+import { agentCommissionAPI } from '../../api/endpoints';
+import { useScopedQuery } from '../../hooks/useScopedQuery';
+import { useQueryParams } from '../../hooks/useQueryParams';
+import { useAuthStore } from '../../store/authStore';
 import PageHeader from '../../components/common/PageHeader';
 import DataTable from '../../components/common/DataTable';
+import StatusBadge from '../../components/common/StatusBadge';
+import ErrorState from '../../components/common/ErrorState';
 import { Card, CardContent } from '../../components/ui/card';
-import { toast } from '../../components/ui/toast';
-import { money } from '../../lib/revenue';
+import { formatDate } from '../../lib/utils';
+import { decimalAmount, minorUnits, money } from '../../lib/financeFormat';
 
-export default function AgentCommissionDashboard(){const[rows,setRows]=useState([]),[pagination,setPagination]=useState(null),[loading,setLoading]=useState(true),[page,setPage]=useState(1),[status,setStatus]=useState(''),[revenueSummary,setRevenueSummary]=useState(null);const load=useCallback(()=>{setLoading(true);agentCommissionAPI.mine({page,limit:15,status:status||undefined}).then(r=>{setRows(r.data.data||[]);setPagination(r.data.pagination)}).catch(()=>toast.error('Failed to load commissions')).finally(()=>setLoading(false))},[page,status]);useEffect(load,[load]);useEffect(()=>{revenueAPI.summary({}).then(r=>setRevenueSummary(r.data.data)).catch(()=>{})},[]);const totals=useMemo(()=>({eligible:rows.filter(r=>r.status==='ELIGIBLE').reduce((s,r)=>s+r.agentCommission+r.bonusAmount,0),pending:rows.filter(r=>['PENDING','CLAIM_SUBMITTED','APPROVED'].includes(r.status)).reduce((s,r)=>s+r.agentCommission+r.bonusAmount,0),scheduled:rows.filter(r=>r.status==='SCHEDULED').reduce((s,r)=>s+r.agentCommission+r.bonusAmount,0),paid:rows.filter(r=>r.status==='PAID').reduce((s,r)=>s+r.agentCommission+r.bonusAmount,0)}),[rows]);const columns=[{key:'student',label:'Student',render:v=><div><p>{v.name}</p><p className="text-xs text-muted-foreground">{v.reference}</p></div>},{key:'university',label:'University',render:v=>v?.name||'—'},{key:'application',label:'Programme / Intake',render:v=><div><p>{v?.program||'—'}</p><p className="text-xs text-muted-foreground">{v?.intake||'—'}</p></div>},{key:'commissionType',label:'Type'},{key:'agentCommission',label:'Agent Commission',render:(v,r)=>`${r.currency} ${(v+r.bonusAmount).toFixed(2)}`},{key:'status',label:'Status'},{key:'expectedPayoutDate',label:'Expected Payout',render:v=>v?new Date(v).toLocaleDateString():'—'}];return <div className="space-y-6"><PageHeader title="Commission Dashboard" description="Your commissions and payout history."/>{revenueSummary&&<div className="grid grid-cols-2 gap-3 lg:grid-cols-3"><Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Revenue Generated</p><p className="text-xl font-bold text-primary">{money(revenueSummary.grossRevenue)}</p><p className="mt-0.5 text-[10px] text-muted-foreground">Company revenue from your referred students — not your earnings</p></CardContent></Card><Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">My Commission</p><p className="text-xl font-bold text-amber-600">{money(revenueSummary.myCommission)}</p></CardContent></Card><Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Outstanding</p><p className="text-xl font-bold">{money(revenueSummary.outstandingRevenue)}</p></CardContent></Card></div>}<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Object.entries(totals).map(([k,v])=><Card key={k}><CardContent className="p-4"><p className="text-xs capitalize text-muted-foreground">{k}</p><p className="text-xl font-bold">MYR {v.toFixed(2)}</p></CardContent></Card>)}</div><select className="rounded-md border border-input bg-background p-2 text-sm" value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{['NOT_ELIGIBLE','PENDING','ELIGIBLE','CLAIM_SUBMITTED','APPROVED','SCHEDULED','PAID','REJECTED'].map(s=><option key={s}>{s}</option>)}</select><DataTable columns={columns} data={rows} loading={loading} pagination={pagination} onPageChange={setPage} emptyMessage="No commissions yet."/></div>}
+// A registered agent's own commissions: totals by where each one stands, and the list by student. Totals are summed in whole cents
+// from every commission (not just the page on screen); only the agent's own records are ever requested.
+const STATUSES = ['NOT_ELIGIBLE', 'PENDING', 'ELIGIBLE', 'CLAIM_SUBMITTED', 'APPROVED', 'SCHEDULED', 'PAID', 'REJECTED'];
+const GROUPS = [['Eligible', ['ELIGIBLE']], ['Pending', ['PENDING', 'CLAIM_SUBMITTED', 'APPROVED']], ['Scheduled', ['SCHEDULED']], ['Paid', ['PAID']]];
+const PAGE_SIZE = 15;
+const amountOf = (row) => decimalAmount(minorUnits(String(row.agentCommission ?? 0)) + minorUnits(String(row.bonusAmount ?? 0)));
+
+export default function AgentCommissionDashboard() {
+  const user = useAuthStore((state) => state.user);
+  const [params, update] = useQueryParams();
+  const page = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1);
+  const status = STATUSES.includes(params.get('status')) ? params.get('status') : '';
+  const identity = `${user?.tenantId}:${user?.id}`;
+
+  const fetchPage = useCallback((signal) => agentCommissionAPI.mine({ page, limit: PAGE_SIZE, status: status || undefined }, { signal }).then((response) => ({ rows: response.data.data || [], pagination: response.data.pagination })), [page, status]);
+  const fetchAll = useCallback((signal) => agentCommissionAPI.mine({ page: 1, limit: 500 }, { signal }).then((response) => response.data.data || []), []);
+  const list = useScopedQuery(`agent-commissions:${identity}:${page}:${status}`, fetchPage, { cache: true });
+  const all = useScopedQuery(`agent-commissions-all:${identity}`, fetchAll, { cache: true });
+
+  const totals = useMemo(() => {
+    const byCurrency = new Map();
+    for (const row of all.data || []) {
+      const entry = byCurrency.get(row.currency) || Object.fromEntries(GROUPS.map(([label]) => [label, 0n]));
+      for (const [label, statuses] of GROUPS) if (statuses.includes(row.status)) entry[label] += minorUnits(amountOf(row));
+      byCurrency.set(row.currency, entry);
+    }
+    return [...byCurrency];
+  }, [all.data]);
+
+  const columns = [
+    { key: 'student', label: 'Student', render: (value) => <div><p className="break-words font-medium">{value?.name}</p><p className="text-xs text-muted-foreground">{value?.reference}</p></div> },
+    { key: 'university', label: 'University', render: (value) => value?.name || '—' },
+    { key: 'application', label: 'Programme / Intake', render: (value) => <div><p>{value?.program || '—'}</p><p className="text-xs text-muted-foreground">{value?.intake || '—'}</p></div> },
+    { key: 'commissionType', label: 'Type', render: (value) => String(value || '').replaceAll('_', ' ').toLowerCase().replace(/^./, (letter) => letter.toUpperCase()) },
+    { key: 'agentCommission', label: 'Agent commission', cellClassName: 'whitespace-nowrap tabular-nums', render: (_value, row) => money(amountOf(row), row.currency) },
+    { key: 'status', label: 'Status', render: (value) => <StatusBadge status={value} /> },
+    { key: 'expectedPayoutDate', label: 'Expected payout', cellClassName: 'whitespace-nowrap tabular-nums', render: (value) => (value ? formatDate(value) : '—') },
+  ];
+
+  return <div className="space-y-6">
+    <PageHeader title="Commission Dashboard" description="Your commissions and payout history." />
+    {all.error && !all.data ? <ErrorState compact title="Totals could not be loaded" onRetry={all.reload} retrying={all.loading} />
+      : totals.length === 0 && all.data ? null
+        : totals.map(([currency, entry]) => <section key={currency} aria-label={`${currency} totals`} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {GROUPS.map(([label]) => <Card key={label}><CardContent className="p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="financial-value mt-1 text-xl font-bold">{money(decimalAmount(entry[label]), currency)}</p></CardContent></Card>)}
+        </section>)}
+    <label className="block text-xs font-medium text-muted-foreground">Status
+      <select className="mt-1 block h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" value={status} onChange={(event) => update({ status: event.target.value || null, page: null })}>
+        <option value="">All statuses</option>
+        {STATUSES.map((value) => <option key={value} value={value}>{value.replaceAll('_', ' ').toLowerCase().replace(/^./, (letter) => letter.toUpperCase())}</option>)}
+      </select>
+    </label>
+    {list.error && !list.data ? <ErrorState title="Your commissions could not be loaded" message="Check your connection and try again." onRetry={list.reload} retrying={list.loading} />
+      : <DataTable columns={columns} data={list.data?.rows || []} loading={!list.data} pagination={list.data?.pagination} onPageChange={(next) => update({ page: next <= 1 ? null : next })} emptyMessage={status ? 'No commissions with this status.' : 'No commissions yet.'} />}
+  </div>;
+}

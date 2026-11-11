@@ -116,3 +116,16 @@ test('empty, error and slow states: Nothing needs attention, a retry that works,
   await expect(queue.getByRole('link', { name: 'New application' })).toBeVisible();
   await expect(rows(page)).toHaveCount(0);
 });
+
+test('a registered agent lands on their commissions and the page asks only for what an agent may read', async ({ page, request }) => {
+  const failed = [];
+  page.on('response', (response) => { if (response.url().includes('/api/v1/') && response.status() >= 400) failed.push(`${response.status()} ${new URL(response.url()).pathname}`); });
+  await signInAs(page, request, 'agent');
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/agent\/commissions$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Commission Dashboard' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Status' })).toBeVisible();
+  await expect(page.getByRole('table')).toBeVisible();
+  expect(failed, 'no request is refused').toEqual([]);
+  await expectNoHorizontalScroll(page);
+});

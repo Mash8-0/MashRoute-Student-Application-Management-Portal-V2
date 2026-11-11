@@ -1019,3 +1019,6 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* On dark surfaces the accent is used as text as well; a lighter tone keeps it readable. */
+.dark .student-profile-workspace, .dark .profile-components { --profile-accent: hsl(231 85% 76%); --profile-accent-soft: hsl(231 85% 76% / 0.12); }

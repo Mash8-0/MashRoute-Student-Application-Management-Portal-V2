@@ -21,12 +21,12 @@
     --secondary-foreground: 222 47% 11%;
 
     --muted: 210 20% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 215 16% 42%;
 
     --accent: 210 20% 95%;
     --accent-foreground: 222 47% 11%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 48%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 214 32% 91%;
@@ -186,6 +186,10 @@
            disabled:pointer-events-none disabled:opacity-50;
   }
 }
+
+/* Small text in the primary or destructive colour needs a lighter tone on dark surfaces (the fills keep the stronger tones). */
+.dark .text-primary { color: hsl(231 85% 76%); }
+.dark .text-destructive { color: hsl(0 86% 72%); }
 
 @layer components {
   /* A text link that is a control of its own (not a word inside a sentence) gets a comfortable height to tap. */

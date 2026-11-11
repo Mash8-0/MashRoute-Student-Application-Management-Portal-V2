@@ -1,0 +1,272 @@
+{
+  "criterion": "WCAG 1.4.3 AA",
+  "measuredAt": "2026-11-11T19:44:27.136Z",
+  "pageViews": 44,
+  "failingTextNodes": 0,
+  "report": [
+    {
+      "path": "/",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/login",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/dashboard",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/dashboard?open=0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/finance",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/finance?tab=claims",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/finance?tab=reports",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/students/bd459bbc-7d9e-409b-bd73-8d05d3c9f7ad",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/applications",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/applications/new",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/applications/0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/login",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/dashboard",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/dashboard?open=0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/finance",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/finance?tab=claims",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/finance?tab=reports",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/students/bd459bbc-7d9e-409b-bd73-8d05d3c9f7ad",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/applications",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/applications/new",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/applications/0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/login",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/dashboard",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/dashboard?open=0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/finance",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/finance?tab=claims",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/finance?tab=reports",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/students/bd459bbc-7d9e-409b-bd73-8d05d3c9f7ad",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/applications",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/applications/new",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/applications/0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/login",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/dashboard",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/dashboard?open=0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/finance",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/finance?tab=claims",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/finance?tab=reports",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/students/bd459bbc-7d9e-409b-bd73-8d05d3c9f7ad",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/applications",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/applications/new",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/applications/0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    }
+  ]
+}

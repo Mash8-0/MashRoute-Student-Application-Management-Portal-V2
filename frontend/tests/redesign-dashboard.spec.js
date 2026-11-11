@@ -56,6 +56,8 @@ test('the queue names what is missing, opens inline, and links straight to the e
   // Back from the student returns to the same open row, with focus on it
   await fix.click();
   await expect(page).toHaveURL(new RegExp(`/students/${attention.items[0].student.id}/edit`));
+  // wait until the student's page has actually replaced the dashboard (its code loads on demand); Back before that never left the dashboard
+  await expect(page.getByRole('heading', { level: 2, name: 'Documents & Review' })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/dashboard\?open=/);
   await expect(first.getByRole('button', { expanded: true }), 'the row stays open').toBeVisible();

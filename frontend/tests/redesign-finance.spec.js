@@ -3,6 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { apiURL, expectNoHorizontalScroll, signInAs } from './redesign-helpers.js';
 import { actor, financeTab, json, reportFixture, seedSession, synthetic, workspaceFixture } from './finance-fixtures.js';
+import { prepareDirectUniversityPayment, TUITION } from './direct-university-fixture.js';
 
 const phone = (info) => info.project.name === 'phone';
 
@@ -253,6 +254,54 @@ test('reconciliation A: statement, records, accounts, expense payable and export
   const csv = (await (await csvResponse).text()).replace(/^﻿/, '').split(/\r?\n/).filter(Boolean).map((line) => line.split(',').map((cell) => cell.replace(/^"|"$/g, '')));
   const row = csv.slice(1).find((cells) => cells[0] === 'MYR');
   for (const [key, expected] of Object.entries({ companyRevenue: '3000.00', operatingExpenses: '500.00', netOperatingProfit: '2500.00', cashBalance: '2800.00', expensePayable: '300.00', commissionReceivable: '0.00' })) expect(row[csv[0].indexOf(key)], `export ${key}`).toBe(expected);
+});
+
+// Reconciliation B. A student pays RM 10,000 of tuition straight into the university's account. The portal records it against the student's balance
+// (outstanding 10,000 -> 0) and keeps it out of the company's books: no cash, no income, no profit. Staff submit the proof through the HTTP workflow
+// (tests/direct-university-fixture.js); the administrator reviews and verifies it in the browser; the company figures are read before and after.
+test('reconciliation B: RM 10,000 paid directly to the university clears the student balance and leaves the company books unchanged', async ({ page, request }) => {
+  test.setTimeout(120000);
+  const { application, admin } = await prepareDirectUniversityPayment(request);
+  const books = async () => (await (await request.get(`${apiURL}/finance/ledger/report?currency=MYR`, { headers: admin })).json()).data.currencies.find((row) => row.currency === 'MYR');
+  const before = await books();
+  const figure = (value) => Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const tile = (name) => page.getByText(name, { exact: true }).locator('xpath=following-sibling::p');
+
+  await signInAs(page, request, 'admin');
+  await page.goto(`/students/${application.studentId}?tab=payment&tuitionApp=${application.id}`);
+  await expect(page.getByTestId('payment-scope')).toContainText(application.referenceNo);
+  await expect(page.getByText('Payment to:')).toContainText('UNIVERSITY ACCOUNT');
+  await expect(tile('Total Payable')).toHaveText(`RM ${figure(TUITION)}`);
+  await expect(tile('Outstanding'), 'before verification the student owes the full amount').toHaveText(`RM ${figure(TUITION)}`);
+  await expect(tile('Verified Paid')).toHaveText('RM 0.00');
+
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  await page.getByRole('button', { name: 'Verify / Allocate', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Verify Payment Allocation' });
+  await expect(dialog).toContainText(`Submitted RM ${figure(TUITION)}`);
+  await expect(dialog).toContainText('Expected destination: UNIVERSITY ACCOUNT');
+  await dialog.getByRole('spinbutton').fill(TUITION);
+  await expect(dialog).toContainText(`RM ${figure(TUITION)} / RM ${figure(TUITION)}`);
+  await dialog.getByRole('button', { name: 'Verify Allocations' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await expect(tile('Outstanding'), 'the student obligation is cleared').toHaveText('RM 0.00');
+  await expect(tile('Verified Paid')).toHaveText(`RM ${figure(TUITION)}`);
+  await expect(page.getByText(/fully paid/i).first()).toBeVisible();
+  await expect(page.getByText(`RM ${figure(TUITION)} · VERIFIED`, { exact: true }), 'exactly one proof is verified; earlier attempts show as rejected or reversed').toHaveCount(1);
+  const verifiedRow = page.locator('div').filter({ has: page.getByRole('button', { name: 'Reverse', exact: true }) }).last();
+  await expect(verifiedRow, 'the verified payment carries its receipt number').toContainText(/RCT-\d{4}-\d+/);
+  await expectNoHorizontalScroll(page);
+
+  const after = await books();
+  for (const key of ['companyRevenue', 'cashBalance', 'cashMovement', 'netOperatingProfit', 'totalRecognizedExpenses', 'expensePayable', 'commissionReceivable', 'studentDeposits', 'studentCredits', 'universityRemittancePayable'])
+    expect(after[key], `${key} is untouched by money that went to the university`).toBe(before[key]);
+
+  await page.goto('/finance?period=all');
+  await expect(page.getByTestId('finance-summary-netOperatingProfit').getByTestId('summary-amount')).toHaveText(figure(before.netOperatingProfit));
+  await expect(page.getByTestId('finance-summary-companyRevenue').getByTestId('summary-amount')).toHaveText(figure(before.companyRevenue));
+  await financeTab(page, 'Accounts/reconciliation').click();
+  await expect(page.getByRole('article').filter({ hasText: 'MYR bank' }).first()).toContainText(`MYR ${figure(before.cashBalance)}`);
 });
 
 test('personal earnings never request company figures', async ({ page, request }) => {

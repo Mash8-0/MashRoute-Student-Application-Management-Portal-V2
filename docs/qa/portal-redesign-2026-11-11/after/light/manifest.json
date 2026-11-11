@@ -3,7 +3,7 @@
   "student": "bd459bbc-7d9e-409b-bd73-8d05d3c9f7ad",
   "application": "0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
   "theme": "light",
-  "capturedAt": "2026-11-11T19:54:53.632Z",
+  "capturedAt": "2026-11-11T21:13:15.392Z",
   "pages": [
     {
       "name": "01-home",
@@ -16,6 +16,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -29,6 +31,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -42,6 +46,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -55,6 +61,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -68,6 +76,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -81,6 +91,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -94,6 +106,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -107,6 +121,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -120,6 +136,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -133,6 +151,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -146,6 +166,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -159,6 +181,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -172,6 +196,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -185,6 +211,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -198,6 +226,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -211,6 +241,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -224,6 +256,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -237,6 +271,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -250,6 +286,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -263,6 +301,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -276,6 +316,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -289,6 +331,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -302,6 +346,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     },
     {
@@ -315,6 +361,8 @@
       "theme": "light",
       "pageErrors": 0,
       "horizontalOverflow": 0,
+      "shellOverflow": 0,
+      "clippedControls": 0,
       "verified": true
     }
   ]

@@ -1,7 +1,7 @@
 {
   "viewport": "390x844 touch",
   "criterion": "WCAG 2.5.8 target size (minimum 24x24 CSS px)",
-  "measuredAt": "2026-11-11T19:57:17.026Z",
+  "measuredAt": "2026-11-11T21:03:32.532Z",
   "pages": [
     {
       "path": "/",
@@ -19,7 +19,7 @@
     },
     {
       "path": "/dashboard",
-      "controls": 27,
+      "controls": 25,
       "under24": [],
       "under44": 9,
       "smallest": 32
@@ -39,11 +39,11 @@
       "smallest": 32
     },
     {
-      "path": "/students/bd459bbc-7d9e-409b-bd73-8d05d3c9f7ad",
-      "controls": 34,
+      "path": "/students/preview-student",
+      "controls": 25,
       "under24": [],
-      "under44": 31,
-      "smallest": 28
+      "under44": 22,
+      "smallest": 32
     },
     {
       "path": "/applications",
@@ -60,10 +60,45 @@
       "smallest": 32
     },
     {
-      "path": "/applications/0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
-      "controls": 54,
+      "path": "/applications/preview-application-1",
+      "controls": 65,
       "under24": [],
-      "under44": 54,
+      "under44": 64,
+      "smallest": 32
+    },
+    {
+      "path": "/students/preview-student?tab=profile",
+      "controls": 15,
+      "under24": [],
+      "under44": 14,
+      "smallest": 32
+    },
+    {
+      "path": "/students/preview-student?tab=documents",
+      "controls": 26,
+      "under24": [],
+      "under44": 25,
+      "smallest": 32
+    },
+    {
+      "path": "/students/preview-student?tab=education%20and%20english",
+      "controls": 12,
+      "under24": [],
+      "under44": 11,
+      "smallest": 32
+    },
+    {
+      "path": "/students/preview-student/edit?step=5",
+      "controls": 39,
+      "under24": [],
+      "under44": 33,
+      "smallest": 32
+    },
+    {
+      "path": "/settings",
+      "controls": 13,
+      "under24": [],
+      "under44": 7,
       "smallest": 32
     }
   ]

@@ -1,7 +1,7 @@
 {
   "criterion": "WCAG 1.4.3 AA",
-  "measuredAt": "2026-11-11T19:44:27.136Z",
-  "pageViews": 44,
+  "measuredAt": "2026-11-11T21:02:12.579Z",
+  "pageViews": 64,
   "failingTextNodes": 0,
   "report": [
     {
@@ -23,7 +23,7 @@
       "failures": []
     },
     {
-      "path": "/dashboard?open=0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "path": "/dashboard?open=preview-application-1",
       "theme": "light",
       "width": 1440,
       "failures": []
@@ -47,7 +47,7 @@
       "failures": []
     },
     {
-      "path": "/students/bd459bbc-7d9e-409b-bd73-8d05d3c9f7ad",
+      "path": "/students/preview-student",
       "theme": "light",
       "width": 1440,
       "failures": []
@@ -65,7 +65,37 @@
       "failures": []
     },
     {
-      "path": "/applications/0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "path": "/applications/preview-application-1",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student?tab=profile",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student?tab=documents",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student?tab=education%20and%20english",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student/edit?step=5",
+      "theme": "light",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/settings",
       "theme": "light",
       "width": 1440,
       "failures": []
@@ -89,7 +119,7 @@
       "failures": []
     },
     {
-      "path": "/dashboard?open=0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "path": "/dashboard?open=preview-application-1",
       "theme": "light",
       "width": 390,
       "failures": []
@@ -113,7 +143,7 @@
       "failures": []
     },
     {
-      "path": "/students/bd459bbc-7d9e-409b-bd73-8d05d3c9f7ad",
+      "path": "/students/preview-student",
       "theme": "light",
       "width": 390,
       "failures": []
@@ -131,7 +161,37 @@
       "failures": []
     },
     {
-      "path": "/applications/0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "path": "/applications/preview-application-1",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student?tab=profile",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student?tab=documents",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student?tab=education%20and%20english",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student/edit?step=5",
+      "theme": "light",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/settings",
       "theme": "light",
       "width": 390,
       "failures": []
@@ -155,7 +215,7 @@
       "failures": []
     },
     {
-      "path": "/dashboard?open=0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "path": "/dashboard?open=preview-application-1",
       "theme": "dark",
       "width": 1440,
       "failures": []
@@ -179,7 +239,7 @@
       "failures": []
     },
     {
-      "path": "/students/bd459bbc-7d9e-409b-bd73-8d05d3c9f7ad",
+      "path": "/students/preview-student",
       "theme": "dark",
       "width": 1440,
       "failures": []
@@ -197,7 +257,37 @@
       "failures": []
     },
     {
-      "path": "/applications/0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "path": "/applications/preview-application-1",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student?tab=profile",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student?tab=documents",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student?tab=education%20and%20english",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student/edit?step=5",
+      "theme": "dark",
+      "width": 1440,
+      "failures": []
+    },
+    {
+      "path": "/settings",
       "theme": "dark",
       "width": 1440,
       "failures": []
@@ -221,7 +311,7 @@
       "failures": []
     },
     {
-      "path": "/dashboard?open=0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "path": "/dashboard?open=preview-application-1",
       "theme": "dark",
       "width": 390,
       "failures": []
@@ -245,7 +335,7 @@
       "failures": []
     },
     {
-      "path": "/students/bd459bbc-7d9e-409b-bd73-8d05d3c9f7ad",
+      "path": "/students/preview-student",
       "theme": "dark",
       "width": 390,
       "failures": []
@@ -263,7 +353,37 @@
       "failures": []
     },
     {
-      "path": "/applications/0052a49f-1b42-4bde-a66a-2fd02dc54a4f",
+      "path": "/applications/preview-application-1",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student?tab=profile",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student?tab=documents",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student?tab=education%20and%20english",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/students/preview-student/edit?step=5",
+      "theme": "dark",
+      "width": 390,
+      "failures": []
+    },
+    {
+      "path": "/settings",
       "theme": "dark",
       "width": 390,
       "failures": []

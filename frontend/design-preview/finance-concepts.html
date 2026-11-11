@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="description" content="Dev-only preview of two Finance concepts for MashRoute V2. Synthetic data." />
+    <title>Finance concepts · MashRoute preview</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- Apply the theme before first paint so dark frames never flash light. -->
+    <script>
+      try {
+        var q = new URLSearchParams(location.search), t = q.get('theme');
+        if (t !== 'light' && t !== 'dark') { try { t = localStorage.getItem('mashroute-theme'); } catch (e) { t = null; } }
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.classList.toggle('dark', t === 'dark');
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="h-full bg-background font-sans antialiased">
+    <div id="root" class="h-full"></div>
+    <script type="module" src="/src/design-preview/main.jsx"></script>
+  </body>
+</html>

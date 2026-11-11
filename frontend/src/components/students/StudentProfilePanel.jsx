@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
 import ProfileReview from "./ProfileReview";
 import ProfileDocuments from "./ProfileDocuments";
+import "../../styles/student-profile.css";
 export default function StudentProfilePanel({
   student,
   mode = "review",

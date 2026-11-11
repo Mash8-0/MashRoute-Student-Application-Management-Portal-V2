@@ -1,7 +1,7 @@
 // Student profile: a person's record. Uses the synthetic student with a long Bangla name and two applications
 // (backend/scripts/seed-review-student.js) in the disposable local tenant.
 import { test, expect } from '@playwright/test';
-import { apiURL, expectNoHorizontalScroll, signInAs } from './redesign-helpers.js';
+import { apiURL, expectNoHorizontalScroll, expectNothingClipped, signInAs } from './redesign-helpers.js';
 
 async function fixture(request, auth) {
   const headers = { Authorization: `Bearer ${auth.accessToken}` };
@@ -26,7 +26,7 @@ test('identity header: a long Bangla name wraps, nothing is clipped, every actio
     await expect(control, name).toBeVisible();
     const controlBox = await control.boundingBox();
     expect(controlBox.x + controlBox.width, `${name} is on screen`).toBeLessThanOrEqual(viewport.width);
-    expect(controlBox.height, `${name} is a comfortable touch target`).toBeGreaterThanOrEqual(32);
+    expect(controlBox.height, `${name} is a comfortable touch target`).toBeGreaterThanOrEqual(31.5); // 32 px, allowing for sub-pixel rounding
   }
   await expect(page.getByText('Direct / walk-in')).toBeVisible();
   await expectNoHorizontalScroll(page);
@@ -120,4 +120,21 @@ test('an unknown or forbidden student explains itself instead of bouncing the pe
   await expect(page.getByRole('alert')).toContainText('could not be found');
   await expect(page.getByRole('link', { name: 'Back to all students' })).toBeVisible();
   await expect(page).toHaveURL(/\/students\/does-not-exist/);
+});
+
+// Regression: the Profile and Documents tabs reuse the profile form's components, whose stylesheet used to be imported only by the edit form and
+// the application workspace. Opening a student's record directly therefore showed them unstyled (upload cards as bare text with native file inputs).
+test('Profile and Documents tabs are styled when the record is opened directly, with no other route visited first', async ({ page, request }) => {
+  await signInAs(page, request, 'admin');
+  await page.goto('/students/preview-student?tab=documents');
+  const card = page.locator('.profile-upload-card').first();
+  await expect(card).toBeVisible();
+  await expect(card, 'the profile stylesheet is loaded for this route').toHaveCSS('border-top-width', '1px');
+  await expect(page.getByText('Your document checklist')).toBeVisible();
+  await expectNothingClipped(page, 'documents');
+  await page.goto('/students/preview-student?tab=profile');
+  const review = page.locator('.profile-review-section').first();
+  await expect(review).toBeVisible();
+  await expect(review).toHaveCSS('border-top-width', '1px');
+  await expectNothingClipped(page, 'profile');
 });

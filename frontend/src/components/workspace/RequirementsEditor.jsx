@@ -77,6 +77,7 @@ export default function RequirementsEditor({ application, current, onSaved }) {
         {current && (
           <Button
             variant="outline"
+            className="h-auto min-h-10 max-w-full whitespace-normal py-2 text-left"
             onClick={() =>
               setForm({
                 ...form,

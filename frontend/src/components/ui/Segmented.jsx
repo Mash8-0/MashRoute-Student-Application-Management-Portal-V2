@@ -29,7 +29,7 @@ export default function Segmented({ label, value, onChange, options, tone = 'def
       const active = option.value === value;
       return <button key={option.value} ref={(element) => { refs.current[index] = element; }} type="button" role="radio" aria-checked={active}
         tabIndex={index === tabStop ? 0 : -1} onClick={() => onChange(option.value)} onKeyDown={(event) => onKeyDown(event, index)}
-        className={cn('relative whitespace-nowrap rounded-md font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring', size === 'sm' ? 'min-h-8 px-1 text-xs' : 'min-h-9 px-3 text-[13px]',
+        className={cn('relative whitespace-nowrap rounded-md font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring', size === 'sm' ? 'min-h-8 px-1 text-xs' : 'min-h-9 px-2 text-[13px] min-[360px]:px-3', // tighter below 360 px so four options fit a 320 px screen
           onNavy && 'focus-visible:ring-white/80', fill && 'flex-1 px-1.5',
           active ? (onNavy ? 'text-white' : 'text-foreground') : (onNavy ? 'text-white/75 hover:text-white' : 'text-foreground/70 hover:text-foreground'))}>
         {active && <motion.span layoutId={scope} aria-hidden="true" transition={{ duration: still ? 0 : 0.18, ease: 'easeOut' }}

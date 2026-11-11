@@ -103,7 +103,8 @@ export default function Applications() {
           : <EmptyState icon={FolderOpen} title="No applications yet" description="Create a draft for a student to begin. It will appear here as it moves through each stage." action={canCreate ? <Button asChild size="sm"><Link to="/applications/new">New Application</Link></Button> : null} />)
           : <>
             {error && <ErrorState compact title="Could not refresh the list" message="Showing the last results." retryLabel="Try again" onRetry={reload} retrying={loading} />}
-            <div className="hidden overflow-hidden rounded-xl border border-border bg-card shadow-card md:block" data-testid="applications-table">
+            {/* The table needs about 900 px beside the sidebar, so it starts at xl; below that the cards carry the list. It scrolls inside its card rather than clipping. */}
+            <div className="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-card xl:block" data-testid="applications-table">
               <table className="w-full text-sm">
                 <caption className="sr-only">Applications</caption>
                 <thead><tr className="border-b border-border bg-muted/30 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -122,7 +123,7 @@ export default function Applications() {
                 </tbody>
               </table>
             </div>
-            <ul className="space-y-3 md:hidden" data-testid="applications-cards">
+            <ul className="space-y-3 xl:hidden" data-testid="applications-cards">
               {rows.map((application) => <li key={application.id}>{link(application, <>
                 <span className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-[11px] font-semibold tabular-nums text-primary dark:text-indigo-300">{application.referenceNo}</span><StatusBadge status={application.status} label={applicationStageLabel(application)} /></span>
                 <span className="mt-2 block break-words text-base font-semibold">{application.student?.fullName || 'Student application'}</span>

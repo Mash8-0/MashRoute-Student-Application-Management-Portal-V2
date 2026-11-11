@@ -157,7 +157,7 @@ export default function CompanySignup() {
         <div className="absolute -bottom-40 -right-40 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl" />
       </div>
 
-      <div className="relative w-full max-w-2xl">
+      <main className="relative w-full max-w-2xl">
         {/* Top bar */}
         <div className="mb-5 flex items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
@@ -187,6 +187,7 @@ export default function CompanySignup() {
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-6 shadow-premium sm:p-8">
+          <h1 className="sr-only">Register your company</h1>
           {submitted ? (
             <div className="flex flex-col items-center py-8 text-center">
               <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15">
@@ -376,7 +377,7 @@ export default function CompanySignup() {
                     {/* STEP 5 — Review */}
                     {step === 5 && (
                       <div className="space-y-4">
-                        <h3 className="text-base font-semibold text-foreground">Review & submit</h3>
+                        <h2 className="text-base font-semibold text-foreground">Review & submit</h2>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           {[
                             ['Company', v.companyName],
@@ -434,7 +435,7 @@ export default function CompanySignup() {
         <p className="mt-6 text-center text-xs text-muted-foreground">
           © {new Date().getFullYear()} MashRoute. All rights reserved.
         </p>
-      </div>
+      </main>
     </div>
   );
 }

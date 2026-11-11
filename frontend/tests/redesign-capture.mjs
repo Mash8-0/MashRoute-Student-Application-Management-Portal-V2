@@ -4,6 +4,7 @@
 // Env: STUDENT_ID, APPLICATION_ID (fixture records), THEME (light|dark), ROLE (admin|staff|agent)
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { measureFit } from './fit-check.js';
 const require = createRequire(import.meta.url);
 const { chromium } = require('@playwright/test');
 
@@ -49,7 +50,7 @@ for (const size of sizes) for (const page of pages) {
   const tab = await ctx.newPage();
   if (page.mock === 'finance-ready') {
     const { workspaceFixture, reportFixture } = await import('./finance-fixtures.js');
-    const workspace = workspaceFixture(7), report = reportFixture('MYR');
+    const workspace = workspaceFixture(7), report = reportFixture('MYR', { earnedUnbilled: '6300.00' }); // seven ready commissions of MYR 900.00, so the balance card agrees with the register
     await tab.route('**/api/v1/finance/ledger/workspace', (route) => route.fulfill({ json: { success: true, data: workspace } }));
     await tab.route('**/api/v1/finance/ledger/report?**', (route) => route.fulfill({ json: { success: true, data: report } }));
   }
@@ -59,9 +60,12 @@ for (const size of sizes) for (const page of pages) {
   const h1 = (await tab.locator('h1').first().textContent().catch(() => null))?.trim() ?? null;
   const role = page.auth ? ((await tab.getByTestId('active-role').textContent().catch(() => null))?.trim() ?? null) : 'guest';
   const record = { name: page.name, size: size.key, fixture: page.mock || 'disposable database', route: new URL(tab.url()).pathname, expected: page.path, h1, role, theme: THEME, pageErrors: errors.length };
-  const overflow = await tab.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  const verified = record.route === page.path.split('?')[0] && !!h1 && (page.auth ? !!role : true) && overflow <= 0;
-  record.horizontalOverflow = overflow;
+  // Sideways overflow of the document, sideways scrolling inside the page shell, and controls that run past the right edge of the screen
+  // without a scroller of their own (the shell hides those, so the document check alone cannot see them): see fit-check.js.
+  const fit = await tab.evaluate(measureFit);
+  const overflow = fit.document;
+  const verified = record.route === page.path.split('?')[0] && !!h1 && (page.auth ? !!role : true) && overflow <= 0 && fit.shell <= 0 && fit.clipped === 0;
+  record.horizontalOverflow = overflow; record.shellOverflow = fit.shell; record.clippedControls = fit.clipped;
   manifest.push({ ...record, verified });
   console.log(`${verified ? 'ok  ' : 'CHECK'} ${page.name}-${size.key}  route=${record.route}  h1=${JSON.stringify(h1)}  role=${role}${errors.length ? '  pageErrors=' + errors.length : ''}`);
   await tab.screenshot({ path: `${out}/${page.name}-${size.key}-${THEME}.png` });

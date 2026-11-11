@@ -25,6 +25,11 @@
   font-size: 12px;
   margin: 0 0 22px;
 }
+.profile-breadcrumb button {
+  min-height: 32px; /* a comfortable target; the link text itself is 12px */
+  margin-left: -6px;
+  padding: 0 6px;
+}
 .profile-breadcrumb button:hover {
   color: var(--profile-accent);
 }

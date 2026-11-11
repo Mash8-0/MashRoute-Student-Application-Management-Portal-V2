@@ -1,11 +1,13 @@
 // Shared helpers for the redesign specs. All accounts and records are synthetic and live in the disposable local database
 // (docs/LOCAL_SETUP.md). Pending / rejected / suspended company users are created by the seed step in docs/PORTAL_REDESIGN.
 import { expect } from '@playwright/test';
+import { measureFit } from './fit-check.js';
 
 export const apiURL = process.env.PLAYWRIGHT_API_URL || 'http://127.0.0.1:3001/api/v1';
 export const PASSWORD = 'MashRoutePreview!2026';
 export const accounts = {
   admin: 'admin@mashroute.example',
+  super: 'superadmin@mashroute.example',
   staff: 'staff@mashroute.example',
   agent: 'agent@mashroute.example',
   pending: 'pending.owner@mashroute.example',
@@ -42,4 +44,14 @@ export async function expectNoHorizontalScroll(page) {
   const overflow = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth - innerWidth, body: document.body.scrollWidth - innerWidth }));
   expect(overflow.doc, 'page scrolls sideways').toBeLessThanOrEqual(0);
   expect(overflow.body, 'body scrolls sideways').toBeLessThanOrEqual(0);
+}
+
+// The page shell scrolls on its own and hides a few pixels of overflow from the document, so this also checks sideways scrolling inside the
+// shell and controls that run past the right edge without a scroller of their own (see fit-check.js).
+export async function expectNothingClipped(page, where = '') {
+  const fit = await page.evaluate(measureFit);
+  const at = where ? `${where}: ` : '';
+  expect(fit.document, `${at}page scrolls sideways`).toBeLessThanOrEqual(0);
+  expect(fit.shell, `${at}the page shell scrolls sideways`).toBeLessThanOrEqual(0);
+  expect(fit.clipped, `${at}controls run past the right edge: ${fit.examples.join('; ')}`).toBe(0);
 }

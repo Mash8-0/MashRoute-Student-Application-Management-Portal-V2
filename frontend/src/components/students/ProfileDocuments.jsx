@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import api from "../../api/axios";
 import { Spinner } from "../ui/loading";
 import { Button } from "../ui/button";
+import "../../styles/student-profile.css";
 import {
   FileText,
   CheckCircle2,

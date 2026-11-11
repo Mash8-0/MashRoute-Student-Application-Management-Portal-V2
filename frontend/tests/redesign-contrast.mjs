@@ -9,7 +9,7 @@ const outFile = process.argv[2]; const base = process.argv[3] || 'http://127.0.0
 const api = process.env.PLAYWRIGHT_API_URL || 'http://127.0.0.1:3001/api/v1';
 const STUDENT = process.env.STUDENT_ID || 'preview-student', APPLICATION = process.env.APPLICATION_ID || 'preview-application-1';
 const auth = (await (await fetch(`${api}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'admin@mashroute.example', password: 'MashRoutePreview!2026' }) })).json()).data;
-const pages = [['/', false], ['/login', false], ['/dashboard', true], [`/dashboard?open=${APPLICATION}`, true], ['/finance', true], ['/finance?tab=claims', true], ['/finance?tab=reports', true], [`/students/${STUDENT}`, true], ['/applications', true], ['/applications/new', true], [`/applications/${APPLICATION}`, true]];
+const pages = [['/', false], ['/login', false], ['/dashboard', true], [`/dashboard?open=${APPLICATION}`, true], ['/finance', true], ['/finance?tab=claims', true], ['/finance?tab=reports', true], [`/students/${STUDENT}`, true], ['/applications', true], ['/applications/new', true], [`/applications/${APPLICATION}`, true], [`/students/${STUDENT}?tab=profile`, true], [`/students/${STUDENT}?tab=documents`, true], [`/students/${STUDENT}?tab=education%20and%20english`, true], [`/students/${STUDENT}/edit?step=5`, true], ['/settings', true]];
 const browser = await chromium.launch();
 const report = [];
 let total = 0;

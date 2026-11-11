@@ -33,7 +33,7 @@
     --input: 214 32% 91%;
     --ring: 231 70% 55%;
 
-    --success: 160 84% 30%;
+    --success: 160 84% 26%; /* 5.4:1 on white; the previous 30% lightness gave 4.2:1, below AA for the small "Uploaded" and "Saved" labels */
     --warning: 32 95% 36%;
     --chart-slate: 215 16% 47%;
     --chart-violet: 263 55% 52%;

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import api from "../../api/axios";
 import { Input } from "../ui/input";
+import "../../styles/student-profile.css"; // the profile-* classes below; the student record shows these fields without the edit form's own import
 export function Field({
   label,
   name,

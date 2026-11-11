@@ -1,4 +1,5 @@
 import { Button } from "../ui/button";
+import "../../styles/student-profile.css";
 import { ClipboardCheck, CheckCircle2, Pencil } from "lucide-react";
 import {
   addressText,

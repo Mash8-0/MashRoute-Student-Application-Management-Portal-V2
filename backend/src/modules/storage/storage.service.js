@@ -186,11 +186,11 @@ async function upload(file, name, category, context = {}) {
     .replace(/[^.a-zA-Z0-9]/g, '')
     .slice(0, 12);
   const durablePath = privatePath(`${id}${extension}`);
-  await fs.copyFile(file.path, durablePath);
-  await fs.chmod(durablePath, 0o600);
-  const bytes = await fs.readFile(durablePath);
   let asset;
   try {
+    await fs.copyFile(file.path, durablePath);
+    await fs.chmod(durablePath, 0o600);
+    const bytes = await fs.readFile(durablePath);
     asset = await prisma.storageAsset.create({
       data: {
         id,
@@ -254,11 +254,20 @@ async function bindAsset(fileUrl, tenantId, db = prisma) {
     data: { tenantId },
   });
 }
+async function discardUnboundUpload(upload, db = prisma) {
+  if (!upload?.storageAssetId) return;
+  const asset = await db.storageAsset.findFirst({ where: { id: upload.storageAssetId, tenantId: null, driveFileId: null } });
+  if (!asset) return;
+  // Only a just-created, unowned local upload is eligible; business assets are retained.
+  const removed = await db.storageAsset.deleteMany({ where: { id: asset.id, tenantId: null, driveFileId: null } });
+  if (removed.count) await fs.unlink(asset.localPath).catch(error => { if (error.code !== 'ENOENT') throw error; });
+}
 module.exports = {
   upload,
   syncOne,
   syncPending,
   bindAsset,
+  discardUnboundUpload,
   folderFor,
   uploadsRoot,
 };

@@ -31,7 +31,19 @@ async function driveBytes(id) {
   return limitedStream(response.data);
 }
 async function readStoredFile(row) {
-  const asset = row.fileUrl ? await require('../config/database').storageAsset.findUnique({ where: { originalUrl: row.fileUrl } }) : null;
+  const db = require('../config/database');
+  let asset = row.fileUrl ? await db.storageAsset.findUnique({ where: { originalUrl: row.fileUrl } }) : null;
+  if (!asset && row.fileUrl) {
+    const { localRelative, allowedOrigins } = require('./localStoragePath');
+    const relative = localRelative(row.fileUrl);
+    if (relative) {
+      const canonical = `/uploads/${relative}`;
+      const aliases = [...new Set([canonical, canonical.slice(1), ...allowedOrigins().flatMap(origin => [origin + canonical, origin + encodeURI(canonical)])])];
+      const matches = await db.storageAsset.findMany({ where: { originalUrl: { in: aliases } } });
+      if (matches.length > 1) throw { statusCode: 409, message: 'Stored file aliases require operator review' };
+      asset = matches[0];
+    }
+  }
   if (asset) {
     if (row.tenantId && asset.tenantId && row.tenantId !== asset.tenantId) throw { statusCode: 404, message: 'File unavailable' };
     if (asset.provider === 'DRIVE' && asset.syncStatus === 'SYNCED') {

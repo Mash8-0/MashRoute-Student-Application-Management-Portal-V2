@@ -119,7 +119,7 @@ app.get('/health', (req, res) => {
     status: 'ok',
     service: 'MashRoute API',
     version: API_VERSION,
-    database: 'neon-postgresql',
+    database: 'postgresql',
     realtime: 'socket.io',
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
@@ -157,7 +157,7 @@ httpServer.listen(PORT, () => {
   logger.info(`🚀 MashRoute API on port ${PORT} [${process.env.NODE_ENV || 'development'}]`);
   logger.info(`📡 API: http://localhost:${PORT}/api/${API_VERSION}`);
   logger.info(`🔌 Socket.io: enabled`);
-  logger.info(`🗄️  Database: Neon PostgreSQL`);
+  logger.info(`🗄️  Database: PostgreSQL`);
 });
 
 process.on('SIGTERM', () => {

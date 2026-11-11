@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useScopedQuery } from '../../hooks/useScopedQuery';
+import FinanceControls, { ApprovalDetails, FINANCE_CONTROL_ACTIONS, financePermissionFor } from './FinanceControls';
+import CashFlowChart from './CashFlowChart';
+import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import { useAuthStore } from '../../store/authStore';
 import { Button } from '../ui/button';
@@ -12,6 +16,19 @@ import {
   DialogDescription,
 } from '../ui/dialog';
 const titles = {
+  VERIFY_STUDENT_PAYMENT: 'Verify student payment',
+  REVERSE_STUDENT_PAYMENT: 'Reverse student payment',
+  CHANGE_ENTITLEMENT: 'Review agent or staff earning',
+  POST_LEGACY_MOVEMENT: 'Review recorded transaction',
+  RECORD_LEGACY_REVENUE: 'Review revenue allocation',
+  ADJUST_LEGACY_REVENUE: 'Review revenue adjustment',
+  REVERSE_JOURNAL: 'Reverse this posting',
+  CONFIGURE_POLICY: 'Configure second approval',
+  SET_PERMISSION: 'Delegate finance permission',
+  LOCK_PERIOD: 'Lock a completed period',
+  UNLOCK_PERIOD: 'Unlock a posting period',
+  APPROVE_REQUEST: 'Approve and post financial action',
+  REJECT_REQUEST: 'Reject financial action',
   CREATE_DOCUMENT: 'Create receipt or adjustment document',
   EXPENSE_TEMPLATE: 'Save recurring template',
   HOLD_EXPENSE: 'Hold expense',
@@ -38,6 +55,13 @@ const titles = {
   RECONCILE_RECEIPT: 'Reconcile bank receipt',
 };
 const definitions = {
+  REVERSE_JOURNAL: ['journalId'],
+  CONFIGURE_POLICY: ['MYRThreshold', 'BDTThreshold'],
+  SET_PERMISSION: ['userId', 'action', 'enabled'],
+  LOCK_PERIOD: ['currency', 'lockedThrough'],
+  UNLOCK_PERIOD: ['currency'],
+  APPROVE_REQUEST: [],
+  REJECT_REQUEST: [],
   CREATE_DOCUMENT: ['journalId', 'documentType', 'recipientName'],
   EXPENSE_TEMPLATE: ['name', 'cadence'],
   HOLD_EXPENSE: ['expenseId'],
@@ -95,6 +119,17 @@ const definitions = {
   RECONCILE_RECEIPT: ['receiptId'],
 };
 const labels = {
+  MYRThreshold: 'MYR threshold (blank disables)',
+  BDTThreshold: 'BDT threshold (blank disables)',
+  userId: 'Staff member',
+  action: 'Permission',
+  enabled: 'Permission enabled',
+  lockedThrough: 'Lock through date',
+  companyRevenue: 'Company Revenue',
+  netOperatingProfit: 'Operating profit',
+  operatingExpenses: 'Operating expenses',
+  directCosts: 'Direct costs',
+  cashBalance: 'Recorded cash',
   name: 'Name',
   universityId: 'University',
   applicationId: 'Application',
@@ -123,6 +158,7 @@ const today = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(
     new Date(),
   );
+const sourceActions = new Set(['VERIFY_STUDENT_PAYMENT', 'REVERSE_STUDENT_PAYMENT', 'CHANGE_ENTITLEMENT', 'POST_LEGACY_MOVEMENT', 'RECORD_LEGACY_REVENUE', 'ADJUST_LEGACY_REVENUE']);
 const blankTerm = () => ({
   key: crypto.randomUUID(),
   label: '',
@@ -135,12 +171,14 @@ const blankTerm = () => ({
   settlementMethod: 'CLAIM',
 });
 export default function CompanyFinance({ section = 'Overview' }) {
+  const user = useAuthStore(s => s.user);
+  return <CompanyFinanceWorkspace key={`${user?.tenantId}:${user?.id}`} section={section} />;
+}
+
+function CompanyFinanceWorkspace({ section }) {
   const user = useAuthStore((s) => s.user),
     storageKey = `finance-operation:${user?.tenantId || 'platform'}:${user?.id}`;
-  const [workspace, setWorkspace] = useState(null),
-    [report, setReport] = useState(null),
-    [error, setError] = useState(''),
-    [loading, setLoading] = useState(true),
+  const [error, setError] = useState(''),
     [filters, setFilters] = useState({
       currency: 'MYR',
       from: '',
@@ -160,36 +198,24 @@ export default function CompanyFinance({ section = 'Overview' }) {
       }
     }),
     [progress, setProgress] = useState(null),
-    [message, setMessage] = useState('');
-  const load = async () => {
-    setLoading(true);
-    try {
-      const [w, r] = await Promise.all([
-        api.get('/finance/ledger/workspace'),
-        api.get('/finance/ledger/report', { params: filters }),
-      ]);
-      setWorkspace(w.data.data);
-      setReport(r.data.data);
-      setError('');
-    } catch (e) {
-      setError(e.response?.data?.message || 'Finance could not load');
-    } finally {
-      setLoading(false);
-    }
-  };
-  useEffect(() => {
-    load();
-  }, [
-    filters.currency,
-    filters.from,
-    filters.to,
-    filters.applicationId,
-    filters.universityId,
-    filters.intake,
-  ]);
-  const open = (kind, preset = {}) => {
+    [message, setMessage] = useState(''),
+    [approvalRequired, setApprovalRequired] = useState(false),
+    [editingApproval, setEditingApproval] = useState(null),
+    [drilldown, setDrilldown] = useState(null);
+  const fetchWorkspace = useCallback(async signal => (await api.get('/finance/ledger/workspace', { signal })).data.data, []);
+  const fetchReport = useCallback(async signal => (await api.get('/finance/ledger/report', { params: filters, signal })).data.data, [filters]);
+  const identity = JSON.stringify([user?.tenantId, user?.id]);
+  const workspaceQuery = useScopedQuery(identity, fetchWorkspace);
+  const reportQuery = useScopedQuery(`${identity}:${JSON.stringify(filters)}`, fetchReport);
+  const workspace = workspaceQuery.data, report = reportQuery.data;
+  const loading = workspaceQuery.loading || reportQuery.loading;
+  const loadError = workspaceQuery.error || reportQuery.error;
+  const load = () => Promise.all([workspaceQuery.reload(), reportQuery.reload()]);
+  const open = (kind, preset = {}, approval = null) => {
+    setEditingApproval(approval);
+    setApprovalRequired(false);
     setAction(kind);
-    setForm({
+    setForm(sourceActions.has(kind) ? { ...preset } : {
       currency: filters.currency,
       effectiveAt: today(),
       effectiveFrom: today(),
@@ -202,14 +228,14 @@ export default function CompanyFinance({ section = 'Overview' }) {
       ...preset,
     });
     setTerms([blankTerm()]);
-    setSelected([]);
+    setSelected(preset.componentIds || []);
     setError('');
   };
-  const finish = async () => {
+  const finish = async (job) => {
     sessionStorage.removeItem(storageKey);
     setPending(null);
     setAction('');
-    setMessage('Saved. Financial balances have been updated.');
+    setMessage(job?.kind === 'REQUEST_APPROVAL' ? 'Submitted for a second approval. No financial posting has been made.' : job?.kind === 'EDIT_APPROVAL' ? 'Pending request updated. The new revision requires review.' : 'Saved. Financial balances have been updated.');
     await load();
   };
   const commit = async (job) => {
@@ -223,12 +249,13 @@ export default function CompanyFinance({ section = 'Overview' }) {
         job.body,
         { headers: { 'Idempotency-Key': job.key }, timeout: 25000 },
       );
-      await finish();
+      await finish(job);
     } catch (e) {
       if (e.response && e.response.status < 500) {
         sessionStorage.removeItem(storageKey);
         setPending(null);
         setError(e.response.data?.message || 'Check the values and try again');
+        if (e.response.status === 409 && e.response.data?.message?.includes('Second approval required')) setApprovalRequired(true);
       } else {
         setError(
           'The result is unconfirmed. Check the operation before retrying.',
@@ -271,7 +298,11 @@ export default function CompanyFinance({ section = 'Overview' }) {
       delete body.claimLineId;
       delete body.amount;
     }
-    const job = { key: crypto.randomUUID(), kind: action, body };
+    if (action === 'CONFIGURE_POLICY') {
+      body = { expectedVersion: form.expectedVersion, reason: form.reason, thresholds: { MYR: form.MYRThreshold || null, BDT: form.BDTThreshold || null } };
+    }
+    const job = { key: crypto.randomUUID(), kind: editingApproval ? 'EDIT_APPROVAL' : approvalRequired ? 'REQUEST_APPROVAL' : action,
+      body: editingApproval ? { approvalId: editingApproval.id, revision: editingApproval.revision, payload: body } : approvalRequired ? { kind: action, payload: body } : body };
     sessionStorage.setItem(storageKey, JSON.stringify(job));
     setPending(job);
     await commit(job);
@@ -281,7 +312,7 @@ export default function CompanyFinance({ section = 'Overview' }) {
     setBusy(true);
     try {
       await api.get(`/finance/ledger/operations/${pending.key}`);
-      await finish();
+      await finish(pending);
     } catch (e) {
       if (e.response?.status === 404) {
         setBusy(false);
@@ -298,6 +329,7 @@ export default function CompanyFinance({ section = 'Overview' }) {
   const options = (key) => {
     const w = workspace || {};
     const staticValues = {
+      action: ['READ', 'RECORD', 'APPROVE', 'PAY', 'REVERSE'],
       documentType: ['RECEIPT', 'CREDIT_NOTE', 'DEBIT_NOTE'],
       cadence: ['MONTHLY', 'QUARTERLY', 'YEARLY'],
       currency: ['MYR', 'BDT'],
@@ -322,6 +354,7 @@ export default function CompanyFinance({ section = 'Overview' }) {
     if (staticValues[key])
       return staticValues[key].map((v) => [v, v.replaceAll('_', ' ')]);
     const model = {
+      userId: 'staff',
       universityId: 'universities',
       applicationId: 'applications',
       contractId: 'contracts',
@@ -346,7 +379,7 @@ export default function CompanyFinance({ section = 'Overview' }) {
       ? (w[model] || []).map((r) => [
           r.id,
           [
-            r.name || r.referenceNo || r.reference || r.label || r.payee,
+            r.name || (r.firstName ? `${r.firstName} ${r.lastName}` : '') || r.referenceNo || r.reference || r.label || r.payee,
             r.version ? `v${r.version}` : '',
             r.amount || r.expectedAmount || r.grossAmount || '',
             r.currency || '',
@@ -365,7 +398,7 @@ export default function CompanyFinance({ section = 'Overview' }) {
           {label(key)}
           {!required && key !== 'conditional' ? ' (optional)' : ''}
         </span>
-        {key === 'conditional' ? (
+        {['conditional', 'enabled'].includes(key) ? (
           <input
             type="checkbox"
             checked={!!form[key]}
@@ -376,7 +409,10 @@ export default function CompanyFinance({ section = 'Overview' }) {
             required={required}
             className="w-full rounded-lg border bg-background p-2.5"
             value={form[key] || ''}
-            onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+            onChange={(e) => {
+              setForm({ ...form, [key]: e.target.value });
+              if (action === 'CREATE_CLAIM' && ['currency', 'universityId'].includes(key)) setSelected([]);
+            }}
           >
             <option value="">Choose {label(key).toLowerCase()}</option>
             {opts.map(([v, t]) => (
@@ -389,9 +425,9 @@ export default function CompanyFinance({ section = 'Overview' }) {
           <Input
             required={required}
             type={
-              /At$|Date$|effectiveFrom/.test(key)
+              /At$|Date$|effectiveFrom|lockedThrough/.test(key)
                 ? 'date'
-                : /amount|Charges|withholding|eligibleBase/i.test(key)
+                : /amount|Charges|withholding|eligibleBase|Threshold/i.test(key)
                   ? 'number'
                   : 'text'
             }
@@ -444,7 +480,9 @@ export default function CompanyFinance({ section = 'Overview' }) {
     }
   };
   const money = (value, ccy = filters.currency) => `${ccy} ${value || '0.00'}`;
-  const quick = (kind, preset = {}) => (
+  const canIssueDocuments = ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(user?.role);
+  const canAction = kind => (kind !== 'CREATE_DOCUMENT' || canIssueDocuments) && (workspace?.controls?.permissions || (canIssueDocuments ? ['READ', 'RECORD', 'APPROVE', 'PAY', 'REVERSE', 'CONFIGURE'] : [])).includes(financePermissionFor(kind));
+  const quick = (kind, preset = {}) => canAction(kind) && (
     <Button
       size="sm"
       variant="outline"
@@ -454,12 +492,17 @@ export default function CompanyFinance({ section = 'Overview' }) {
       {titles[kind]}
     </Button>
   );
-  if (!workspace && !error)
+  if (!workspace && !loadError && !error)
     return (
       <LoadingState label="Loading company finance…" variant="cards" rows={6} />
     );
   return (
     <div className="space-y-5">
+      {loadError && <div role="alert" className="space-y-2 rounded-lg border border-destructive p-3 text-sm">
+        <p className="text-destructive">{loadError.response?.data?.message || 'Finance could not load. Try again.'}</p>
+        {report && <p>Showing the last successful figures for this selection.</p>}
+        <Button variant="outline" disabled={loading} onClick={load}>Retry finance</Button>
+      </div>}
       {error && (
         <p
           role="alert"
@@ -489,6 +532,7 @@ export default function CompanyFinance({ section = 'Overview' }) {
             <label className="text-sm">
               Currency
               <select
+                aria-label="Currency"
                 className="ml-2 rounded border bg-background p-2"
                 value={filters.currency}
                 onChange={(e) =>
@@ -531,6 +575,13 @@ export default function CompanyFinance({ section = 'Overview' }) {
                   </select>
                 </label>
                 <label className="text-sm">
+                  Application
+                  <select aria-label="Application filter" className="ml-2 rounded border bg-background p-2" value={filters.applicationId || ''} onChange={event => setFilters({ ...filters, applicationId: event.target.value })}>
+                    <option value="">All applications</option>
+                    {workspace?.applications.map(application => <option key={application.id} value={application.id}>{application.referenceNo}</option>)}
+                  </select>
+                </label>
+                <label className="text-sm">
                   Intake
                   <Input
                     value={filters.intake || ''}
@@ -556,16 +607,21 @@ export default function CompanyFinance({ section = 'Overview' }) {
                 </Button>
               </>
             )}
+            <Button variant="outline" disabled={loading} onClick={load}>Refresh balances</Button>
             {loading && <RocketLoader label="Refreshing balances…" />}
           </div>
+          {!report && <p role="status" className="text-sm text-muted-foreground">{loading ? "Loading figures for this selection…" : "Figures are unavailable for this selection."}</p>}
           <p className="text-xs text-muted-foreground">
             {report?.basis}. Profit reflects the selected period; balance
             accounts are as of the end date.
           </p>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
-              'companyRevenue',
               'netOperatingProfit',
+              'companyRevenue',
+              'operatingExpenses',
+              'directCosts',
+              'cashBalance',
               'cashMovement',
               'commissionReceivable',
               'forecastCommission',
@@ -575,12 +631,30 @@ export default function CompanyFinance({ section = 'Overview' }) {
             ].map((key) => (
               <article key={key} className="rounded-xl border bg-card p-5">
                 <p className="text-sm text-muted-foreground">{label(key)}</p>
-                <p className="mt-2 text-2xl font-semibold tabular-nums">
-                  {money(report?.currencies[0]?.[key])}
+                <p className="financial-value mt-2 text-2xl font-semibold tabular-nums">
+                  {report ? money(report.currencies[0]?.[key]) : '—'}
                 </p>
+                {report && <Button size="sm" variant="link" className="mt-2 h-auto p-0" onClick={() => setDrilldown(key)}>View records<span className="sr-only"> for {label(key)}</span></Button>}
               </article>
             ))}
           </div>
+          {section === 'Overview' && <>
+            <section className="space-y-3" aria-label="Commissions ready to claim">
+              <h3 className="text-lg font-semibold">Ready to claim</h3>
+              <p className="text-sm text-muted-foreground">Earned commission with approved eligibility and no existing claim. This queue shows current work in {filters.currency}.</p>
+              {(workspace?.readyToClaim || []).filter(item => item.currency === filters.currency).map(item => <article key={item.componentId} className="flex flex-wrap items-start justify-between gap-4 rounded-xl border bg-card p-4">
+                <div className="min-w-0 space-y-1">
+                  <h4 className="break-words font-semibold">{workspace.universities.find(university => university.id === item.universityId)?.name || 'University'}</h4>
+                  <Link className="text-sm text-primary underline-offset-4 hover:underline" to={`/applications/${item.applicationId}`}>{workspace.applications.find(application => application.id === item.applicationId)?.referenceNo || 'Open application'}</Link>
+                  <p className="text-sm text-muted-foreground">{item.reason}</p>
+                </div>
+                <div className="space-y-2"><p className="financial-value font-semibold">{money(item.amount, item.currency)}</p>{quick('CREATE_CLAIM', { universityId: item.universityId, currency: item.currency, componentIds: [item.componentId] })}</div>
+              </article>)}
+              {!(workspace?.readyToClaim || []).some(item => item.currency === filters.currency) && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">No commissions are ready to claim in {filters.currency}.</p>}
+            </section>
+            <FinanceControls controls={workspace?.controls} staff={workspace?.staff} userId={user?.id} onAction={open} onEdit={request => open(request.kind, request.payload, request)} />
+            <CashFlowChart report={report} currency={filters.currency} />
+          </>}
           {section === 'Reports' && (
             <>
               <div className="grid gap-3 sm:grid-cols-3">
@@ -698,6 +772,7 @@ export default function CompanyFinance({ section = 'Overview' }) {
                   </p>
                   <div className="mt-3">
                     {quick('CREATE_DOCUMENT', { journalId: r.id })}
+                    {quick('REVERSE_JOURNAL', { journalId: r.id })}
                   </div>
                 </details>
               ))}
@@ -773,7 +848,7 @@ export default function CompanyFinance({ section = 'Overview' }) {
                 </div>
                 {quick('CLAIM_STATUS', { claimId: r.id })}
               </div>
-              <Button
+              {canIssueDocuments && <Button
                 variant="link"
                 disabled={busy || r.status === 'DRAFT'}
                 onClick={async () => {
@@ -801,7 +876,7 @@ export default function CompanyFinance({ section = 'Overview' }) {
                 }}
               >
                 Issue claim invoice
-              </Button>
+              </Button>}
             </article>
           ))}
         </>
@@ -928,6 +1003,8 @@ export default function CompanyFinance({ section = 'Overview' }) {
             ))}
         </>
       )}
+      {section === 'Accounts/reconciliation' && <FinanceControls configuration controls={workspace?.controls} staff={workspace?.staff} userId={user?.id} onAction={open} onEdit={request => open(request.kind, request.payload, request)} />}
+      <FinanceDrilldown metric={drilldown} report={report} filters={filters} onClose={() => setDrilldown(null)} />
       <Dialog
         open={!!action}
         onOpenChange={(v) => {
@@ -936,12 +1013,14 @@ export default function CompanyFinance({ section = 'Overview' }) {
       >
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{titles[action]}</DialogTitle>
+            <DialogTitle>{editingApproval ? `Edit pending request: ${titles[action]}` : titles[action]}</DialogTitle>
             <DialogDescription>
               Record the business decision and its supporting details. Amounts
               use the selected currency.
             </DialogDescription>
           </DialogHeader>
+          {['APPROVE_REQUEST', 'REJECT_REQUEST'].includes(action) && workspace?.controls?.approvals?.find(request => request.id === form.approvalId) && <ApprovalDetails request={workspace.controls.approvals.find(request => request.id === form.approvalId)} />}
+          {editingApproval && sourceActions.has(action) && <ApprovalDetails request={editingApproval} />}
           <form onSubmit={submit} className="space-y-5">
             <fieldset
               disabled={busy || !!pending}
@@ -960,11 +1039,13 @@ export default function CompanyFinance({ section = 'Overview' }) {
                     'bankCharges',
                     'withholding',
                     'conditional',
+                    'MYRThreshold',
+                    'BDTThreshold',
                   ].includes(k),
                 ),
               )}
-              {action !== 'CREATE_ACCOUNT' && field('effectiveAt', true)}
-              {!['CREATE_ACCOUNT', 'CONTRACT', 'ASSIGN_CONTRACT'].includes(
+              {action !== 'CREATE_ACCOUNT' && !FINANCE_CONTROL_ACTIONS.has(action) && !sourceActions.has(action) && field('effectiveAt', true)}
+              {!FINANCE_CONTROL_ACTIONS.has(action) && !sourceActions.has(action) && !['CREATE_ACCOUNT', 'CONTRACT', 'ASSIGN_CONTRACT'].includes(
                 action,
               ) && field('reference', true)}
               {![
@@ -972,6 +1053,7 @@ export default function CompanyFinance({ section = 'Overview' }) {
                 'CONTRACT',
                 'ASSIGN_CONTRACT',
                 'CREATE_CLAIM',
+                'APPROVE_REQUEST',
               ].includes(action) && field('reason', true)}
             </fieldset>
             {action === 'CONTRACT' &&
@@ -1089,12 +1171,9 @@ export default function CompanyFinance({ section = 'Overview' }) {
                 {workspace?.components
                   .filter(
                     (r) =>
-                      r.claimEligible &&
+                      workspace.readyToClaim?.some(item => item.componentId === r.id) &&
                       r.universityId === form.universityId &&
-                      r.currency === form.currency &&
-                      !workspace.claims.some((c) =>
-                        c.lines.some((l) => l.componentId === r.id),
-                      ),
+                      r.currency === form.currency,
                   )
                   .map((r) => (
                     <label
@@ -1117,7 +1196,7 @@ export default function CompanyFinance({ section = 'Overview' }) {
                   ))}
               </fieldset>
             )}
-            {![
+            {!FINANCE_CONTROL_ACTIONS.has(action) && !sourceActions.has(action) && ![
               'CREATE_ACCOUNT',
               'ASSIGN_CONTRACT',
               'CREATE_CLAIM',
@@ -1192,7 +1271,7 @@ export default function CompanyFinance({ section = 'Overview' }) {
                 {pending ? 'Close' : 'Cancel'}
               </Button>
               <Button disabled={busy || !!pending} type="submit">
-                {busy ? <RocketLoader label="Saving…" /> : 'Save'}
+                {busy ? <RocketLoader label="Saving…" /> : approvalRequired ? 'Submit for second approval' : action === 'APPROVE_REQUEST' ? 'Approve and post' : editingApproval ? 'Save revision for review' : 'Save'}
               </Button>
             </div>
           </form>
@@ -1207,4 +1286,22 @@ function Empty({ text }) {
       {text}
     </p>
   );
+}
+
+const drilldownAccounts = {
+  companyRevenue: ['REVENUE_COMMISSION', 'REVENUE_FEE'],
+  netOperatingProfit: ['REVENUE_COMMISSION', 'REVENUE_FEE', 'DIRECT_COST', 'OPERATING_EXPENSE'],
+  operatingExpenses: ['OPERATING_EXPENSE'], directCosts: ['DIRECT_COST'],
+  commissionReceivable: ['COMMISSION_RECEIVABLE'], earnedUnbilled: ['COMMISSION_UNBILLED'],
+  conditionalEarned: ['COMMISSION_CONDITIONAL'], universityRemittancePayable: ['UNIVERSITY_PAYABLE'],
+};
+function FinanceDrilldown({ metric, report, filters, onClose }) {
+  const balanceMetric = ['cashBalance', 'commissionReceivable', 'earnedUnbilled', 'conditionalEarned', 'universityRemittancePayable'].includes(metric);
+  const journals = (balanceMetric ? report?.balanceJournals : report?.journals) || [];
+  const selected = journals.filter(journal => journal.lines?.some(line =>
+    metric === 'cashBalance' || metric === 'cashMovement' ? line.account.startsWith('CASH:') : drilldownAccounts[metric]?.includes(line.account)));
+  return <Dialog open={!!metric} onOpenChange={open => !open && onClose()}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+    <DialogHeader><DialogTitle>{metric ? label(metric) : 'Financial records'}</DialogTitle><DialogDescription>{filters.currency} · {balanceMetric ? 'All postings' : filters.from || 'Beginning'} through {filters.to || 'Today'}. {metric === 'forecastCommission' ? 'Contract value still to be earned.' : 'Posted records contributing to the selected figure.'}</DialogDescription></DialogHeader>
+    {metric === 'forecastCommission' ? (report?.forecastComponents?.length ? report.forecastComponents.map(component => <article key={component.id} className="space-y-2 rounded border p-3 text-sm"><p className="font-semibold">{component.label}</p><p>Still to earn: {component.currency} {component.forecastAmount}</p><Link className="text-primary hover:underline" to={`/applications/${component.applicationId}`}>Open application</Link></article>) : <p className="text-sm text-muted-foreground">No unearned contract value for this selection.</p>) : selected.length ? selected.map(journal => <article key={journal.id} className="space-y-2 rounded border p-3 text-sm"><p className="font-semibold">{journal.reference} · {journal.kind.replaceAll('_', ' ')}</p><p>{new Date(journal.effectiveAt).toLocaleDateString()} · {journal.reason}</p>{journal.lines.filter(line => metric === 'cashBalance' || metric === 'cashMovement' ? line.account.startsWith('CASH:') : drilldownAccounts[metric]?.includes(line.account)).map(line => <p key={line.id} className="flex flex-wrap justify-between gap-2"><span>{line.account.replaceAll('_', ' ')}</span><span className="tabular-nums">Debit {line.debit} · Credit {line.credit} {journal.currency}</span></p>)}</article>) : <p className="text-sm text-muted-foreground">No posted records for this selection.</p>}
+  </DialogContent></Dialog>;
 }

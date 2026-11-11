@@ -1,29 +1,28 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import api from "../../api/axios";
+import StudentEvidencePicker from "../common/StudentEvidencePicker";
+import { useScopedQuery } from "../../hooks/useScopedQuery";
+import { useAuthStore } from "../../store/authStore";
+import { LoadingState } from "../ui/loading";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 export default function StudentCommunication({ studentId }) {
-  const [data, setData] = useState({ consents: [], history: [] }),
-    [docs, setDocs] = useState([]),
-    [form, setForm] = useState({
+  const [form, setForm] = useState({
       channel: "WHATSAPP",
       source: "",
       evidenceDocumentId: "",
       consentAt: new Date().toISOString().slice(0, 10),
     }),
     [error, setError] = useState("");
-  const load = () =>
-    api
-      .get(`/communications/students/${studentId}`)
-      .then((r) => setData(r.data.data))
-      .catch(() => setError("Unable to load communication history"));
+  const user = useAuthStore(s => s.user);
+  const fetchHistory = useCallback(async signal => (await api.get(`/communications/students/${studentId}`, { signal })).data.data, [studentId]);
+  const { data: loadedData, error: historyError, loading, reload: load } = useScopedQuery(
+    JSON.stringify([user?.id, user?.tenantId, studentId]), fetchHistory, { enabled: !!studentId },
+  );
+  const data = loadedData || { consents: [], history: [] };
   useEffect(() => {
-    load();
-    api
-      .get("/documents", { params: { studentId } })
-      .then((r) => setDocs(r.data.data))
-      .catch(() => {});
-  }, [studentId]);
+    setForm(previous => ({ ...previous, source: '', evidenceDocumentId: '' }));
+  }, [studentId, user?.id, user?.tenantId]);
   const save = async (optOut) => {
     try {
       await api.put(`/communications/students/${studentId}/consent`, {
@@ -43,6 +42,8 @@ export default function StudentCommunication({ studentId }) {
         Record explicit consent for the student’s current contact details.
         Internal notes stay within application records.
       </p>
+      {loading && <LoadingState label="Loading communication history…" variant="inline" />}
+      {historyError && <div role="alert" className="text-sm text-destructive">Could not load communication history. <Button variant="outline" size="sm" onClick={load}>Retry history</Button></div>}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -81,23 +82,12 @@ export default function StudentCommunication({ studentId }) {
             onChange={(e) => setForm({ ...form, source: e.target.value })}
           />
         </label>
-        <label className="text-sm">
-          Evidence
-          <select
-            className="w-full rounded border bg-background p-2"
-            value={form.evidenceDocumentId}
-            onChange={(e) =>
-              setForm({ ...form, evidenceDocumentId: e.target.value })
-            }
-          >
-            <option value="">Choose consent evidence</option>
-            {docs.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.originalName}
-              </option>
-            ))}
-          </select>
-        </label>
+        <StudentEvidencePicker
+          studentId={studentId}
+          value={form.evidenceDocumentId}
+          placeholder="Choose consent evidence"
+          onChange={evidenceDocumentId => setForm({ ...form, evidenceDocumentId })}
+        />
         <Button onClick={() => save(false)}>Record consent</Button>
         <Button variant="outline" onClick={() => save(true)}>
           Record opt-out
@@ -111,7 +101,7 @@ export default function StudentCommunication({ studentId }) {
           </p>
         ))
       ) : (
-        <p className="text-sm">No external deliveries recorded.</p>
+        <p className="text-sm">{loading ? "Checking delivery history…" : historyError ? "Delivery history is unavailable." : "No external deliveries recorded."}</p>
       )}
     </div>
   );

@@ -148,12 +148,7 @@
   width: 36%;
   height: 100%;
   border-radius: 4px;
-  background: linear-gradient(
-    90deg,
-    hsl(var(--primary) / 0.1),
-    hsl(var(--primary)),
-    #8b7ef5
-  );
+  background: var(--brand-gradient);
   box-shadow: 0 0 8px hsl(var(--primary) / 0.35);
   animation: ui-buffer 1.4s ease-in-out infinite;
 }
@@ -194,11 +189,11 @@
   background: hsl(var(--primary) / 0.08);
 }
 .profile-upload-job[data-state="saved"] .profile-upload-job-icon {
-  color: #16816f;
-  background: #16816f14;
+  color: hsl(var(--success));
+  background: hsl(var(--success) / 0.08);
 }
 .dark .profile-upload-job[data-state="saved"] .profile-upload-job-icon {
-  color: #65d7b7;
+  color: hsl(var(--success));
 }
 .profile-upload-job[data-state="error"] .profile-upload-job-icon {
   color: hsl(var(--destructive));

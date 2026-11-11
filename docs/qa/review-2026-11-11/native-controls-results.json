@@ -1,0 +1,163 @@
+{
+  "config": {
+    "configFile": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/playwright.design.config.js",
+    "rootDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "desktop",
+        "name": "desktop",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "portal-design.spec.js"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "mobile",
+        "name": "mobile",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "portal-design.spec.js"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "../docs/qa/review-2026-11-11/design-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.60.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "portal-design.spec.js",
+      "file": "portal-design.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "payment setup traps focus, closes with Escape, restores focus and retries failed accounts",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2409,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T11:11:52.581Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9460b581640d2cb16985-8142c0f69bbe65ec2959",
+          "file": "portal-design.spec.js",
+          "line": 54,
+          "column": 1
+        },
+        {
+          "title": "payment setup traps focus, closes with Escape, restores focus and retries failed accounts",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile",
+              "projectName": "mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2017,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T11:11:55.542Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9460b581640d2cb16985-6770cc4d3b4ecdd14f79",
+          "file": "portal-design.spec.js",
+          "line": 54,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-11T11:11:52.303Z",
+    "duration": 5402.556,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

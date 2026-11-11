@@ -1,7 +1,7 @@
 import { useReducedMotion } from "framer-motion";
 import { LoadingState } from "../../components/ui/loading";
-import { useState, useEffect } from 'react';
-import { Loader2, Users, FileText, DollarSign, CheckCircle, XCircle, Clock, TrendingUp } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Users, FileText, Receipt, CheckCircle, XCircle, Clock, TrendingUp } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend,
@@ -9,10 +9,11 @@ import {
 import { analyticsAPI } from '../../api/endpoints';
 import PageHeader from '../../components/common/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
-import { toast } from '../../components/ui/toast';
-import { formatCurrency, formatStatusLabel } from '../../lib/utils';
+import { Button } from '../../components/ui/button';
+import { Link } from 'react-router-dom';
+import { CHART_COLORS, applicationStatusColor } from '../../lib/chartTheme';
+import { formatStatusLabel } from '../../lib/utils';
 
-const COLORS = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#14b8a6', '#f97316', '#84cc16'];
 
 function StatCard({ icon: Icon, label, value, sub, color = 'text-primary' }) {
   return (
@@ -38,15 +39,17 @@ export default function Analytics() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    analyticsAPI.dashboard().then((res) => {
-      setData(res.data.data);
-    }).catch(() => {
-      toast.error('Failed to load analytics');
-    }).finally(() => {
-      setLoading(false);
-    });
+  const [error, setError] = useState('');
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try { setData((await analyticsAPI.dashboard()).data.data); }
+    catch (err) { setError(err.response?.data?.message || 'Could not load analytics.'); }
+    finally { setLoading(false); }
   }, []);
+  useEffect(() => { load(); }, [load]);
+
+  if (error) return <div className="space-y-5"><PageHeader title="Analytics" description="Application and operational insights" actions={<Button asChild variant="outline"><Link to="/finance">Company finance</Link></Button>} /><div role="alert" className="rounded-xl border border-destructive/25 p-5"><p>{error}</p><Button className="mt-3" variant="outline" onClick={load}>Retry</Button></div></div>;
 
   if (loading) {
     return (
@@ -83,21 +86,21 @@ export default function Analytics() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Analytics" description="Application and operational insights" />
+      <PageHeader title="Analytics" description="Application and operational insights" actions={<Button asChild variant="outline"><Link to="/finance">Company finance</Link></Button>} />
 
       {/* Key metrics */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard icon={Users} label="Total Students" value={overview.totalStudents} />
         <StatCard icon={FileText} label="Total Applications" value={overview.totalApplications} />
-        <StatCard icon={CheckCircle} label="Completed" value={overview.completed} color="text-green-600" />
-        <StatCard icon={XCircle} label="Rejected" value={overview.rejected} color="text-red-500" />
+        <StatCard icon={CheckCircle} label="Completed" value={overview.completed} color="text-success" />
+        <StatCard icon={XCircle} label="Rejected" value={overview.rejected} color="text-destructive" />
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard icon={Clock} label="Pending / Draft" value={overview.pending} color="text-yellow-600" />
-        <StatCard icon={TrendingUp} label="Visa Approved" value={overview.approved} color="text-emerald-600" sub="Ready for visa" />
-        <StatCard icon={DollarSign} label="Total Revenue" value={overview.totalRevenue ? formatCurrency(overview.totalRevenue) : '—'} sub={`${overview.paidInvoices || 0} invoices paid`} color="text-blue-600" />
-        <StatCard icon={TrendingUp} label="Approval Rate" value={`${approvalRate}%`} sub="Completed vs total" color="text-indigo-600" />
+        <StatCard icon={Clock} label="Pending / Draft" value={overview.pending} color="text-warning" />
+        <StatCard icon={TrendingUp} label="Visa Approved" value={overview.approved} color="text-success" sub="Ready for visa" />
+        <StatCard icon={Receipt} label="Paid invoices" value={overview.paidInvoices || 0} sub="Operational count · balances in Finance" />
+        <StatCard icon={TrendingUp} label="Approval Rate" value={`${approvalRate}%`} sub="Completed vs total" color="text-primary" />
       </div>
 
       {/* Charts */}
@@ -120,7 +123,7 @@ export default function Analytics() {
                       fontSize: 12,
                     }}
                   />
-                  <Bar isAnimationActive={!reducedMotion} animationDuration={450} dataKey="Applications" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Bar isAnimationActive={!reducedMotion} animationDuration={450} dataKey="Applications" fill={CHART_COLORS.primary} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -143,8 +146,8 @@ export default function Analytics() {
                     paddingAngle={3}
                     dataKey="value"
                   >
-                    {statusChartData.map((_, i) => (
-                      <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                    {statusChartData.map((item) => (
+                      <Cell key={item.status} fill={applicationStatusColor(item.status)} />
                     ))}
                   </Pie>
                   <Tooltip

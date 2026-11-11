@@ -1,0 +1,53 @@
+{
+  "upstream": "Mash8-0/MashRoute-Student-Application-Management-Portal-V2",
+  "upstreamBranch": "main",
+  "upstreamCommit": "bef7207988e688d46a9c6dce0c18f96514bf1d2c",
+  "reviewBranch": "review/portal-audit-2026-11-11",
+  "archiveSnapshot": "799c3b95d2678a998a312a633b09d86eb33e1e1c",
+  "provenance": "Initial workspace had no .git directory. Saved source archive baseline, then fetched GitHub main and established this review branch directly on its real commit. All application source bytes matched main. Six ignored files (two .claude settings, four log audit manifests) were excluded from the archive snapshot; this was not a source-code difference. Existing ignored .env/uploads/node_modules were preserved and not committed.",
+  "originalSourceLocalChanges": [],
+  "runtime": "Node v24.12.0 / npm 11.6.2",
+  "database": "Native PostgreSQL 16.11, disposable 127.0.0.1:55439/mashroute_test",
+  "baselineCounts": {
+    "trackedFiles": 547,
+    "prismaModels": 79,
+    "migrations": 24,
+    "versionedMethodPaths": 253,
+    "frontendAxiosCalls": 255
+  },
+  "baselineResults": {
+    "lint": "PASS",
+    "build": "PASS",
+    "applicationFlow": {
+      "pass": 2,
+      "fail": 0
+    },
+    "backendWithoutIntegration": {
+      "pass": 90,
+      "fail": 0,
+      "skip": 5
+    },
+    "immutableMainBackendWithIntegration": {
+      "pass": 125,
+      "fail": 0,
+      "skip": 0
+    }
+  },
+  "boundaries": "No production deployment, live communications, real-provider check, or live-record deletion was authorized or performed.",
+  "reviewValidation": {
+    "backendPass": 174,
+    "backendFail": 0,
+    "backendSkip": 0,
+    "unitFlowPass": 2,
+    "prismaModels": 83,
+    "migrations": 26,
+    "versionedMethodPaths": 254,
+    "frontendAxiosCalls": 257,
+    "browser": {
+      "pass": 138,
+      "fail": 0,
+      "skip": 0,
+      "flaky": 0
+    }
+  }
+}

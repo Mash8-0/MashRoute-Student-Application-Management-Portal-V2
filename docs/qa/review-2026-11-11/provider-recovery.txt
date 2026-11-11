@@ -1,0 +1,19 @@
+19:22:00 [[31merror[39m]: Request failed
+19:22:00 [[31merror[39m]: Request failed
+▶ provider recovery preserves private files and delivery identities
+  ✔ Drive 503 retains local access, backs off, and resumes the original file ID once (83.281ms)
+  ✔ Drive checksum mismatch remains failed until the same remote identity verifies (5.433417ms)
+19:22:00 [[31merror[39m]: Request failed
+  ✔ relative private URLs resolve an absolute synced asset after local retention (19.075959ms)
+Resend email error: { code: 'rate_limit_exceeded', name: 'rate_limit_exceeded' }
+  ✔ definite Resend 429 respects backoff and retries the same delivery idempotency key (17.341334ms)
+  ✔ ambiguous Resend timeout needs review and never automatically resends (7.461291ms)
+✔ provider recovery preserves private files and delivery identities (969.428458ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1019.467125

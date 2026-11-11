@@ -1,0 +1,75 @@
+✔ canonical finance: forecast, recognition, claims, offsets, cash, expenses, credits, advance and private invoice (983.242542ms)
+▶ canonical finance scenario and server approval, delegation, period and settlement controls
+  ✔ RM1000 unearned advance then RM3000 revenue, RM500 expense and RM200 expense payment reconcile exactly (131.431916ms)
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+  ✔ concurrent settlements cannot overpay the remaining supplier balance (33.065166ms)
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+  ✔ ordinary staff and agents are denied; explicit read and record grants remain tenant and action scoped (34.056375ms)
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+  ✔ thresholds use authoritative currency and values; material edits require a new review (32.20525ms)
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+  ✔ revoked delegation and foreign approvers cannot execute pending actions (11.622209ms)
+19:24:12 [[31merror[39m]: Request failed
+  ✔ period locks protect all posting paths and unlocks retain audit history (20.894666ms)
+  ✔ RM10000 paid directly to university clears verified obligation with zero agency cash and revenue (43.382125ms)
+19:24:12 [[31merror[39m]: Request failed
+  ✔ student verification preserves its two-person review under a threshold policy (55.810042ms)
+  ✔ partial refunds preserve the remaining deposit and reject over-refunds (23.506791ms)
+  ✔ cancelled drafts retain history and later earned installments can be claimed, credited and settled independently (95.692708ms)
+  ✔ university receipt reversals reduce commission cash in all-time and reversal-only reports and CSV (20.63375ms)
+  ✔ settlement dates cannot precede their source and backdating cannot reuse later-settled funds (75.349875ms)
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+  ✔ threshold reviews execute student and EMGS verification and reversals atomically through source workflows (111.726875ms)
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+  ✔ agent and staff earning recognition and cancellation can obtain second approval without bypassing the source (75.052084ms)
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+19:24:12 [[31merror[39m]: Request failed
+  ✔ legacy movement and revenue adapters have reviewed execution paths under enabled thresholds (99.348625ms)
+✔ canonical finance scenario and server approval, delegation, period and settlement controls (1449.953792ms)
+✔ money values use exact two-decimal normalization without floats (0.825334ms)
+✔ acceptance example: RM26,000 payment with RM23,000 university payable and RM700 agent commission (7.284375ms)
+✔ gross revenue formula is amount received minus university payable minus direct cost (0.10925ms)
+✔ net revenue formula subtracts commission, incentive, other expense, and refund from gross (0.074333ms)
+✔ university payable exceeding amount received is rejected unless explicitly acknowledged as a loss (0.097834ms)
+✔ commission and expenses exceeding gross revenue are rejected unless explicitly acknowledged as a loss (0.06225ms)
+✔ percentage commission rate is applied against gross revenue, not amount received (0.090792ms)
+✔ revenue is idempotent per source transaction (one entry per sourceType+sourceId) (1.637416ms)
+✔ revenue calculation runs inside a Serializable transaction and writes an audit log entry (0.220292ms)
+✔ recording revenue requires the underlying payment to already be paid/verified (0.151333ms)
+✔ preview response never leaks raw BigInt cents (JSON.stringify cannot serialize BigInt) (0.260792ms)
+✔ preview works before the underlying payment is marked paid/verified (live breakdown modal) (0.103208ms)
+✔ only Tenant Admin (or Super Admin) can record or adjust revenue (0.155917ms)
+✔ existing verify()/markAsPaid() flows are called unmodified rather than reimplemented (2.119792ms)
+✔ routes are tenant-scoped and Staff/Agent do not reach admin-only aggregate endpoints without service-level checks (0.128042ms)
+✔ Staff and Agent scoping is derived server-side from assigned students, not client-supplied (0.069084ms)
+✔ field sanitization hides university payable, direct cost, and net revenue from non-admin viewers (0.072458ms)
+✔ staff/agent only see their own earning amount, not other earners' commission or incentive (0.073208ms)
+✔ agent-visible student names are masked, matching the existing commission module convention (0.060292ms)
+✔ schema stores money as Decimal, never Float, on the new revenue tables (0.140834ms)
+✔ every revenue record is tenant-scoped (0.118542ms)
+✔ the migration is additive only — no DROP, no column removal, no data rewrite (0.308541ms)
+✔ auto-created commission/incentive lands as Pending and reuses the existing AgentCommission ledger (0.0885ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2877.933417

@@ -1,6 +1,6 @@
 import { LoadingState, Skeleton } from "../../components/ui/loading";
 import { useReducedMotion } from "framer-motion";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Building2, Users, GraduationCap, FileText, TrendingUp } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { analyticsAPI } from '../../api/endpoints';
@@ -12,7 +12,8 @@ import { timeAgo } from '../../lib/utils';
 import { Button } from '../../components/ui/button';
 import { useNavigate } from 'react-router-dom';
 
-const PLAN_COLORS = { STARTER: '#6172f3', PROFESSIONAL: '#10b981', ENTERPRISE: '#f59e0b' };
+import { CHART_COLORS } from '../../lib/chartTheme';
+const PLAN_COLORS = { STARTER: CHART_COLORS.primary, PROFESSIONAL: CHART_COLORS.cyan, ENTERPRISE: CHART_COLORS.violet };
 
 export default function SuperDashboard() {
   const reducedMotion = useReducedMotion();
@@ -20,18 +21,20 @@ export default function SuperDashboard() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    analyticsAPI.global()
-      .then((res) => setData(res.data.data))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+  const [error, setError] = useState('');
+  const load = useCallback(async () => {
+    setLoading(true); setError('');
+    try { setData((await analyticsAPI.global()).data.data); }
+    catch (err) { setError(err.response?.data?.message || 'Could not load platform overview.'); }
+    finally { setLoading(false); }
   }, []);
+  useEffect(() => { load(); }, [load]);
 
   const overview = data?.overview || {};
   const planData = (data?.byPlan || []).map((p) => ({
     name: p.plan,
     count: p._count.plan,
-    color: PLAN_COLORS[p.plan] || '#6172f3',
+    color: PLAN_COLORS[p.plan] || CHART_COLORS.primary,
   }));
 
   return (
@@ -46,6 +49,8 @@ export default function SuperDashboard() {
         }
       />
 
+      {error && <div role="alert" className="rounded-xl border border-destructive/25 p-4"><p>{error}</p><Button className="mt-3" variant="outline" onClick={load}>Retry</Button></div>}
+      <section aria-labelledby="platform-actions" className="rounded-xl border border-border bg-card p-5"><h2 id="platform-actions" className="mb-3 text-sm font-semibold">Platform actions</h2><div className="flex flex-wrap gap-3"><Button variant="outline" onClick={() => navigate('/super-admin/approvals')}>Review company approvals</Button><Button variant="outline" onClick={() => navigate('/super-admin/activity')}>Review audit history</Button><Button variant="outline" onClick={() => navigate('/super-admin/tenants')}>Manage tenant access</Button></div></section>
       {/* KPI Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KPICard
@@ -134,9 +139,9 @@ export default function SuperDashboard() {
             ) : (
               <div className="divide-y divide-border">
                 {(data?.recentTenants || []).map((tenant) => (
-                  <div
+                  <button
                     key={tenant.id}
-                    className="flex items-center justify-between px-6 py-3 hover:bg-muted/30 cursor-pointer transition-colors"
+                    className="flex w-full items-center justify-between gap-3 px-6 py-3 text-left hover:bg-muted/30 transition-colors"
                     onClick={() => navigate(`/super-admin/tenants/${tenant.id}`)}
                   >
                     <div>
@@ -144,7 +149,7 @@ export default function SuperDashboard() {
                       <p className="text-xs text-muted-foreground">{tenant.plan} · {timeAgo(tenant.createdAt)}</p>
                     </div>
                     <StatusBadge status={tenant.status} />
-                  </div>
+                  </button>
                 ))}
               </div>
             )}

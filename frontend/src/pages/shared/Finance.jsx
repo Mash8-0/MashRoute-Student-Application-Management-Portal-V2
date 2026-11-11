@@ -3,12 +3,21 @@ import { useEffect, useState } from "react";
 import api from "../../api/axios";
 import { useAuthStore } from "../../store/authStore";
 import { Button } from "../../components/ui/button";
+import SlidingTabIndicator from '../../components/ui/SlidingTabIndicator';
 import PaymentAccountsSettings from "../../components/settings/PaymentAccountsSettings";
 import AccountDocuments from "../../components/workspace/AccountDocuments";
 import CompanyFinance from "../../components/workspace/CompanyFinance";
 import EntitlementsPanel from "../../components/workspace/EntitlementsPanel";
 import InvoicesPanel from "../../components/workspace/InvoicesPanel";
 export default function Finance() {
+  const user = useAuthStore(s => s.user);
+  return <FinanceWorkspace key={`${user?.tenantId}:${user?.id}:${user?.role}`} />;
+}
+function FinanceWorkspace() {
+  const [permissions, setPermissions] = useState([]);
+  const [permissionError, setPermissionError] = useState('');
+  const loadPermissions = () => api.get('/finance/ledger/permissions').then(response => { setPermissions(response.data.data); setPermissionError(''); }).catch(() => setPermissionError('Could not check delegated company finance access.'));
+  useEffect(() => { loadPermissions(); }, []);
   const admin = ["TENANT_ADMIN", "SUPER_ADMIN"].includes(
     useAuthStore((s) => s.user?.role),
   );
@@ -28,13 +37,14 @@ export default function Finance() {
       .finally(() => setLoading(false));
   };
   useEffect(load, [admin, page]);
+  const companyAccess = admin || permissions.includes("READ");
   const tabs = admin
     ? ["Overview", "University commissions/claims", "Student payments", "Invoices/folios", "Expenses", "Agent/staff earnings", "Accounts/reconciliation", "Reports"]
-    : ["My earnings"];
+    : companyAccess ? ["My earnings", "Overview", "University commissions/claims", "Expenses", "Accounts/reconciliation", "Reports"] : ["My earnings"];
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-bold">
-        {admin ? "Finance" : "My earnings"}
+        {companyAccess ? "Finance" : "My earnings"}
       </h1>
       {!admin && (
         <div className="flex gap-2">
@@ -57,17 +67,21 @@ export default function Finance() {
           </Button>
         </div>
       )}
-      <div className="flex gap-2 overflow-x-auto">
+      <nav aria-label="Finance sections" className="flex gap-2 overflow-x-auto border-b border-border pb-1">
         {tabs.map((t) => (
           <Button
             key={t}
-            variant={tab === t ? "default" : "outline"}
+            variant="ghost"
+            className={`relative shrink-0 rounded-b-none ${tab === t ? 'text-primary' : 'text-muted-foreground'}`}
+            aria-pressed={tab === t}
             onClick={() => setTab(t)}
           >
             {t}
+            {tab === t && <SlidingTabIndicator scope="finance-sections" />}
           </Button>
         ))}
-      </div>
+      </nav>
+      {permissionError && <div role="alert" className="text-sm text-destructive">{permissionError} <Button variant="link" onClick={loadPermissions}>Retry access check</Button></div>}
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -124,8 +138,8 @@ export default function Finance() {
         {tab === "Agent/staff earnings" && <EntitlementsPanel onPay={()=>setTab("Expenses")} />}
         {tab === "Invoices/folios" && <><AccountDocuments/><InvoicesPanel /></>}
         {tab === "Student payments" && <AccountDocuments/>}
-        {tab === "Accounts/reconciliation" && <PaymentAccountsSettings />}
-        {admin && ["Overview","University commissions/claims","Expenses","Accounts/reconciliation","Reports"].includes(tab) && <CompanyFinance key={tab} section={tab}/>}
+        {admin && tab === "Accounts/reconciliation" && <PaymentAccountsSettings />}
+        {companyAccess && ["Overview","University commissions/claims","Expenses","Accounts/reconciliation","Reports"].includes(tab) && <CompanyFinance key={tab} section={tab}/>}
 
       </div>
     </div>

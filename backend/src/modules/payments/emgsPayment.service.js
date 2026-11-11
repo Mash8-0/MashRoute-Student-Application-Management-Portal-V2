@@ -412,8 +412,8 @@ async function startReview(id, tenantId, actorId) {
   }, { isolationLevel: 'Serializable' });
 }
 
-async function verify(id, tenantId, actorId, data = {}) {
-  return prisma.$transaction(async (tx) => {
+async function verify(id, tenantId, actorId, data = {}, options = {}) {
+  const work = async (tx) => {
     const row = await tx.emgsPaymentTransaction.findFirst({ where: { id, tenantId } });
     if (!row) throw { statusCode: 404, message: 'Payment transaction not found' };
     if (row.status === 'VERIFIED') return tx.emgsPaymentReceipt.findUnique({ where: { transactionId: id } });
@@ -433,10 +433,11 @@ async function verify(id, tenantId, actorId, data = {}) {
       });
       await tx.paymentWorkflowTask.upsert({ where: { id: `prepare-emgs-${row.applicationId}` }, create: { id: `prepare-emgs-${row.applicationId}`, tenantId, applicationId: row.applicationId, taskType: 'PREPARE_EMGS_APPLICATION', title: 'Prepare/Submit EMGS Application', studentId:row.studentId,ownerId:actorId,dueAt:new Date(Date.now()+3*86400000),createdById: actorId }, update: { status: 'PENDING', completedAt: null, completedById: null } });
     }
-    await require('../finance/ledger/adapters').collect(tx,{...row,amount:verifiedAmount,status:'VERIFIED'},'EMGS_TRANSACTION',actorId,decimalFromCents(paid > payable ? (paid-payable < cents(verifiedAmount) ? paid-payable : cents(verifiedAmount)) : 0n));
+    await require('../finance/ledger/adapters').collect(tx,{...row,amount:verifiedAmount,status:'VERIFIED'},'EMGS_TRANSACTION',actorId,decimalFromCents(paid > payable ? (paid-payable < cents(verifiedAmount) ? paid-payable : cents(verifiedAmount)) : 0n), options.reviewContext);
     await audit(tx, { tenantId, actorId, entityType: 'EMGS_TRANSACTION', entityId: id, action: 'PAYMENT_VERIFIED', newValue: { verifiedAmount, currency: row.currency, receiptNo, ledgerStatus: state.status } });
     return receipt;
-  }, { isolationLevel: 'Serializable' });
+  };
+  return options.tx ? work(options.tx) : require('../finance/ledger/transaction')(prisma, tenantId, work);
 }
 
 async function reject(id, tenantId, actorId, data = {}) {
@@ -452,13 +453,13 @@ async function reject(id, tenantId, actorId, data = {}) {
   }, { isolationLevel: 'Serializable' });
 }
 
-async function reverse(id, tenantId, actorId, data = {}) {
+async function reverse(id, tenantId, actorId, data = {}, options = {}) {
   const reason = String(data.reason || '').trim(); if (!reason) throw { statusCode: 400, message: 'Reversal reason is required' };
-  return prisma.$transaction(async (tx) => {
+  const work = async (tx) => {
+    const existing = await tx.emgsPaymentReversal.findFirst({ where: { tenantId, transactionId: id, status: 'COMPLETED' } }); if (existing) return existing;
     const row = await tx.emgsPaymentTransaction.findFirst({ where: { id, tenantId, status: 'VERIFIED' } });
     if (!row) throw { statusCode: 404, message: 'Verified payment transaction not found' };
-    const existing = await tx.emgsPaymentReversal.findFirst({ where: { tenantId, transactionId: id, status: 'COMPLETED' } }); if (existing) return existing;
-    await require('../finance/ledger/adapters').reverseCollection(tx,row,'EMGS_TRANSACTION',actorId,reason);
+    await require('../finance/ledger/adapters').reverseCollection(tx,row,'EMGS_TRANSACTION',actorId,reason,options.reviewContext);
     const reversal = await tx.emgsPaymentReversal.create({ data: { tenantId, applicationId: row.applicationId, transactionId: id, amount: row.amount, currency: row.currency, reason, createdByUserId: actorId } });
     await tx.emgsPaymentTransaction.update({ where: { id }, data: { status: 'REFUNDED' } });
     const state = await recalculate(tx, row.applicationId, tenantId);
@@ -468,7 +469,8 @@ async function reverse(id, tenantId, actorId, data = {}) {
     }
     await tx.revenueEntry.updateMany({ where: { tenantId, sourceType: 'EMGS_TRANSACTION', sourceId: id }, data: { status: 'REFUNDED' } });
     await audit(tx, { tenantId, actorId, entityType: 'EMGS_REVERSAL', entityId: reversal.id, action: 'REFUND_REVERSAL_CREATED', newValue: { transactionId: id, amount: String(row.amount), currency: row.currency }, reason }); return reversal;
-  }, { isolationLevel: 'Serializable' });
+  };
+  return options.tx ? work(options.tx) : require('../finance/ledger/transaction')(prisma, tenantId, work);
 }
 
 module.exports = { listAccounts, createAccount, updateAccount, archiveAccount, revealAccount, postpone, markNotRequired, setup, amendFee, summary, submitProof, startReview, verify, reject, reverse, recalculate, money, cents, decimalFromCents, maskAccountNumber, protectAccountNumber, revealAccountNumber, publicAccount, snapshot };

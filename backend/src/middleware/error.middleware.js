@@ -15,6 +15,28 @@ const errorMiddleware = (err, req, res, next) => {
         message: "File exceeds the configured upload size limit",
       });
 
+  if (err instanceof require("multer").MulterError)
+    return res.status(400).json({
+      success: false,
+      code: err.code,
+      ...(err.field ? { field: err.field } : {}),
+      message: "Invalid upload fields or upload limits exceeded",
+    });
+
+  // Busboy's syntax errors have no status/code. Scope this exact allowlist to
+  // multipart requests so filesystem/provider failures remain server errors.
+  if (req.is("multipart/form-data") && [
+    "Multipart: Boundary not found",
+    "Unexpected end of form",
+    "Unexpected end of file",
+    "Malformed part header",
+  ].includes(err.message))
+    return res.status(400).json({
+      success: false,
+      code: "MALFORMED_MULTIPART",
+      message: "The upload was incomplete or malformed. Please select the files and retry.",
+    });
+
   // Prisma-specific errors
   if (err.code === "P2034") {
     return res

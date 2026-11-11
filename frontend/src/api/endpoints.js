@@ -162,6 +162,7 @@ export const studentPaymentAPI = {
   cancelReview: (transactionId) => api.post(`/student-payments/transactions/${transactionId}/cancel-review`),
   verify: (transactionId, data) => api.post(`/student-payments/transactions/${transactionId}/verify`, data),
   reject: (transactionId, data) => api.post(`/student-payments/transactions/${transactionId}/reject`, data),
+  reverse: (transactionId, data) => api.post(`/student-payments/transactions/${transactionId}/reverse`, data),
 };
 
 export const revenueAPI = {
@@ -191,7 +192,7 @@ export const loeAPI = {
 
 // ─── Documents ────────────────────────────────────────────────────────────────
 export const documentAPI = {
-  list: (studentId, params) => api.get(`/documents/student/${studentId}`, { params }),
+  list: (studentId, params, config = {}) => api.get(`/documents/student/${studentId}`, { ...config, params }),
   listByApplication: (applicationId, params) => api.get(`/documents/application/${applicationId}`, { params }),
   upload: (formData) => api.post('/documents/upload', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },

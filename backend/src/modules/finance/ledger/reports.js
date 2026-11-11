@@ -1,5 +1,6 @@
 const C = require('./core');
-const { prisma, cents, decimal, scope, date, fail } = C;
+const { prisma, cents, decimal, date, fail } = C;
+const controls = require('./controls');
 function period(filters = {}) {
   const from = filters.from ? date(filters.from) : null;
   const to = filters.to ? date(filters.to) : new Date();
@@ -13,7 +14,7 @@ const sum = (rows, account) =>
     .filter((r) => r.account === account)
     .reduce((n, r) => n + cents(r.debit) - cents(r.credit), 0n);
 async function report(actor, tenantId, filters = {}, db = prisma) {
-  scope(actor, tenantId);
+  await controls.authorize(actor, tenantId, 'READ', db);
   const { from, to } = period(filters);
   if (filters.currency) C.currency(filters.currency);
   const applications = filters.intake
@@ -26,7 +27,7 @@ async function report(actor, tenantId, filters = {}, db = prisma) {
     ...(filters.applicationId ? { applicationId: filters.applicationId } : {}),
     ...(filters.universityId ? { universityId: filters.universityId } : {}),
     ...(applications
-      ? { applicationId: { in: applications.map((r) => r.id) } }
+      ? { applicationId: { in: applications.map((r) => r.id).filter(id => !filters.applicationId || id === filters.applicationId) } }
       : {}),
   };
   const rows = await db.financeJournalLine.findMany({
@@ -57,6 +58,7 @@ async function report(actor, tenantId, filters = {}, db = prisma) {
       ...(filters.currency ? [filters.currency] : ['MYR', 'BDT']),
     ]),
   ];
+  const universityReceipts = new Set(rows.filter(row => row.journal.kind === 'UNIVERSITY_RECEIPT').map(row => row.journalId));
   const buckets = currencies.map((currency) => {
     const all = rows.filter((r) => r.journal.currency === currency),
       current = all.filter((r) => !from || r.journal.effectiveAt >= from);
@@ -115,7 +117,7 @@ async function report(actor, tenantId, filters = {}, db = prisma) {
         )
         .reduce((n, r) => n + cents(r.debit), 0n),
       universityCommissionCash: cashRows
-        .filter((r) => r.journal.kind === 'UNIVERSITY_RECEIPT')
+        .filter((r) => r.journal.kind === 'UNIVERSITY_RECEIPT' || universityReceipts.has(r.journal.reversalOfId))
         .reduce((n, r) => n + cents(r.debit) - cents(r.credit), 0n),
     };
     return {
@@ -186,6 +188,30 @@ async function report(actor, tenantId, filters = {}, db = prisma) {
   const exceptions = await db.financeLegacyMapping.count({
     where: { tenantId, status: 'EXCEPTION' },
   });
+  const byJournal = new Map();
+  for (const row of rows) {
+    if (!byJournal.has(row.journalId)) byJournal.set(row.journalId, { ...row.journal, lines: [] });
+    const { journal: _journal, ...entry } = row;
+    byJournal.get(row.journalId).lines.push(entry);
+  }
+  const balanceJournals = [...byJournal.values()];
+  const journals = balanceJournals.filter(journal => !from || journal.effectiveAt >= from);
+  const cashByDate = new Map();
+  for (const journal of journals) {
+    const netCash = journal.lines.filter(line => line.account.startsWith('CASH:'))
+      .reduce((n, line) => n + cents(line.debit) - cents(line.credit), 0n);
+    if (!netCash) continue;
+    const day = new Date(journal.effectiveAt.getTime() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const key = `${day}:${journal.currency}`;
+    if (!cashByDate.has(key)) cashByDate.set(key, { date: day, currency: journal.currency, cashIn: 0n, cashOut: 0n });
+    cashByDate.get(key)[netCash > 0n ? 'cashIn' : 'cashOut'] += netCash > 0n ? netCash : -netCash;
+  }
+  const forecastComponents = components.map(component => {
+    const recognized = rows.filter(row => row.componentId === component.id && row.account === 'REVENUE_COMMISSION')
+      .reduce((n, row) => n + cents(row.credit), 0n);
+    const remaining = cents(component.expectedAmount) - recognized;
+    return { ...component, forecastAmount: decimal(remaining > 0n ? remaining : 0n) };
+  });
   const result = {
     basis: 'Accrual profit; actual cash separately; Asia/Kuala_Lumpur dates',
     from,
@@ -193,6 +219,9 @@ async function report(actor, tenantId, filters = {}, db = prisma) {
     currencies: buckets,
     aging,
     exceptions,
+    balanceJournals,
+    forecastComponents,
+    cashFlow: [...cashByDate.values()].map(row => ({ ...row, cashIn: decimal(row.cashIn), cashOut: decimal(row.cashOut) })),
     profitByApplication: Object.values(groups).map((g) => ({
       ...g,
       revenue: decimal(g.revenue),
@@ -200,13 +229,7 @@ async function report(actor, tenantId, filters = {}, db = prisma) {
       operatingExpenses: decimal(g.operatingExpenses),
       netProfit: decimal(g.revenue - g.directCosts - g.operatingExpenses),
     })),
-    journals: [
-      ...new Map(
-        rows
-          .filter((r) => !from || r.journal.effectiveAt >= from)
-          .map((r) => [r.journalId, r.journal]),
-      ).values(),
-    ],
+    journals,
   };
   if (from && (filters.compare === true || filters.compare === 'true')) {
     const duration = to.getTime() - from.getTime() + 1,
@@ -266,7 +289,7 @@ function csv(rows, columns) {
   );
 }
 async function workspace(actor, tenantId, db = prisma) {
-  scope(actor, tenantId);
+  await controls.authorize(actor, tenantId, 'READ', db);
   const names = {
     accounts: 'companyCashAccount',
     contracts: 'companyCommissionContract',
@@ -309,6 +332,13 @@ async function workspace(actor, tenantId, db = prisma) {
         `CASH:${account.id}`,
       ),
     );
+  const claimed = new Set(result.claims.filter(claim => claim.status === 'DRAFT').flatMap(claim => claim.lines.map(item => item.componentId)));
+  result.readyToClaim = result.components
+    .filter(row => row.claimEligible && !row.cancelledAt && cents(row.unbilledAmount) > 0n && !claimed.has(row.id))
+    .map(row => ({ componentId: row.id, applicationId: row.applicationId, universityId: row.universityId,
+      currency: row.currency, amount: row.unbilledAmount,
+      reason: row.snapshot?.term?.claimCondition || 'Eligibility approved with supporting evidence', nextAction: 'CREATE_CLAIM' }));
+  result.controls = await controls.view(actor, tenantId, db);
   return result;
 }
 module.exports = { report, workspace, csv, csvCell, period, sum };

@@ -25,10 +25,10 @@ const dims = (row) => ({
 async function component(tx, ctx, id) {
   return owned(tx, 'companyCommissionComponent', ctx.tenantId, id);
 }
-async function remaining(tx, ctx, row, account) {
+async function remaining(tx, ctx, row, account, asOf) {
   return balance(tx, ctx.tenantId, account, row.currency, {
     componentId: row.id,
-  });
+  }, asOf);
 }
 const posting = (body, row = {}) => ({
   currency: row.currency || body.currency,
@@ -369,6 +369,8 @@ commands.CREATE_CLAIM = async (tx, ctx, b) => {
       );
     const open = await remaining(tx, ctx, row, 'COMMISSION_UNBILLED');
     if (open <= 0n) fail('Component has no unbilled earned balance', 409);
+    if (await tx.companyCommissionClaimLine.findFirst({ where: { tenantId: ctx.tenantId, componentId: id, claim: { status: 'DRAFT' } } }))
+      fail('This component already belongs to a draft claim; submit or cancel that draft first', 409);
     lines.push({
       tenantId: ctx.tenantId,
       componentId: id,
@@ -422,6 +424,7 @@ commands.CLAIM_STATUS = async (tx, ctx, b) => {
   text(b.reason, 'Claim decision');
   await evidence(tx, ctx, b.evidenceId);
   if (b.status === 'SUBMITTED') {
+    if (C.asOfDate(b.effectiveAt) < claim.issueDate) fail('Claim submission cannot precede its issue date', 400);
     const entries = [];
     for (const item of lines) {
       const row = await component(tx, ctx, item.componentId);
@@ -475,15 +478,18 @@ commands.RETENTION = async (tx, ctx, b) => {
     fail('Contract does not permit retention', 409);
   await evidence(tx, ctx, b.evidenceId);
   const n = amount(b.amount);
-  const available = await remaining(tx, ctx, row, 'COMMISSION_UNBILLED'),
+  const available = await remaining(tx, ctx, row, 'COMMISSION_UNBILLED', b.effectiveAt),
     payable = -(await balance(
       tx,
       ctx.tenantId,
       'UNIVERSITY_PAYABLE',
       row.currency,
       { applicationId: row.applicationId, universityId: row.universityId },
+      b.effectiveAt,
     ));
-  if (n > available || n > payable)
+  const currentAvailable = await remaining(tx, ctx, row, 'COMMISSION_UNBILLED');
+  const currentPayable = -(await balance(tx, ctx.tenantId, 'UNIVERSITY_PAYABLE', row.currency, { applicationId: row.applicationId, universityId: row.universityId }));
+  if (n > available || n > payable || n > currentAvailable || n > currentPayable)
     fail(
       'Retention exceeds earned commission or available university funds',
       409,
@@ -517,6 +523,13 @@ commands.RECEIPT = async (tx, ctx, b) => {
     const row = await component(tx, ctx, b.componentId);
     if (row.currency !== ccy || row.universityId !== d.universityId)
       fail('Advance component does not match', 400);
+    if (b.applicationId && b.applicationId !== row.applicationId)
+      fail('Advance component does not match the selected application', 400);
+    const recognized = await tx.financeJournalLine.findMany({ where: { tenantId: ctx.tenantId, componentId: row.id, account: 'REVENUE_COMMISSION' } });
+    const already = recognized.reduce((sum, line) => sum + cents(line.credit), 0n);
+    const deferred = -(await remaining(tx, ctx, row, 'DEFERRED_COMMISSION'));
+    if (row.cancelledAt || n > cents(row.expectedAmount) - already - deferred)
+      fail('Advance exceeds the remaining unearned contracted commission', 409);
     Object.assign(d, dims(row));
   }
   if (b.kind === 'STUDENT_DEPOSIT' && !d.applicationId)
@@ -564,6 +577,7 @@ commands.ALLOCATE_RECEIPT = async (tx, ctx, b) => {
   const receipt = await owned(tx, 'companyReceipt', ctx.tenantId, b.receiptId);
   if (receipt.kind !== 'UNIVERSITY')
     fail('Only university receipts can settle claims', 400);
+  if (C.asOfDate(b.effectiveAt) < receipt.receivedAt) fail('Allocation cannot precede the receipt date', 400);
   const free = -(await balance(
     tx,
     ctx.tenantId,
@@ -571,7 +585,9 @@ commands.ALLOCATE_RECEIPT = async (tx, ctx, b) => {
     receipt.currency,
     { receiptId: receipt.id },
   ));
-  if (!b.allocations?.length) fail('Choose at least one claim line', 400);
+  if (!Array.isArray(b.allocations) || !b.allocations.length) fail('Choose at least one claim line', 400);
+  if (new Set(b.allocations.map(row => row.claimLineId)).size !== b.allocations.length)
+    fail('Choose each claim line only once per allocation', 400);
   let total = 0n;
   const entries = [],
     records = [];
@@ -596,6 +612,8 @@ commands.ALLOCATE_RECEIPT = async (tx, ctx, b) => {
       fail('Receipt can only settle approved matching claims', 400);
     const row = await component(tx, ctx, item.componentId),
       n = amount(allocation.amount);
+    if (C.asOfDate(b.effectiveAt) < (claim.submittedAt || claim.issueDate))
+      fail('Allocation cannot precede claim submission', 400);
     const previous = await tx.companyReceiptAllocation.findMany({
       where: { tenantId: ctx.tenantId, claimLineId: item.id },
     });
@@ -606,7 +624,7 @@ commands.ALLOCATE_RECEIPT = async (tx, ctx, b) => {
         .reduce((s, r) => s + cents(r.amount), 0n);
     if (
       n > cents(item.approvedAmount || '0') - used ||
-      n > (await remaining(tx, ctx, row, 'COMMISSION_RECEIVABLE'))
+      n > (await balance(tx, ctx.tenantId, 'COMMISSION_RECEIVABLE', row.currency, { componentId: row.id, claimId: claim.id }))
     )
       fail('Allocation exceeds approved/open claim balance', 409);
     total += n;
@@ -694,6 +712,7 @@ commands.APPROVE_EXPENSE = async (tx, ctx, b) => {
 };
 commands.PAY_EXPENSE = async (tx, ctx, b) => {
   const row = await owned(tx, 'companyExpense', ctx.tenantId, b.expenseId);
+  if (C.asOfDate(b.effectiveAt) < row.incurredAt) fail('Expense payment cannot precede the incurred date', 400);
   if (row.sourceKey) {
     const [type, ...parts] = row.sourceKey.split(':');
     const model =
@@ -781,8 +800,9 @@ commands.REMIT = async (tx, ctx, b) => {
   await evidence(tx, ctx, b.evidenceId);
   const ccy = currency(b.currency),
     n = amount(b.amount),
-    open = -(await balance(tx, ctx.tenantId, 'UNIVERSITY_PAYABLE', ccy, d));
-  if (n > open) fail('Remittance exceeds available university funds', 409);
+    open = -(await balance(tx, ctx.tenantId, 'UNIVERSITY_PAYABLE', ccy, d)),
+    availableAt = -(await balance(tx, ctx.tenantId, 'UNIVERSITY_PAYABLE', ccy, d, b.effectiveAt));
+  if (n > open || n > availableAt) fail('Remittance exceeds available university funds at the posting date or currently', 409);
   return post(
     tx,
     ctx,
@@ -848,27 +868,38 @@ commands.RECONCILE_RECEIPT = async (tx, ctx, b) => {
 commands.CREDIT_COMMISSION = async (tx, ctx, b) => {
   const row = await component(tx, ctx, b.componentId);
   await evidence(tx, ctx, b.evidenceId);
+  const latest = await tx.financeJournalLine.findFirst({ where: { tenantId: ctx.tenantId, componentId: row.id },
+    include: { journal: true }, orderBy: { journal: { effectiveAt: 'desc' } } });
+  if (latest && C.asOfDate(b.effectiveAt) < latest.journal.effectiveAt)
+    fail('A commission credit cannot precede its recorded recognition or settlement activity', 400);
   const n = amount(b.amount),
     earned = -(await remaining(tx, ctx, row, 'REVENUE_COMMISSION'));
   if (n > earned) fail('Credit exceeds net earned commission', 409);
-  const claimLine = await tx.companyCommissionClaimLine.findUnique({
-    where: { componentId: row.id },
-  });
-  const dimensions = {
-    ...dims(row),
-    ...(claimLine ? { claimId: claimLine.claimId } : {}),
-  };
+  const dimensions = dims(row);
   let left = n;
   const entries = [];
   for (const account of [
     'COMMISSION_CONDITIONAL',
     'COMMISSION_UNBILLED',
-    'COMMISSION_RECEIVABLE',
   ]) {
     const open = await remaining(tx, ctx, row, account),
       part = open < left ? open : left;
     if (part > 0n) {
       entries.push(...pair('REVENUE_COMMISSION', account, part, dimensions));
+      left -= part;
+    }
+  }
+  // A component can earn and be claimed in installments. Credit each actual
+  // receivable, preserving claim dimensions and the original claim history.
+  const claimLines = await tx.companyCommissionClaimLine.findMany({
+    where: { tenantId: ctx.tenantId, componentId: row.id, claim: { status: { notIn: ['DRAFT', 'CANCELLED'] } } },
+    orderBy: [{ claim: { issueDate: 'asc' } }, { id: 'asc' }],
+  });
+  for (const item of claimLines) {
+    const open = await balance(tx, ctx.tenantId, 'COMMISSION_RECEIVABLE', row.currency, { componentId: row.id, claimId: item.claimId });
+    const part = open < left ? open : left;
+    if (part > 0n) {
+      entries.push(...pair('REVENUE_COMMISSION', 'COMMISSION_RECEIVABLE', part, { ...dimensions, claimId: item.claimId }));
       left -= part;
     }
   }
@@ -908,7 +939,8 @@ commands.REFUND_FUNDS = async (tx, ctx, b) => {
     fail('Choose the liability being refunded', 400);
   const n = amount(b.amount),
     ccy = currency(b.currency);
-  if (n > -(await balance(tx, ctx.tenantId, b.liability, ccy, d)))
+  if (n > -(await balance(tx, ctx.tenantId, b.liability, ccy, d)) ||
+      n > -(await balance(tx, ctx.tenantId, b.liability, ccy, d, b.effectiveAt)))
     fail('Refund exceeds available liability', 409);
   return post(
     tx,
@@ -931,7 +963,7 @@ commands.OWNER_WITHDRAWAL = async (tx, ctx, b) => {
   );
 };
 async function execute(actor, tenantId, key, kind, body, db) {
-  if (!commands[kind]) fail('Unknown finance action', 400);
+  if (!Object.hasOwn(commands, kind)) fail('Unknown finance action', 400);
   return C.operation(
     actor,
     tenantId,
@@ -943,6 +975,7 @@ async function execute(actor, tenantId, key, kind, body, db) {
   );
 }
 module.exports = { execute, commands };
+require('./controls').install(commands, C);
 commands.REVERSE_ALLOCATION = async (tx, ctx, b) => {
   const item = await owned(
     tx,
@@ -951,6 +984,9 @@ commands.REVERSE_ALLOCATION = async (tx, ctx, b) => {
     b.allocationId,
   );
   if (cents(item.amount) <= 0n) fail('Select an original allocation', 400);
+  const originalPosting = await tx.financeJournal.findUnique({ where: { tenantId_sourceKey: { tenantId: ctx.tenantId, sourceKey: item.operationKey } } });
+  if (!originalPosting) fail('Reconcile the original allocation journal before reversing', 409);
+  if (C.asOfDate(b.effectiveAt) < originalPosting.effectiveAt) fail('An allocation reversal cannot precede its original posting', 400);
   await evidence(tx, ctx, b.evidenceId);
   const key = `allocation-reverse:${item.id}`;
   if (
@@ -995,6 +1031,8 @@ commands.REVERSE_ALLOCATION = async (tx, ctx, b) => {
 };
 commands.REVERSE_JOURNAL = async (tx, ctx, b) => {
   const original = await owned(tx, 'financeJournal', ctx.tenantId, b.journalId);
+  if (C.asOfDate(b.effectiveAt) < original.effectiveAt)
+    fail('A reversal cannot precede the original posting date', 400);
   await evidence(tx, ctx, b.evidenceId);
   if (
     ![
@@ -1100,4 +1138,42 @@ commands.REVERSE_JOURNAL = async (tx, ctx, b) => {
       });
   }
   return journal;
+};
+commands.REVERSE_STUDENT_PAYMENT = async (tx, ctx, b) => {
+  C.scope(ctx.actor, ctx.tenantId);
+  const service = b.paymentType === 'SECTION_TRANSACTION' ? 'studentPayment.service'
+    : b.paymentType === 'EMGS_TRANSACTION' ? 'emgsPayment.service' : null;
+  if (!service) fail('Choose the student payment source', 400);
+  await owned(tx, b.paymentType === 'SECTION_TRANSACTION' ? 'paymentSectionTransaction' : 'emgsPaymentTransaction', ctx.tenantId, b.transactionId);
+  return require(`../../payments/${service}`).reverse(b.transactionId, ctx.tenantId, ctx.actor.id, b, { tx, reviewContext: ctx });
+};
+commands.VERIFY_STUDENT_PAYMENT = async (tx, ctx, b) => {
+  C.scope(ctx.actor, ctx.tenantId);
+  const service = b.paymentType === 'SECTION_TRANSACTION' ? 'studentPayment.service'
+    : b.paymentType === 'EMGS_TRANSACTION' ? 'emgsPayment.service' : null;
+  if (!service) fail('Choose the student payment source', 400);
+  await owned(tx, b.paymentType === 'SECTION_TRANSACTION' ? 'paymentSectionTransaction' : 'emgsPaymentTransaction', ctx.tenantId, b.transactionId);
+  const verifierId = ctx.approval?.reviewedById || ctx.actor.id;
+  return require(`../../payments/${service}`).verify(b.transactionId, ctx.tenantId, verifierId, b.input || {}, { tx, reviewContext: ctx });
+};
+commands.CHANGE_ENTITLEMENT = async (tx, ctx, b) => {
+  C.scope(ctx.actor, ctx.tenantId);
+  if (!['AGENT', 'STAFF'].includes(b.recipientType)) fail('Choose an entitlement recipient type', 400);
+  await owned(tx, b.recipientType === 'STAFF' ? 'staffIncentive' : 'agentCommission', ctx.tenantId, b.entitlementId);
+  return require('../entitlements').change(ctx.actor, ctx.tenantId, b.entitlementId, b, { tx, reviewContext: ctx });
+};
+commands.POST_LEGACY_MOVEMENT = async (tx, ctx, b) => {
+  C.scope(ctx.actor, ctx.tenantId);
+  return require('../finance.service').movement(ctx.actor, ctx.tenantId, b, { tx, reviewContext: ctx });
+};
+commands.RECORD_LEGACY_REVENUE = async (tx, ctx, b) => {
+  C.scope(ctx.actor, ctx.tenantId);
+  return require('../../revenue/revenue.service').recordRevenue({ tenantId: ctx.tenantId, actorId: ctx.actor.id,
+    actorRole: ctx.actor.role, sourceType: b.sourceType, sourceId: b.sourceId, input: b.input || {} }, { tx, reviewContext: ctx });
+};
+commands.ADJUST_LEGACY_REVENUE = async (tx, ctx, b) => {
+  C.scope(ctx.actor, ctx.tenantId);
+  await owned(tx, 'revenueEntry', ctx.tenantId, b.revenueEntryId);
+  return require('../../revenue/revenue.service').adjustEntry(ctx.tenantId, ctx.actor.id, ctx.actor.role,
+    b.revenueEntryId, b.input || {}, { tx, reviewContext: ctx });
 };

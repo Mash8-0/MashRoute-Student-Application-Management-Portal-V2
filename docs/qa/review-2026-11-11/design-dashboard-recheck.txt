@@ -1,0 +1,15 @@
+
+Running 2 tests using 1 worker
+
+(node:3706) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3706) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/portal-design.spec.js:23:1 › admin dashboard and analytics share semantic status colors with visible recovery (6.7s)
+(node:3717) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3717) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [mobile] › tests/portal-design.spec.js:23:1 › admin dashboard and analytics share semantic status colors with visible recovery (5.3s)
+
+  2 passed (15.3s)

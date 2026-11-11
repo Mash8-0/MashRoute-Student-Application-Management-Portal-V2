@@ -1,7 +1,10 @@
+import PaymentDialog from './PaymentDialog';
+import FinanceApprovalRequest, { needsSecondApproval } from '../workspace/FinanceApprovalRequest';
+import PrivatePreview from '../common/PrivateFile';
 import { LoadingState } from "../ui/loading";
 import PaymentInstructions from './PaymentInstructions';
 import { useEffect, useState } from 'react';
-import { CheckCircle2, CreditCard, Download, Eye, Loader2, Pencil, Receipt, ShieldCheck, Upload, X, XCircle } from 'lucide-react';
+import { CheckCircle2, CreditCard, Download, Eye, Loader2, Pencil, Receipt, ShieldCheck, Upload, XCircle } from 'lucide-react';
 import { applicationAPI, emgsPaymentAPI } from '../../api/endpoints';
 import { toast } from '../ui/toast';
 import { Button } from '../ui/button';
@@ -11,10 +14,6 @@ import PaymentRevenueBreakdownModal from '../revenue/PaymentRevenueBreakdownModa
 
 const money = (value, currency = 'MYR') => new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(value || 0));
 const label = (value) => String(value || 'NOT_CONFIGURED').replaceAll('_', ' ');
-const previewUrl = (url) => {
-  const match = String(url || '').match(/[?&]id=([\w-]+)/) || String(url || '').match(/\/d\/([\w-]+)/);
-  return match ? `https://drive.google.com/file/d/${match[1]}/preview` : url;
-};
 
 function AmendFeeModal({ fee, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
@@ -32,7 +31,7 @@ function AmendFeeModal({ fee, onClose, onSaved }) {
     finally { setSaving(false); }
   };
   const input = 'h-10 w-full rounded-lg border border-input bg-background px-3 text-sm';
-  return <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"><div className="w-full max-w-lg rounded-2xl border border-border bg-background shadow-2xl"><div className="flex items-center justify-between border-b border-border px-5 py-4"><div><p className="font-semibold">Amend EMGS Payment</p><p className="text-xs text-muted-foreground">Changes are recorded in the financial audit history.</p></div><Button variant="ghost" size="sm" onClick={onClose}><X className="h-4 w-4" /></Button></div><div className="grid gap-4 p-5 sm:grid-cols-2"><label className="text-xs"><span className="mb-1 block font-medium">Amount *</span><input className={input} type="number" min="0.01" step="0.01" value={form.amount} onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))} /></label><label className="text-xs"><span className="mb-1 block font-medium">Due date *</span><input className={input} type="date" value={form.dueDate} onChange={(e) => setForm((p) => ({ ...p, dueDate: e.target.value }))} /></label><label className="text-xs sm:col-span-2"><span className="mb-1 block font-medium">Description *</span><input className={input} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} /></label><label className="text-xs sm:col-span-2"><span className="mb-1 block font-medium">Internal note</span><textarea className="min-h-20 w-full rounded-lg border border-input bg-background p-3 text-sm" value={form.internalNote} onChange={(e) => setForm((p) => ({ ...p, internalNote: e.target.value }))} /></label></div><div className="flex justify-end gap-2 border-t border-border px-5 py-4"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={saving} onClick={save}>{saving && <Loader2 className="h-4 w-4 animate-spin" />}Save Amendment</Button></div></div></div>;
+  return <PaymentDialog title="Amend EMGS Payment" description="Changes are recorded in the financial audit history." onClose={onClose} busy={saving} className="sm:max-w-lg"><div className="grid gap-4 p-5 sm:grid-cols-2"><label className="text-xs"><span className="mb-1 block font-medium">Amount *</span><input className={input} type="number" min="0.01" step="0.01" value={form.amount} onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))} /></label><label className="text-xs"><span className="mb-1 block font-medium">Due date *</span><input className={input} type="date" value={form.dueDate} onChange={(e) => setForm((p) => ({ ...p, dueDate: e.target.value }))} /></label><label className="text-xs sm:col-span-2"><span className="mb-1 block font-medium">Description *</span><input className={input} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} /></label><label className="text-xs sm:col-span-2"><span className="mb-1 block font-medium">Internal note</span><textarea className="min-h-20 w-full rounded-lg border border-input bg-background p-3 text-sm" value={form.internalNote} onChange={(e) => setForm((p) => ({ ...p, internalNote: e.target.value }))} /></label></div><div className="flex justify-end gap-2 border-t border-border px-5 py-4"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={saving} onClick={save}>{saving && <Loader2 className="h-4 w-4 animate-spin" />}Save Amendment</Button></div></PaymentDialog>;
 }
 
 export default function EmgsPaymentCard({ application, canVerify, onChanged }) {
@@ -45,6 +44,7 @@ export default function EmgsPaymentCard({ application, canVerify, onChanged }) {
   const [showAmend, setShowAmend] = useState(false);
   const [proofPreview, setProofPreview] = useState(null);
   const [breakdownTx, setBreakdownTx] = useState(null);
+  const [approvalRequest, setApprovalRequest] = useState(null);
 
   const load = async () => {
     try { setData((await emgsPaymentAPI.getApplicationPayment(application.id)).data.data); }
@@ -65,11 +65,11 @@ export default function EmgsPaymentCard({ application, canVerify, onChanged }) {
       await emgsPaymentAPI.submitProof(application.id, form); toast.success('Payment proof submitted for verification'); setProof(null); setAmount(''); await load(); await onChanged?.();
     } catch (error) { toast.error(error.response?.data?.message || 'Payment proof submission failed'); } finally { setAction(''); }
   };
-  const run = async (name, fn, message) => { setAction(name); try { await fn(); toast.success(message); await load(); await onChanged?.(); } catch (error) { toast.error(error.response?.data?.message || 'Payment action failed'); } finally { setAction(''); } };
+  const run = async (name, fn, message, review) => { setAction(name); try { await fn(); toast.success(message); await load(); await onChanged?.(); } catch (error) { if (review && needsSecondApproval(error)) setApprovalRequest(review); else toast.error(error.response?.data?.message || 'Payment action failed'); } finally { setAction(''); } };
   const verifyAndBreakdown = async (tx) => {
     setAction(`verify-${tx.id}`);
     try { await emgsPaymentAPI.verify(tx.id, {}); toast.success('Payment verified and receipt created'); await load(); await onChanged?.(); }
-    catch (error) { toast.error(error.response?.data?.message || 'Payment action failed'); }
+    catch (error) { if (needsSecondApproval(error)) setApprovalRequest({ kind: 'VERIFY_STUDENT_PAYMENT', payload: { transactionId: tx.id, paymentType: 'EMGS_TRANSACTION', input: {}, reason: 'Verify received payment against its private proof' }, label: `Verify EMGS payment · ${money(tx.amount, tx.currency)}` }); else toast.error(error.response?.data?.message || 'Payment action failed'); }
     finally { setAction(''); }
   };
   const issueInvoice = async () => {
@@ -80,17 +80,18 @@ export default function EmgsPaymentCard({ application, canVerify, onChanged }) {
 
   if (loading) return <LoadingState label="Loading EMGS payments…" rows={3} />;
   return (<>
+    {approvalRequest && <FinanceApprovalRequest key={JSON.stringify(approvalRequest)} request={approvalRequest} onClose={() => setApprovalRequest(null)} onSubmitted={load} />}
     {showSetup && <EmgsPaymentSetupModal application={application} onClose={() => setShowSetup(false)} onConfigured={async () => { await load(); onChanged?.(); }} />}
     {showAmend && fee && <AmendFeeModal fee={fee} onClose={() => setShowAmend(false)} onSaved={async () => { await load(); onChanged?.(); }} />}
     {breakdownTx && <PaymentRevenueBreakdownModal sourceType="EMGS_TRANSACTION" sourceId={breakdownTx.id} mode="record" studentName={application.student?.fullName} invoiceLabel="EMGS Fee" defaultAmount={breakdownTx.amount} currency={breakdownTx.currency} onClose={() => setBreakdownTx(null)} onSaved={async () => { await load(); onChanged?.(); }} />}
-    {proofPreview && <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"><div className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl"><div className="flex items-center justify-between border-b border-border px-5 py-4"><div><p className="font-semibold">Payment Proof Preview</p><p className="text-xs text-muted-foreground">Review the document before verifying or rejecting the payment.</p></div><div className="flex items-center gap-2"><a href={proofPreview} target="_blank" rel="noopener noreferrer" download><Button size="sm" variant="outline"><Download className="h-4 w-4"/>Download / Open</Button></a><Button size="sm" variant="ghost" onClick={() => setProofPreview(null)}><X className="h-4 w-4"/></Button></div></div><div className="min-h-0 flex-1 bg-muted/20"><iframe title="Payment proof preview" src={previewUrl(proofPreview)} className="h-full w-full border-0" allow="autoplay" /></div></div></div>}
+    {proofPreview && <PaymentDialog title="Payment Proof Preview" description="Review the document before verifying or rejecting the payment." onClose={() => setProofPreview(null)} className="flex h-[90dvh] flex-col sm:max-w-5xl"><div className="border-b border-border p-3"><Button asChild size="sm" variant="outline"><a href={proofPreview} target="_blank" rel="noopener noreferrer" download><Download className="h-4 w-4" />Download / Open</a></Button></div><div className="min-h-0 flex-1"><PrivatePreview title="Payment proof preview" src={proofPreview} className="h-full w-full border-0" /></div></PaymentDialog>}
     <Card>
       <CardContent className="space-y-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"><CreditCard className="h-5 w-5 text-primary" /></div><div><p className="truncate text-sm font-semibold">{application.university?.name || application.program}</p><p className="text-xs text-muted-foreground">{application.referenceNo}</p></div></div>
           <div className="flex items-center gap-2"><span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">{label(data?.ledger?.status || application.emgsPaymentStatus)}</span>{canVerify && !fee && application.offerLetterUrl && <Button size="sm" onClick={() => setShowSetup(true)}>Open Payment</Button>}{canVerify && fee && <Button variant="outline" size="sm" onClick={() => setShowAmend(true)}><Pencil className="h-3.5 w-3.5"/>Edit / Amend</Button>}</div>
         </div>
-        {total ? <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{[['Total Payable', total.totalPayable], ['Verified Paid', total.verifiedPaid], ['Pending Verification', total.pendingVerification], ['Outstanding', total.outstanding]].map(([title, value]) => <div key={title} className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">{title}</p><p className="mt-1 text-sm font-bold">{money(value, total.currency)}</p></div>)}</div> : <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">{application.offerLetterUrl ? 'EMGS payment is not configured yet. Use Open Payment above to configure it here.' : 'Upload the Offer Letter before setting up EMGS payment.'}</div>}
+        {total ? <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{[['Total Payable', total.totalPayable], ['Verified Paid', total.verifiedPaid], ['Pending Verification', total.pendingVerification], ['Outstanding', total.outstanding]].map(([title, value]) => <div key={title} className="rounded-lg border border-border bg-muted/20 p-3"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">{title}</p><p className="financial-value mt-1 text-sm font-bold">{money(value, total.currency)}</p></div>)}</div> : <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">{application.offerLetterUrl ? 'EMGS payment is not configured yet. Use Open Payment above to configure it here.' : 'Upload the Offer Letter before setting up EMGS payment.'}</div>}
         {fee&&<PaymentInstructions url={`/emgs-payments/fees/${fee.id}/instructions`}/>}
         {fee && <div className="rounded-lg border border-border bg-muted/10 p-3 text-xs"><div className="grid gap-2 sm:grid-cols-2"><p><span className="text-muted-foreground">Payment to:</span> <b>{label(fee.destinationType)}</b></p><p><span className="text-muted-foreground">Account:</span> <b>{fee.destinationSnapshot?.maskedAccountNumber || '—'}</b></p><p><span className="text-muted-foreground">Due:</span> <b>{new Date(fee.dueDate).toLocaleDateString()}</b></p><p><span className="text-muted-foreground">Currency:</span> <b>{fee.currency}</b></p></div></div>}
 
@@ -103,7 +104,7 @@ export default function EmgsPaymentCard({ application, canVerify, onChanged }) {
               {tx.proofFileUrl && <Button variant="outline" size="sm" onClick={() => setProofPreview(tx.proofFileUrl)}><Eye className="h-3.5 w-3.5" /> Proof</Button>}
               {canVerify && tx.status === 'PROOF_UPLOADED' && <Button variant="outline" size="sm" onClick={() => run(`review-${tx.id}`, () => emgsPaymentAPI.startReview(tx.id), 'Proof marked under review')}><ShieldCheck className="h-3.5 w-3.5" /> Review</Button>}
               {canVerify && ['PROOF_UPLOADED', 'UNDER_VERIFICATION'].includes(tx.status) && <><Button size="sm" onClick={() => verifyAndBreakdown(tx)} disabled={action === `verify-${tx.id}`}>{action === `verify-${tx.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />} Verify</Button><Button variant="destructive" size="sm" onClick={() => { const reason = prompt('Reason for rejection'); if (reason) run(`reject-${tx.id}`, () => emgsPaymentAPI.reject(tx.id, { reason, requestNewProof: true }), 'New proof requested'); }}><XCircle className="h-3.5 w-3.5" /> Reject</Button></>}
-              {canVerify && tx.status === 'VERIFIED' && <Button variant="outline" size="sm" className="text-amber-600" onClick={() => { const reason = prompt('Reason for reversing this verified payment'); if (reason) run(`reverse-${tx.id}`, () => emgsPaymentAPI.reverse(tx.id, { reason }), 'Payment reversal recorded'); }}><XCircle className="h-3.5 w-3.5" /> Reverse</Button>}
+              {canVerify && tx.status === 'VERIFIED' && <Button variant="outline" size="sm" className="text-amber-600" onClick={() => { const reason = prompt('Reason for reversing this verified payment'); if (reason) run(`reverse-${tx.id}`, () => emgsPaymentAPI.reverse(tx.id, { reason }), 'Payment reversal recorded', { kind: 'REVERSE_STUDENT_PAYMENT', payload: { transactionId: tx.id, paymentType: 'EMGS_TRANSACTION', reason }, label: `Reverse EMGS payment · ${money(tx.amount, tx.currency)}` }); }}><XCircle className="h-3.5 w-3.5" /> Reverse</Button>}
             </div>
           </div>)}
         </div>}

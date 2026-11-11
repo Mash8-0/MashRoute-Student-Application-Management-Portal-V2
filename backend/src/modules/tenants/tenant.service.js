@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const prisma = require('../../config/database');
 const { getPagination, getPaginationMeta } = require('../../utils/pagination');
 const { uploadToDrive } = require('../../services/driveUpload');
+const storage = require('../storage/storage.service');
 
 function pickFile(field) {
   if (!field) return null;
@@ -43,6 +44,15 @@ class TenantService {
     if (!adminEmail) {
       throw { statusCode: 400, message: 'An admin email is required to create the login account.' };
     }
+    if (typeof name !== 'string' || !name.trim()) {
+      throw { statusCode: 400, message: 'A company name is required.' };
+    }
+    if (![adminEmail, tenantEmail].every(value => typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))) {
+      throw { statusCode: 400, message: 'Valid company and admin email addresses are required.' };
+    }
+    if (!adminPassword || String(adminPassword).length < 12) {
+      throw { statusCode: 400, message: 'Initial Admin password must contain at least 12 characters' };
+    }
 
     // Guard against duplicate user email (global unique) with a clean message
     // instead of a raw Prisma constraint error.
@@ -50,6 +60,12 @@ class TenantService {
     if (existingUser) {
       throw { statusCode: 400, message: 'A user with this admin email already exists.' };
     }
+
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'company';
+    const exists = await prisma.tenant.findFirst({ where: { slug } });
+    const finalSlug = exists ? `${slug}-${Date.now()}` : slug;
+    // Validate and hash before creating any durable upload.
+    const hashedPassword = await bcrypt.hash(String(adminPassword), 12);
 
     // Upload logo + verification document to Drive (if provided). Falls back to
     // local storage automatically when Drive isn't configured.
@@ -59,92 +75,90 @@ class TenantService {
     let verificationDocUrl = null;
     let verificationDocId = null;
     let logoDriveFileId = null;
+    let logoUpload = null;
+    let docUpload = null;
     try {
       if (logoFile) {
-        const up = await uploadToDrive(logoFile, 'company-logos');
-        logoUrl = up.fileUrl;
-        logoDriveFileId = up.driveFileId || null;
+        logoUpload = await uploadToDrive(logoFile, 'company-logos');
+        logoUrl = logoUpload.fileUrl;
+        logoDriveFileId = logoUpload.driveFileId || null;
       }
       if (docFile) {
-        const up = await uploadToDrive(docFile, 'company-documents');
-        verificationDocUrl = up.fileUrl;
-        verificationDocId = up.driveFileId || null;
+        docUpload = await uploadToDrive(docFile, 'company-documents');
+        verificationDocUrl = docUpload.fileUrl;
+        verificationDocId = docUpload.driveFileId || null;
       }
     } catch (err) {
+      for (const upload of [logoUpload, docUpload]) await storage.discardUnboundUpload(upload);
+      if (err.statusCode === 400) throw err;
       console.error('Tenant file upload failed; provider details withheld');
       throw { statusCode: 502, message: 'File upload failed. Please try again.' };
     }
 
-    const slug = name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const newTenant = await tx.tenant.create({
+          data: {
+            name,
+            slug: finalSlug,
+            email: tenantEmail,
+            phone,
+            country,
+            status: 'ACTIVE',
+            createdSource: 'super_admin',
+            approvedAt: new Date(),
+            plan: plan || 'STARTER',
+            ...(address !== undefined && { address }),
+            ...(logoUrl !== undefined && logoUrl !== null && { logo: logoUrl }),
+            ...(website !== undefined && { website }),
+            ...(contactPersonName !== undefined && { contactPersonName }),
+            ...(contactPersonEmail !== undefined && { contactPersonEmail }),
+            ...(contactPersonPhone !== undefined && { contactPersonPhone }),
+            ...(verificationType !== undefined && { verificationType }),
+            ...(verificationDocUrl && { verificationDocUrl, verificationDocName: docFile?.originalname || null }),
+            ...((verificationDocId || logoDriveFileId) && {
+              settings: { verificationDocId, logoDriveFileId },
+            }),
+            ...(maxUsers !== undefined && maxUsers !== null && maxUsers !== '' && { maxUsers: Number(maxUsers) }),
+            ...(maxStudents !== undefined && maxStudents !== null && maxStudents !== '' && { maxStudents: Number(maxStudents) }),
+          },
+        });
 
-    // Ensure slug uniqueness
-    const exists = await prisma.tenant.findFirst({ where: { slug } });
-    const finalSlug = exists ? `${slug}-${Date.now()}` : slug;
+        for (const upload of [logoUpload, docUpload]) if (upload) {
+          const bound = await storage.bindAsset(upload.fileUrl, newTenant.id, tx);
+          if (bound.count !== 1) throw { statusCode: 409, message: 'Uploaded file ownership changed. Please retry.' };
+        }
 
-    if (!adminPassword || String(adminPassword).length < 12) {
-      throw { statusCode: 400, message: 'Initial Admin password must contain at least 12 characters' };
+        await tx.user.create({
+          data: {
+            tenantId: newTenant.id,
+            email: adminEmail,
+            password: hashedPassword,
+            firstName: adminFirstName || 'Admin',
+            lastName: adminLastName || name,
+            role: 'TENANT_ADMIN',
+            isEmailVerified: true,
+            isActive: true,
+          },
+        });
+
+        await tx.subscription.create({
+          data: {
+            tenantId: newTenant.id,
+            plan: plan || 'STARTER',
+            price: plan === 'ENTERPRISE' ? 299 : plan === 'PROFESSIONAL' ? 99 : 29,
+            startsAt: new Date(),
+            isActive: true,
+          },
+        });
+
+        return newTenant;
+      });
+    } catch (error) {
+      for (const upload of [logoUpload, docUpload]) await storage.discardUnboundUpload(upload);
+      if (error.code === 'P2002') throw { statusCode: 409, message: 'A company or admin account with these details already exists.' };
+      throw error;
     }
-    const hashedPassword = await bcrypt.hash(String(adminPassword), 12);
-
-    const tenant = await prisma.$transaction(async (tx) => {
-      const newTenant = await tx.tenant.create({
-        data: {
-          name,
-          slug: finalSlug,
-          email: tenantEmail,
-          phone,
-          country,
-          status: 'ACTIVE',
-          createdSource: 'super_admin',
-          approvedAt: new Date(),
-          plan: plan || 'STARTER',
-          ...(address !== undefined && { address }),
-          ...(logoUrl !== undefined && logoUrl !== null && { logo: logoUrl }),
-          ...(website !== undefined && { website }),
-          ...(contactPersonName !== undefined && { contactPersonName }),
-          ...(contactPersonEmail !== undefined && { contactPersonEmail }),
-          ...(contactPersonPhone !== undefined && { contactPersonPhone }),
-          ...(verificationType !== undefined && { verificationType }),
-          ...(verificationDocUrl && { verificationDocUrl, verificationDocName: docFile?.originalname || null }),
-          ...((verificationDocId || logoDriveFileId) && {
-            settings: { verificationDocId, logoDriveFileId },
-          }),
-          ...(maxUsers !== undefined && maxUsers !== null && maxUsers !== '' && { maxUsers: Number(maxUsers) }),
-          ...(maxStudents !== undefined && maxStudents !== null && maxStudents !== '' && { maxStudents: Number(maxStudents) }),
-        },
-      });
-
-      await tx.user.create({
-        data: {
-          tenantId: newTenant.id,
-          email: adminEmail,
-          password: hashedPassword,
-          firstName: adminFirstName || 'Admin',
-          lastName: adminLastName || name,
-          role: 'TENANT_ADMIN',
-          isEmailVerified: true,
-          isActive: true,
-        },
-      });
-
-      await tx.subscription.create({
-        data: {
-          tenantId: newTenant.id,
-          plan: plan || 'STARTER',
-          price: plan === 'ENTERPRISE' ? 299 : plan === 'PROFESSIONAL' ? 99 : 29,
-          startsAt: new Date(),
-          isActive: true,
-        },
-      });
-
-      return newTenant;
-    });
-
-    for (const url of [logoUrl, verificationDocUrl]) if (url) await require('../storage/storage.service').bindAsset(url, tenant.id);
-    return tenant;
   }
 
   async listTenants(query) {
@@ -230,39 +244,55 @@ class TenantService {
   async updateMyLogo(tenantId, file) {
     if (!tenantId) throw { statusCode: 400, message: 'Tenant account not found' };
     if (!file) throw { statusCode: 400, message: 'Logo file is required' };
+    if (!await prisma.tenant.findUnique({ where: { id: tenantId, deletedAt: null }, select: { id: true } })) {
+      throw { statusCode: 404, message: 'Tenant not found' };
+    }
 
     let upload;
     try {
-      upload = await uploadToDrive(file, 'company-logos', { tenantId });
+      // Keep new metadata unbound until the replacement reference commits.
+      upload = await uploadToDrive(file, 'company-logos');
     } catch (err) {
+      if (err.statusCode === 400) throw err;
       console.error('Tenant logo upload failed; provider details withheld');
       throw { statusCode: 502, message: 'Logo upload failed. Please try again.' };
     }
 
-    const current = await prisma.tenant.findUnique({
-      where: { id: tenantId },
-      select: { settings: true },
-    });
-    const settings = current?.settings && typeof current.settings === 'object' ? current.settings : {};
+    try {
+      return await prisma.$transaction(async tx => {
+        const current = await tx.tenant.findUnique({
+          where: { id: tenantId, deletedAt: null },
+          select: { settings: true },
+        });
+        if (!current) throw { statusCode: 404, message: 'Tenant not found' };
+        const settings = current?.settings && typeof current.settings === 'object' ? current.settings : {};
 
-    return prisma.tenant.update({
-      where: { id: tenantId },
-      data: {
-        logo: upload.fileUrl,
-        settings: {
-          ...settings,
-          ...(upload.driveFileId && { logoDriveFileId: upload.driveFileId }),
-        },
-      },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        status: true,
-        plan: true,
-        logo: true,
-      },
-    });
+        const updated = await tx.tenant.update({
+          where: { id: tenantId },
+          data: {
+            logo: upload.fileUrl,
+            settings: {
+              ...settings,
+              logoDriveFileId: upload.driveFileId || null,
+            },
+          },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            status: true,
+            plan: true,
+            logo: true,
+          },
+        });
+        const bound = await storage.bindAsset(upload.fileUrl, tenantId, tx);
+        if (bound.count !== 1) throw { statusCode: 409, message: 'Uploaded file ownership changed. Please retry.' };
+        return updated;
+      });
+    } catch (error) {
+      await storage.discardUnboundUpload(upload);
+      throw error;
+    }
   }
 
   async updateAgentPrivacy(tenantId, agentCanViewStudentFullName) {

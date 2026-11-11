@@ -37,7 +37,7 @@ async function mapping(tx, row, type, status, explanation, journalId) {
     },
   });
 }
-async function collect(tx, row, type, actorId, credit = '0') {
+async function collect(tx, row, type, actorId, credit = '0', reviewContext = {}) {
   if (!['MYR', 'BDT'].includes(row.currency)) {
     await mapping(
       tx,
@@ -110,8 +110,10 @@ async function collect(tx, row, type, actorId, credit = '0') {
   if (n > extra) entries.push(line('UNIVERSITY_PAYABLE', 0n, n - extra, d));
   if (extra > 0n) entries.push(line('STUDENT_CREDIT', 0n, extra, d));
   const ctx = {
+    ...reviewContext,
     tenantId: row.tenantId,
-    actor: { id: actorId },
+    actor: { id: reviewContext.actor?.id || row.submittedByUserId || actorId },
+    sourceReview: { requestedById: row.submittedByUserId, reviewedById: reviewContext.approval?.reviewedById || actorId },
     key: sourceKey,
     kind: 'STUDENT_COLLECTION',
   };
@@ -137,7 +139,9 @@ async function collect(tx, row, type, actorId, credit = '0') {
   );
   return journal;
 }
-async function reverseCollection(tx, row, type, actorId, reason) {
+async function reverseCollection(tx, row, type, actorId, reason, reviewContext = {}) {
+  if (row.destinationType !== 'TENANT_ACCOUNT')
+    return mapping(tx, row, type, 'THIRD_PARTY', 'Reversed third-party verification; the student obligation reopens without company cash or income.');
   const journal = await tx.financeJournal.findUnique({
     where: {
       tenantId_sourceKey: {
@@ -156,6 +160,7 @@ async function reverseCollection(tx, row, type, actorId, reason) {
       'Historical reversed payment needs cash/liability reconciliation.',
     );
   const ctx = {
+    ...reviewContext,
     tenantId: row.tenantId,
     actor: { id: actorId },
     key: `${type}:${row.id}:reversed`,
@@ -179,8 +184,9 @@ async function reverseCollection(tx, row, type, actorId, reason) {
     ),
   );
 }
-async function revenue(tx, row, actorId, previous) {
+async function revenue(tx, row, actorId, previous, reviewContext = {}) {
   const ctx = {
+      ...reviewContext,
       tenantId: row.tenantId,
       actor: { id: actorId },
       key: `RevenueEntry:${row.id}`,
@@ -333,7 +339,7 @@ async function revenue(tx, row, actorId, previous) {
     );
 }
 module.exports = { collect, reverseCollection, revenue, mapping, sourceHash };
-async function entitlement(tx, row, type, actorId) {
+async function entitlement(tx, row, type, actorId, reviewContext = {}) {
   const sourceKey = `${type}:${row.id}`;
   const old = await tx.companyExpense.findUnique({ where: { sourceKey } });
   if (old) return old;
@@ -379,6 +385,7 @@ async function entitlement(tx, row, type, actorId) {
   await post(
     tx,
     {
+      ...reviewContext,
       tenantId: row.tenantId,
       actor: { id: actorId },
       key: sourceKey,
@@ -404,8 +411,9 @@ async function entitlement(tx, row, type, actorId) {
   );
   return expense;
 }
-async function movement(tx, row, body, actor) {
+async function movement(tx, row, body, actor, reviewContext = {}) {
   const ctx = {
+    ...reviewContext,
     tenantId: row.tenantId,
     actor,
     key: `FinanceMovement:${row.id}`,
@@ -451,6 +459,8 @@ async function movement(tx, row, body, actor) {
       : null;
     if (!journal)
       C.fail('Reconcile the original journal before reversing', 409);
+    if (C.asOfDate(body.occurredAt) < journal.effectiveAt)
+      C.fail('A movement reversal cannot precede its original posting date', 400);
     return post(
       tx,
       ctx,
@@ -489,7 +499,8 @@ async function movement(tx, row, body, actor) {
   ) {
     debit = 'UNIVERSITY_PAYABLE';
     credit = cash;
-    if (n > -(await C.balance(tx, row.tenantId, debit, row.currency, d)))
+    if (n > -(await C.balance(tx, row.tenantId, debit, row.currency, d)) ||
+        n > -(await C.balance(tx, row.tenantId, debit, row.currency, d, body.occurredAt)))
       C.fail('Payment exceeds funds held for this application', 409);
   }
   if (row.kind === 'COMPANY_INCOME_RECEIPT') {

@@ -201,8 +201,11 @@ async function earnings(actor, tenantId, query = {}) {
     })),
   };
 }
-async function movement(actor, tenantId, body) {
+async function movement(actor, tenantId, body, options = {}) {
   if (!access.admin(actor)) access.fail("Finance administrator required", 403);
+  access.tenantScope(actor, tenantId);
+  if (!options.tx) return require('./ledger/transaction')(prisma, tenantId, tx => movement(actor, tenantId, body, { ...options, tx }));
+  const db = options.tx;
   const kinds = [
     "UNIVERSITY_SETTLEMENT",
     "COMPANY_INCOME_RECEIPT",
@@ -224,22 +227,21 @@ async function movement(actor, tenantId, body) {
     access.fail("Kind, reason and unique reference are required", 400);
   if (!/^[A-Z]{3}$/.test(body.currency || ""))
     access.fail("Currency required", 400);
-  const financeEvidence = await prisma.financeEvidence.findFirst({
+  const financeEvidence = await db.financeEvidence.findFirst({
     where: { id: body.evidenceDocumentId || "", tenantId },
   });
   const doc =
     financeEvidence ||
-    (await access.document(actor, tenantId, body.evidenceDocumentId));
+    (await access.document(actor, tenantId, body.evidenceDocumentId, db));
   if (body.applicationId) {
-    const app = await access.application(actor, tenantId, body.applicationId);
+    const app = await access.application(actor, tenantId, body.applicationId, db);
     if (doc.studentId && doc.studentId !== app.studentId)
       access.fail("Evidence and application do not match", 400);
   }
   const occurredAt = new Date(body.occurredAt);
   if (Number.isNaN(occurredAt.getTime()) || occurredAt > new Date())
     access.fail("Actual transaction date required", 400);
-  return prisma.$transaction(
-    async (tx) => {
+  const work = async (tx) => {
       if (body.kind === "REVERSAL") {
         const original = await tx.financeMovement.findFirst({
           where: { id: body.reversesMovementId || "", tenantId },
@@ -266,6 +268,8 @@ async function movement(actor, tenantId, body) {
           access.fail("Transaction already reversed", 409);
       }
       if (body.kind.includes("PAYOUT")) {
+        if (typeof body.entitlementId !== 'string' || !body.entitlementId.trim())
+          access.fail('An entitlement ID is required', 400);
         const model = body.kind.startsWith("COMMISSION")
           ? "agentCommission"
           : "staffIncentive";
@@ -320,7 +324,7 @@ async function movement(actor, tenantId, body) {
           evidenceDocumentId: doc.id,
           reference: String(body.reference).trim(),
           reason: String(body.reason).trim(),
-          verifiedById: actor.id,
+          verifiedById: options.reviewContext?.approval?.reviewedById || actor.id,
           occurredAt,
         },
       });
@@ -339,11 +343,10 @@ async function movement(actor, tenantId, body) {
           },
         },
       });
-      await require('./ledger/adapters').movement(tx,row,body,actor);
+      await require('./ledger/adapters').movement(tx,row,body,actor,options.reviewContext);
       return row;
-    },
-    { isolationLevel: "Serializable" },
-  );
+    };
+  return work(db);
 }
 async function overview(actor, tenantId) {
   const ledger = await require('./ledger/reports').report(actor,tenantId);

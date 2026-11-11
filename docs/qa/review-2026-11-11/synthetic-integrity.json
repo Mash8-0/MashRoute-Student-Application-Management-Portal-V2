@@ -1,0 +1,864 @@
+{
+  "mode": "READ_ONLY",
+  "capturedAt": "2026-11-11T11:02:43.737Z",
+  "databaseKind": "Operator must identify synthetic versus authorized staging evidence",
+  "checks": {
+    "missingTenantLinks": [],
+    "mismatchedAdmissions": [],
+    "mismatchedDocuments": [],
+    "unbalancedJournals": [],
+    "mismatchedJournalTenants": [],
+    "duplicateAllocationCandidates": [],
+    "overallocatedPayments": [],
+    "mismatchedAllocations": [],
+    "unownedStorage": [],
+    "orphanStorageTenants": [
+      {
+        "id": "7d40abd1-80ba-4b9e-aebb-2b886eb849f5"
+      }
+    ],
+    "duplicateLegacyMappings": [],
+    "accountBalances": [
+      {
+        "tenantId": "23a99e6c-3e4d-49de-bb85-befcd4a50037",
+        "currency": "MYR",
+        "account": "CASH:4cd3e44f-3579-4310-ad33-62667306f1ea",
+        "debit": "3000.00",
+        "credit": "400.00",
+        "balance": "2600.00"
+      },
+      {
+        "tenantId": "23a99e6c-3e4d-49de-bb85-befcd4a50037",
+        "currency": "MYR",
+        "account": "COMMISSION_RECEIVABLE",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "23a99e6c-3e4d-49de-bb85-befcd4a50037",
+        "currency": "MYR",
+        "account": "COMMISSION_UNBILLED",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "23a99e6c-3e4d-49de-bb85-befcd4a50037",
+        "currency": "MYR",
+        "account": "DEFERRED_COMMISSION",
+        "debit": "1000.00",
+        "credit": "1000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "23a99e6c-3e4d-49de-bb85-befcd4a50037",
+        "currency": "MYR",
+        "account": "EXPENSE_PAYABLE",
+        "debit": "400.00",
+        "credit": "500.00",
+        "balance": "-100.00"
+      },
+      {
+        "tenantId": "23a99e6c-3e4d-49de-bb85-befcd4a50037",
+        "currency": "MYR",
+        "account": "OPERATING_EXPENSE",
+        "debit": "500.00",
+        "credit": "0.00",
+        "balance": "500.00"
+      },
+      {
+        "tenantId": "23a99e6c-3e4d-49de-bb85-befcd4a50037",
+        "currency": "MYR",
+        "account": "REVENUE_COMMISSION",
+        "debit": "0.00",
+        "credit": "3000.00",
+        "balance": "-3000.00"
+      },
+      {
+        "tenantId": "23a99e6c-3e4d-49de-bb85-befcd4a50037",
+        "currency": "MYR",
+        "account": "UNALLOCATED_RECEIPTS",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "3f1980e7-77bb-4730-8564-8fdb51b183c1",
+        "currency": "MYR",
+        "account": "CASH:65caebdf-4c89-4936-b143-bec6ce1d3e80",
+        "debit": "500.00",
+        "credit": "200.00",
+        "balance": "300.00"
+      },
+      {
+        "tenantId": "3f1980e7-77bb-4730-8564-8fdb51b183c1",
+        "currency": "MYR",
+        "account": "STUDENT_DEPOSIT",
+        "debit": "200.00",
+        "credit": "500.00",
+        "balance": "-300.00"
+      },
+      {
+        "tenantId": "55aabaaa-40bc-4bf6-bc38-50abfb35de1e",
+        "currency": "MYR",
+        "account": "CASH:2b2f94d0-2d34-45bb-8f16-8b1e59c3efbf",
+        "debit": "2500.00",
+        "credit": "200.00",
+        "balance": "2300.00"
+      },
+      {
+        "tenantId": "55aabaaa-40bc-4bf6-bc38-50abfb35de1e",
+        "currency": "MYR",
+        "account": "CASH:4dd22e2f-abd6-4251-a20a-a52b38c4bd4b",
+        "debit": "200.00",
+        "credit": "0.00",
+        "balance": "200.00"
+      },
+      {
+        "tenantId": "55aabaaa-40bc-4bf6-bc38-50abfb35de1e",
+        "currency": "MYR",
+        "account": "COMMISSION_RECEIVABLE",
+        "debit": "3000.00",
+        "credit": "3000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "55aabaaa-40bc-4bf6-bc38-50abfb35de1e",
+        "currency": "MYR",
+        "account": "COMMISSION_UNBILLED",
+        "debit": "3000.00",
+        "credit": "3000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "55aabaaa-40bc-4bf6-bc38-50abfb35de1e",
+        "currency": "MYR",
+        "account": "REVENUE_COMMISSION",
+        "debit": "500.00",
+        "credit": "3000.00",
+        "balance": "-2500.00"
+      },
+      {
+        "tenantId": "55aabaaa-40bc-4bf6-bc38-50abfb35de1e",
+        "currency": "MYR",
+        "account": "UNALLOCATED_RECEIPTS",
+        "debit": "2500.00",
+        "credit": "2500.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "6a848507-8b76-4fa6-b7d4-cacfd87e75c2",
+        "currency": "MYR",
+        "account": "CASH:76ef078e-9246-4259-b86a-48000c66cce1",
+        "debit": "500.00",
+        "credit": "200.00",
+        "balance": "300.00"
+      },
+      {
+        "tenantId": "6a848507-8b76-4fa6-b7d4-cacfd87e75c2",
+        "currency": "MYR",
+        "account": "STUDENT_DEPOSIT",
+        "debit": "200.00",
+        "credit": "500.00",
+        "balance": "-300.00"
+      },
+      {
+        "tenantId": "7f554984-b266-47d4-817d-be814234192a",
+        "currency": "MYR",
+        "account": "CASH:400ddbd0-df63-446e-af45-aad8afb39396",
+        "debit": "1000.00",
+        "credit": "0.00",
+        "balance": "1000.00"
+      },
+      {
+        "tenantId": "7f554984-b266-47d4-817d-be814234192a",
+        "currency": "MYR",
+        "account": "CASH:96f27233-1edb-4e66-80f3-2481dd77905f",
+        "debit": "1000.00",
+        "credit": "0.00",
+        "balance": "1000.00"
+      },
+      {
+        "tenantId": "7f554984-b266-47d4-817d-be814234192a",
+        "currency": "MYR",
+        "account": "CASH:da0547d9-a3b1-417e-83fb-72e8336a7fef",
+        "debit": "10.00",
+        "credit": "10.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "7f554984-b266-47d4-817d-be814234192a",
+        "currency": "MYR",
+        "account": "EXPENSE_PAYABLE",
+        "debit": "0.00",
+        "credit": "600.00",
+        "balance": "-600.00"
+      },
+      {
+        "tenantId": "7f554984-b266-47d4-817d-be814234192a",
+        "currency": "MYR",
+        "account": "OPERATING_EXPENSE",
+        "debit": "600.00",
+        "credit": "0.00",
+        "balance": "600.00"
+      },
+      {
+        "tenantId": "7f554984-b266-47d4-817d-be814234192a",
+        "currency": "MYR",
+        "account": "OWNER_CAPITAL",
+        "debit": "10.00",
+        "credit": "10.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "7f554984-b266-47d4-817d-be814234192a",
+        "currency": "MYR",
+        "account": "UNIVERSITY_PAYABLE",
+        "debit": "0.00",
+        "credit": "2000.00",
+        "balance": "-2000.00"
+      },
+      {
+        "tenantId": "8b82874c-22ec-47f2-b2ae-925489253fa1",
+        "currency": "MYR",
+        "account": "CASH:3cf6aebd-cd66-4ae1-a2d2-cc1a41ad25ba",
+        "debit": "10.00",
+        "credit": "10.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "8b82874c-22ec-47f2-b2ae-925489253fa1",
+        "currency": "MYR",
+        "account": "EXPENSE_PAYABLE",
+        "debit": "0.00",
+        "credit": "600.00",
+        "balance": "-600.00"
+      },
+      {
+        "tenantId": "8b82874c-22ec-47f2-b2ae-925489253fa1",
+        "currency": "MYR",
+        "account": "OPERATING_EXPENSE",
+        "debit": "600.00",
+        "credit": "0.00",
+        "balance": "600.00"
+      },
+      {
+        "tenantId": "8b82874c-22ec-47f2-b2ae-925489253fa1",
+        "currency": "MYR",
+        "account": "OWNER_CAPITAL",
+        "debit": "10.00",
+        "credit": "10.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "BDT",
+        "account": "CASH:2bf96f03-4d1b-4432-a3b9-1ea698e06327",
+        "debit": "700.00",
+        "credit": "0.00",
+        "balance": "700.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "BDT",
+        "account": "OWNER_CAPITAL",
+        "debit": "0.00",
+        "credit": "700.00",
+        "balance": "-700.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "account": "CASH:2d09df54-e0d2-4aad-97e9-90d5fc80df52",
+        "debit": "200.00",
+        "credit": "0.00",
+        "balance": "200.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "account": "CASH:453d2401-c0fc-480b-8407-a5563173ac05",
+        "debit": "23500.00",
+        "credit": "20200.00",
+        "balance": "3300.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "account": "COMMISSION_RECEIVABLE",
+        "debit": "3000.00",
+        "credit": "3000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "account": "COMMISSION_UNBILLED",
+        "debit": "5000.00",
+        "credit": "5000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "account": "DEFERRED_COMMISSION",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "account": "DIRECT_COST",
+        "debit": "1200.00",
+        "credit": "0.00",
+        "balance": "1200.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "account": "EXPENSE_PAYABLE",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "account": "OPERATING_EXPENSE",
+        "debit": "800.00",
+        "credit": "0.00",
+        "balance": "800.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "account": "OWNER_CAPITAL",
+        "debit": "0.00",
+        "credit": "500.00",
+        "balance": "-500.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "account": "REVENUE_COMMISSION",
+        "debit": "3000.00",
+        "credit": "7000.00",
+        "balance": "-4000.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "account": "UNALLOCATED_RECEIPTS",
+        "debit": "1000.00",
+        "credit": "1000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "account": "UNIVERSITY_PAYABLE",
+        "debit": "20000.00",
+        "credit": "21000.00",
+        "balance": "-1000.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "BDT",
+        "account": "CASH:0969274c-f037-4a3d-839f-bf15eebee575",
+        "debit": "700.00",
+        "credit": "0.00",
+        "balance": "700.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "BDT",
+        "account": "OWNER_CAPITAL",
+        "debit": "0.00",
+        "credit": "700.00",
+        "balance": "-700.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "AGENT_PAYABLE",
+        "debit": "200.00",
+        "credit": "700.00",
+        "balance": "-500.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "CASH:3a246ff6-f099-4fb4-818e-7538907ad4da",
+        "debit": "23700.00",
+        "credit": "20400.00",
+        "balance": "3300.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "CASH:b22ec317-324b-4c27-9bc1-3dbe97bdbb8f",
+        "debit": "400.00",
+        "credit": "0.00",
+        "balance": "400.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "CASH:f9198d05-52aa-4c3e-92d7-6bcfbe1cb991",
+        "debit": "200.00",
+        "credit": "0.00",
+        "balance": "200.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "COMMISSION_RECEIVABLE",
+        "debit": "3000.00",
+        "credit": "3000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "COMMISSION_UNBILLED",
+        "debit": "5000.00",
+        "credit": "5000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "DEFERRED_COMMISSION",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "DIRECT_COST",
+        "debit": "1700.00",
+        "credit": "0.00",
+        "balance": "1700.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "EXPENSE_PAYABLE",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "OPERATING_EXPENSE",
+        "debit": "800.00",
+        "credit": "0.00",
+        "balance": "800.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "OWNER_CAPITAL",
+        "debit": "0.00",
+        "credit": "500.00",
+        "balance": "-500.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "REVENUE_COMMISSION",
+        "debit": "3000.00",
+        "credit": "7100.00",
+        "balance": "-4100.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "REVENUE_FEE",
+        "debit": "100.00",
+        "credit": "100.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "UNALLOCATED_RECEIPTS",
+        "debit": "1000.00",
+        "credit": "1000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "account": "UNIVERSITY_PAYABLE",
+        "debit": "20100.00",
+        "credit": "21400.00",
+        "balance": "-1300.00"
+      },
+      {
+        "tenantId": "b931898a-d643-4e42-af51-dce3ae71e204",
+        "currency": "MYR",
+        "account": "AGENT_PAYABLE",
+        "debit": "50.00",
+        "credit": "50.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "b931898a-d643-4e42-af51-dce3ae71e204",
+        "currency": "MYR",
+        "account": "CASH:62778eb1-0991-4c4e-8531-ec51dd12cc44",
+        "debit": "30.00",
+        "credit": "30.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "b931898a-d643-4e42-af51-dce3ae71e204",
+        "currency": "MYR",
+        "account": "CASH:99cb6eb2-89b9-4911-abff-7b5da1085294",
+        "debit": "12.00",
+        "credit": "12.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "b931898a-d643-4e42-af51-dce3ae71e204",
+        "currency": "MYR",
+        "account": "DIRECT_COST",
+        "debit": "30.00",
+        "credit": "30.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "b931898a-d643-4e42-af51-dce3ae71e204",
+        "currency": "MYR",
+        "account": "UNIVERSITY_PAYABLE",
+        "debit": "12.00",
+        "credit": "12.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "dbbee8d7-87a9-471e-a573-ef9e5b99bef7",
+        "currency": "MYR",
+        "account": "CASH:66a9085a-a541-4269-8137-02e36bd7ab07",
+        "debit": "500.00",
+        "credit": "200.00",
+        "balance": "300.00"
+      },
+      {
+        "tenantId": "dbbee8d7-87a9-471e-a573-ef9e5b99bef7",
+        "currency": "MYR",
+        "account": "STUDENT_DEPOSIT",
+        "debit": "200.00",
+        "credit": "500.00",
+        "balance": "-300.00"
+      },
+      {
+        "tenantId": "f31d8cdf-5e8a-4e55-9faa-0286a09759ee",
+        "currency": "MYR",
+        "account": "CASH:e1aa4cb8-8c60-4a15-b759-2dbb7c92c14c",
+        "debit": "3000.00",
+        "credit": "400.00",
+        "balance": "2600.00"
+      },
+      {
+        "tenantId": "f31d8cdf-5e8a-4e55-9faa-0286a09759ee",
+        "currency": "MYR",
+        "account": "COMMISSION_RECEIVABLE",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "f31d8cdf-5e8a-4e55-9faa-0286a09759ee",
+        "currency": "MYR",
+        "account": "COMMISSION_UNBILLED",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "f31d8cdf-5e8a-4e55-9faa-0286a09759ee",
+        "currency": "MYR",
+        "account": "DEFERRED_COMMISSION",
+        "debit": "1000.00",
+        "credit": "1000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "f31d8cdf-5e8a-4e55-9faa-0286a09759ee",
+        "currency": "MYR",
+        "account": "EXPENSE_PAYABLE",
+        "debit": "400.00",
+        "credit": "500.00",
+        "balance": "-100.00"
+      },
+      {
+        "tenantId": "f31d8cdf-5e8a-4e55-9faa-0286a09759ee",
+        "currency": "MYR",
+        "account": "OPERATING_EXPENSE",
+        "debit": "500.00",
+        "credit": "0.00",
+        "balance": "500.00"
+      },
+      {
+        "tenantId": "f31d8cdf-5e8a-4e55-9faa-0286a09759ee",
+        "currency": "MYR",
+        "account": "REVENUE_COMMISSION",
+        "debit": "0.00",
+        "credit": "3000.00",
+        "balance": "-3000.00"
+      },
+      {
+        "tenantId": "f31d8cdf-5e8a-4e55-9faa-0286a09759ee",
+        "currency": "MYR",
+        "account": "UNALLOCATED_RECEIPTS",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "fbe178a9-c05b-48b1-adfa-623a23f272af",
+        "currency": "MYR",
+        "account": "CASH:63ed3a9f-9a1b-4cd6-90d8-3a7c7574f11b",
+        "debit": "3000.00",
+        "credit": "400.00",
+        "balance": "2600.00"
+      },
+      {
+        "tenantId": "fbe178a9-c05b-48b1-adfa-623a23f272af",
+        "currency": "MYR",
+        "account": "COMMISSION_RECEIVABLE",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "fbe178a9-c05b-48b1-adfa-623a23f272af",
+        "currency": "MYR",
+        "account": "COMMISSION_UNBILLED",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "fbe178a9-c05b-48b1-adfa-623a23f272af",
+        "currency": "MYR",
+        "account": "DEFERRED_COMMISSION",
+        "debit": "1000.00",
+        "credit": "1000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "fbe178a9-c05b-48b1-adfa-623a23f272af",
+        "currency": "MYR",
+        "account": "EXPENSE_PAYABLE",
+        "debit": "400.00",
+        "credit": "500.00",
+        "balance": "-100.00"
+      },
+      {
+        "tenantId": "fbe178a9-c05b-48b1-adfa-623a23f272af",
+        "currency": "MYR",
+        "account": "OPERATING_EXPENSE",
+        "debit": "500.00",
+        "credit": "0.00",
+        "balance": "500.00"
+      },
+      {
+        "tenantId": "fbe178a9-c05b-48b1-adfa-623a23f272af",
+        "currency": "MYR",
+        "account": "REVENUE_COMMISSION",
+        "debit": "0.00",
+        "credit": "3000.00",
+        "balance": "-3000.00"
+      },
+      {
+        "tenantId": "fbe178a9-c05b-48b1-adfa-623a23f272af",
+        "currency": "MYR",
+        "account": "UNALLOCATED_RECEIPTS",
+        "debit": "2000.00",
+        "credit": "2000.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "fbec07dd-bf9f-46d5-b94c-4b5d6aadb02c",
+        "currency": "MYR",
+        "account": "CASH:75b84851-967a-4dc1-ad27-56f32047cbde",
+        "debit": "10.00",
+        "credit": "10.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "fbec07dd-bf9f-46d5-b94c-4b5d6aadb02c",
+        "currency": "MYR",
+        "account": "CASH:775215b0-f15a-4c8a-bd22-c5f9498c4bf7",
+        "debit": "1000.00",
+        "credit": "0.00",
+        "balance": "1000.00"
+      },
+      {
+        "tenantId": "fbec07dd-bf9f-46d5-b94c-4b5d6aadb02c",
+        "currency": "MYR",
+        "account": "CASH:f10f9559-b191-4280-8697-3967c6afd0ab",
+        "debit": "1000.00",
+        "credit": "0.00",
+        "balance": "1000.00"
+      },
+      {
+        "tenantId": "fbec07dd-bf9f-46d5-b94c-4b5d6aadb02c",
+        "currency": "MYR",
+        "account": "EXPENSE_PAYABLE",
+        "debit": "0.00",
+        "credit": "600.00",
+        "balance": "-600.00"
+      },
+      {
+        "tenantId": "fbec07dd-bf9f-46d5-b94c-4b5d6aadb02c",
+        "currency": "MYR",
+        "account": "OPERATING_EXPENSE",
+        "debit": "600.00",
+        "credit": "0.00",
+        "balance": "600.00"
+      },
+      {
+        "tenantId": "fbec07dd-bf9f-46d5-b94c-4b5d6aadb02c",
+        "currency": "MYR",
+        "account": "OWNER_CAPITAL",
+        "debit": "10.00",
+        "credit": "10.00",
+        "balance": "0.00"
+      },
+      {
+        "tenantId": "fbec07dd-bf9f-46d5-b94c-4b5d6aadb02c",
+        "currency": "MYR",
+        "account": "UNIVERSITY_PAYABLE",
+        "debit": "0.00",
+        "credit": "2000.00",
+        "balance": "-2000.00"
+      }
+    ],
+    "paymentTotals": [
+      {
+        "tenantId": "2f55135c-2ad2-40ef-9d04-a84fa524c0ae",
+        "currency": "MYR",
+        "status": "VERIFIED",
+        "destinationType": "UNIVERSITY_ACCOUNT",
+        "count": 1,
+        "amount": "10000.00"
+      },
+      {
+        "tenantId": "7f554984-b266-47d4-817d-be814234192a",
+        "currency": "MYR",
+        "status": "VERIFIED",
+        "destinationType": "TENANT_ACCOUNT",
+        "count": 2,
+        "amount": "2000.00"
+      },
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "status": "PROOF_UPLOADED",
+        "destinationType": "TENANT_ACCOUNT",
+        "count": 1,
+        "amount": "400.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "status": "VERIFIED",
+        "destinationType": "TENANT_ACCOUNT",
+        "count": 1,
+        "amount": "400.00"
+      },
+      {
+        "tenantId": "e146a447-77bc-49e5-8e7d-54449b144f45",
+        "currency": "MYR",
+        "status": "VERIFIED",
+        "destinationType": "UNIVERSITY_ACCOUNT",
+        "count": 1,
+        "amount": "10000.00"
+      },
+      {
+        "tenantId": "fbec07dd-bf9f-46d5-b94c-4b5d6aadb02c",
+        "currency": "MYR",
+        "status": "VERIFIED",
+        "destinationType": "TENANT_ACCOUNT",
+        "count": 2,
+        "amount": "2000.00"
+      }
+    ],
+    "invoiceTotals": [
+      {
+        "tenantId": "9cd5db18-f9fc-43c6-afaf-c79cc8c9232d",
+        "currency": "MYR",
+        "status": "ISSUED",
+        "count": 2,
+        "total": "4000.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "status": "DRAFT",
+        "count": 1,
+        "total": "50.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "status": "ISSUED",
+        "count": 1,
+        "total": "3000.00"
+      },
+      {
+        "tenantId": "b9141465-9686-4ace-beee-ae6e0ee0b1fb",
+        "currency": "MYR",
+        "status": "UNPAID",
+        "count": 1,
+        "total": "1000.00"
+      },
+      {
+        "tenantId": "b931898a-d643-4e42-af51-dce3ae71e204",
+        "currency": "MYR",
+        "status": "CANCELLED",
+        "count": 1,
+        "total": "90.00"
+      },
+      {
+        "tenantId": "b931898a-d643-4e42-af51-dce3ae71e204",
+        "currency": "MYR",
+        "status": "DRAFT",
+        "count": 1,
+        "total": "12.00"
+      },
+      {
+        "tenantId": "b931898a-d643-4e42-af51-dce3ae71e204",
+        "currency": "MYR",
+        "status": "UNPAID",
+        "count": 1,
+        "total": "12.00"
+      },
+      {
+        "tenantId": "b931898a-d643-4e42-af51-dce3ae71e204",
+        "currency": "MYR",
+        "status": "AMENDED",
+        "count": 1,
+        "total": "72.00"
+      }
+    ]
+  },
+  "counts": {
+    "tenant": 22,
+    "user": 74,
+    "student": 27,
+    "application": 32,
+    "document": 33,
+    "invoice": 9,
+    "financeJournal": 107,
+    "financeJournalLine": 226,
+    "financeLegacyMapping": 10,
+    "storageAsset": 40
+  }
+}

@@ -22,7 +22,7 @@ import {
 import ThemeToggle from '../../components/common/ThemeToggle';
 
 const BRAND_GRADIENT =
-  'linear-gradient(135deg, #00D4FF 0%, #5B7FFF 55%, #8B4FE8 100%)';
+  'var(--brand-gradient)';
 
 const gradientText = {
   background: BRAND_GRADIENT,

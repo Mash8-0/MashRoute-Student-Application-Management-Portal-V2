@@ -4,6 +4,7 @@ import { revenueAPI, universityAPI, agentAPI, userAPI } from '../../api/endpoint
 import { Button } from '../ui/button';
 import { toast } from '../ui/toast';
 import { money, PAYMENT_CATEGORIES, COMPANY_REVENUE_CATEGORIES, label } from '../../lib/revenue';
+import FinanceApprovalRequest, { needsSecondApproval } from '../workspace/FinanceApprovalRequest';
 
 const input = 'h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const field = (labelText, children) => <label className="text-xs"><span className="mb-1 block font-medium text-muted-foreground">{labelText}</span>{children}</label>;
@@ -14,6 +15,7 @@ const field = (labelText, children) => <label className="text-xs"><span classNam
 // for already-verified transactions that don't have a breakdown yet (mode="record").
 export default function PaymentRevenueBreakdownModal({ sourceType, sourceId, studentName, invoiceLabel, defaultAmount, currency = 'MYR', mode = 'record', onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
+  const [approvalRequest, setApprovalRequest] = useState(null);
   const [universities, setUniversities] = useState([]);
   const [agents, setAgents] = useState([]);
   const [staff, setStaff] = useState([]);
@@ -72,7 +74,8 @@ export default function PaymentRevenueBreakdownModal({ sourceType, sourceId, stu
       await onSaved?.();
       onClose();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not record revenue');
+      if (needsSecondApproval(err)) setApprovalRequest({ kind: 'RECORD_LEGACY_REVENUE', payload: { sourceType, sourceId, input: payload }, label: `Record revenue allocation · ${money(payload.amountReceived, currency)}. Payment verification is separate from this posting.` });
+      else toast.error(err.response?.data?.message || 'Could not record revenue');
     } finally {
       setSaving(false);
     }
@@ -93,6 +96,7 @@ export default function PaymentRevenueBreakdownModal({ sourceType, sourceId, stu
         </div>
 
         <div className="space-y-5 p-5">
+          {approvalRequest && <FinanceApprovalRequest key={JSON.stringify(approvalRequest)} request={approvalRequest} onClose={() => setApprovalRequest(null)} />}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {field('Amount Received *', <input className={input} type="number" min="0" step="0.01" value={form.amountReceived} onChange={(e) => set('amountReceived', e.target.value)} />)}
             {field('Payment Date', <input className={input} type="date" value={form.paymentDate} onChange={(e) => set('paymentDate', e.target.value)} />)}

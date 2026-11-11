@@ -1,5 +1,5 @@
 const express = require('express');
-const multer = require('multer');
+const multer = require('../../middleware/multipart');
 const path = require('path');
 const router = express.Router();
 const controller = require('./registration.controller');
@@ -17,6 +17,18 @@ const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
 
 router.post(
   '/',
+  (req, res, next) => {
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      for (const file of Object.values(req.files || {}).flat())
+        require('node:fs').promises.unlink(file.path).catch(() => {});
+    };
+    res.on('finish', cleanup);
+    res.on('close', cleanup);
+    next();
+  },
   upload.fields([
     { name: 'logo', maxCount: 1 },
     { name: 'verificationDoc', maxCount: 1 },

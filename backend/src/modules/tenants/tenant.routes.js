@@ -1,5 +1,5 @@
 const express = require('express');
-const multer = require('multer');
+const multer = require('../../middleware/multipart');
 const path = require('path');
 const router = express.Router();
 const controller = require('./tenant.controller');
@@ -17,17 +17,31 @@ const upload = multer({
   storage,
   fileFilter: (req, file, cb) => {
     if (file.fieldname !== 'logo') return cb(null, true);
-    return ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'].includes(file.mimetype)
+    return ['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)
       ? cb(null, true)
-      : cb(new Error('Logo must be JPEG, PNG, WEBP or SVG'), false);
+      : cb(Object.assign(new Error('Logo must be JPEG, PNG or WEBP'), { statusCode: 400 }), false);
   },
   limits: { fileSize: 10 * 1024 * 1024 },
 });
 
+function cleanupTemporaryUploads(req, res, next) {
+  const removed = new Set();
+  const cleanup = () => {
+    const files = [req.file, ...Object.values(req.files || {}).flat()].filter(Boolean);
+    for (const file of files) if (file.path && !removed.has(file.path)) {
+      removed.add(file.path);
+      require('node:fs').promises.unlink(file.path).catch(() => {});
+    }
+  };
+  res.once('finish', cleanup);
+  res.once('close', cleanup);
+  next();
+}
+
 router.use(authenticate);
 
 router.get('/me', authorize('TENANT_ADMIN'), controller.getMyTenant);
-router.post('/me/logo', authorize('TENANT_ADMIN'), upload.single('logo'), controller.updateMyLogo);
+router.post('/me/logo', authorize('TENANT_ADMIN'), cleanupTemporaryUploads, upload.single('logo'), controller.updateMyLogo);
 router.patch('/me/agent-privacy', authorize('TENANT_ADMIN'), controller.updateAgentPrivacy);
 
 router.use(authorize('SUPER_ADMIN'));
@@ -38,6 +52,7 @@ router.get('/pending/count', controller.getPendingCount);
 router.get('/', controller.listTenants);
 router.post(
   '/',
+  cleanupTemporaryUploads,
   upload.fields([
     { name: 'logo', maxCount: 1 },
     { name: 'verificationDoc', maxCount: 1 },

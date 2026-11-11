@@ -11,6 +11,7 @@ import { toast } from '../../components/ui/toast';
 import { getInitials } from '../../lib/utils';
 import IntegrationSettings from '../../components/settings/IntegrationSettings';
 import WhatsAppSettings from '../../components/settings/WhatsAppSettings';
+import { usePrivateFile } from '../../components/common/PrivateFile';
 
 function Field({ label, error, children }) {
   return (
@@ -23,7 +24,13 @@ function Field({ label, error, children }) {
 }
 
 export default function Settings() {
+  const { user } = useAuthStore();
+  return <SettingsContent key={`${user?.tenantId || user?.tenant?.id || ''}:${user?.id || ''}:${user?.role || ''}`} />;
+}
+
+function SettingsContent() {
   const { user, updateUser } = useAuthStore();
+  const { url: storedLogoUrl } = usePrivateFile(user?.tenant?.logo);
   const [activeTab, setActiveTab] = useState('profile');
   const [saving, setSaving] = useState(false);
   const [logoFile, setLogoFile] = useState(null);
@@ -102,6 +109,8 @@ export default function Settings() {
       const formData = new FormData();
       formData.append('logo', logoFile);
       const res = await tenantAPI.uploadMyLogo(formData);
+      const currentUser = useAuthStore.getState().user;
+      if (currentUser?.id !== user?.id || (currentUser?.tenantId || currentUser?.tenant?.id) !== (user?.tenantId || user?.tenant?.id)) return;
       const tenant = res.data.data;
       updateUser({ tenant: { ...user.tenant, ...tenant } });
       setLogoFile(null);
@@ -156,9 +165,9 @@ export default function Settings() {
             <CardContent className="space-y-5">
               <div className="flex items-center gap-4">
                 <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
-                  {logoPreview || user?.tenant?.logo ? (
+                  {logoPreview || storedLogoUrl ? (
                     <img
-                      src={logoPreview || user.tenant.logo}
+                      src={logoPreview || storedLogoUrl}
                       alt={user?.tenant?.name || 'Company logo'}
                       className="h-full w-full bg-white object-contain p-1"
                     />
@@ -168,7 +177,7 @@ export default function Settings() {
                 </div>
                 <div className="min-w-0">
                   <p className="font-medium">{user?.tenant?.name}</p>
-                  <p className="text-xs text-muted-foreground">PNG, JPG, WEBP, or SVG up to 10 MB.</p>
+                  <p className="text-xs text-muted-foreground">PNG, JPG or WEBP up to 10 MB.</p>
                   {logoFile && <p className="mt-1 truncate text-xs text-muted-foreground">{logoFile.name}</p>}
                 </div>
               </div>
@@ -176,7 +185,7 @@ export default function Settings() {
               <input
                 ref={logoInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                accept="image/png,image/jpeg,image/webp"
                 className="hidden"
                 onChange={(e) => onPickLogo(e.target.files?.[0])}
               />

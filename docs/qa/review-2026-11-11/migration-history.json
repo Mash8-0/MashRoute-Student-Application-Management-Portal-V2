@@ -1,0 +1,102 @@
+[
+  {
+    "file": "backend/prisma/migrations/20260709000000_payment_invoice_workflow/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20260709010000_complete_invoice_generation_system/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20260713000000_application_campus_programme_fields/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20260809000000_mdac_reminder_tracking/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20260809010000_intake_management/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20260810150000_student_agent_source_commission/README.md",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20260810150000_student_agent_source_commission/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20260813000000_offer_letter_issued_email/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20260814010000_emgs_payment_workflow/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20260814020000_student_payment_sections/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20260816150000_revenue_earnings_system/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261029000000_workspace_admissions/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261029010000_proof_claims_invoice_allocations/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261029020000_delivery_retry_schedule/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261029030000_entitlement_rules/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261029040000_operations_finance_evidence/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261029050000_finance_movement_reversals/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261029060000_legacy_money_precision/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261029070000_six_step_student_profile/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261029080000_document_review_history/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261103050000_optional_workflow_attachments/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261103100000_admin_workflow_position/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261103120000_integration_storage_diagnostics/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261103130000_company_finance_subledger/migration.sql",
+    "unchanged": true
+  },
+  {
+    "file": "backend/prisma/migrations/20261103140000_invoice_line_discounts/migration.sql",
+    "unchanged": true
+  }
+]

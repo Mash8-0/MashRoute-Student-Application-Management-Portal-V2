@@ -1,0 +1,83 @@
+{
+  "trackedFiles": 547,
+  "prismaModels": 79,
+  "migrations": 24,
+  "versionedMethodPaths": 253,
+  "allExplicitMethodPaths": 258,
+  "frontendAxiosCalls": 255,
+  "unmatchedFrontendCalls": 9,
+  "unmatchedCalls": [
+    {
+      "method": "POST",
+      "path": ":dynamic/auth/refresh",
+      "expression": "`${import.meta.env.VITE_API_URL || \"/api/v1\"}/auth/refresh`",
+      "file": "frontend/src/api/axios.js",
+      "line": 65,
+      "wrapper": null
+    },
+    {
+      "method": "GET",
+      "path": null,
+      "expression": "url",
+      "file": "frontend/src/components/payments/PaymentInstructions.jsx",
+      "line": 4,
+      "wrapper": null
+    },
+    {
+      "method": "POST",
+      "path": null,
+      "expression": "path",
+      "file": "frontend/src/components/settings/IntegrationSettings.jsx",
+      "line": 28,
+      "wrapper": null
+    },
+    {
+      "method": "POST",
+      "path": null,
+      "expression": "job.kind === 'CREATE_DOCUMENT'\n          ? '/invoices/company'\n          : `/finance/ledger/actions/${job.kind}`",
+      "file": "frontend/src/components/workspace/CompanyFinance.jsx",
+      "line": 219,
+      "wrapper": null
+    },
+    {
+      "method": "GET",
+      "path": "/finance/ledger/report.:dynamic",
+      "expression": "`/finance/ledger/report.${ext}`",
+      "file": "frontend/src/components/workspace/CompanyFinance.jsx",
+      "line": 410,
+      "wrapper": null
+    },
+    {
+      "method": "GET",
+      "path": "/documents",
+      "expression": "\"/documents\"",
+      "file": "frontend/src/components/workspace/EntitlementsPanel.jsx",
+      "line": 72,
+      "wrapper": null
+    },
+    {
+      "method": "GET",
+      "path": "/documents",
+      "expression": "\"/documents\"",
+      "file": "frontend/src/components/workspace/FinanceMovements.jsx",
+      "line": 47,
+      "wrapper": null
+    },
+    {
+      "method": "GET",
+      "path": "/documents",
+      "expression": "\"/documents\"",
+      "file": "frontend/src/components/workspace/StudentCommunication.jsx",
+      "line": 22,
+      "wrapper": null
+    },
+    {
+      "method": "GET",
+      "path": null,
+      "expression": "admin ? \"/finance/overview\" : \"/finance/mine\"",
+      "file": "frontend/src/pages/shared/Finance.jsx",
+      "line": 22,
+      "wrapper": null
+    }
+  ]
+}

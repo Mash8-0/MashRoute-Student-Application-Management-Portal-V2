@@ -34,6 +34,7 @@ api.interceptors.response.use(
 
 let isRefreshing = false;
 let failedQueue = [];
+const isPublicAuthRequest = (url = '') => /\/(?:auth\/(?:login|logout|refresh|forgot-password|reset-password)|register(?:-company)?)(?:[/?]|$)/.test(url);
 
 const processQueue = (error, token = null) => {
   failedQueue.forEach((prom) =>
@@ -47,7 +48,17 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
-    if (error.response?.status === 401 && original && !original._retry) {
+    const session = useAuthStore.getState();
+    if (error.response?.status === 401 && original && !original._retry &&
+        session.isAuthenticated && !isPublicAuthRequest(original.url)) {
+      // Every waiting request retries at most once, including queued callers.
+      original._retry = true;
+      // A late 401 may arrive after another request has already refreshed.
+      const sentToken = original.headers?.Authorization;
+      if (session.accessToken && sentToken !== `Bearer ${session.accessToken}`) {
+        original.headers.Authorization = `Bearer ${session.accessToken}`;
+        return api(original);
+      }
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -58,7 +69,6 @@ api.interceptors.response.use(
           })
           .catch((err) => Promise.reject(err));
       }
-      original._retry = true;
       isRefreshing = true;
 
       try {
@@ -68,14 +78,21 @@ api.interceptors.response.use(
           { withCredentials: true },
         );
         const newToken = res.data.data.accessToken;
+        if (!newToken) throw new Error('The session could not be renewed');
+        const current = useAuthStore.getState();
+        if (!current.isAuthenticated || current.user?.id !== session.user?.id || current.user?.tenantId !== session.user?.tenantId)
+          throw new Error('The signed-in account changed');
         useAuthStore.getState().setAccessToken(newToken);
         processQueue(null, newToken);
         original.headers.Authorization = `Bearer ${newToken}`;
         return api(original);
       } catch (refreshErr) {
         processQueue(refreshErr, null);
-        useAuthStore.getState().logout();
-        window.location.href = "/login";
+        const current = useAuthStore.getState();
+        if (current.user?.id === session.user?.id && current.user?.tenantId === session.user?.tenantId) {
+          current.logout();
+          window.location.assign('/login');
+        }
         return Promise.reject(refreshErr);
       } finally {
         isRefreshing = false;

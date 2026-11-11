@@ -1,0 +1,14 @@
+19:04:03 [[31merror[39m]: Request failed
+19:04:03 [[31merror[39m]: Request failed
+19:04:03 [[31merror[39m]: Request failed
+19:04:03 [[31merror[39m]: Request failed
+✔ every inventoried mounted API method rejects unauthenticated access or invalid public input (14419.173708ms)
+ℹ 257 mounted method/path pairs; 514 unauthorized/invalid-input requests; real providers disabled
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15030.586334

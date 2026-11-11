@@ -1,0 +1,29 @@
+
+Running 16 tests using 1 worker
+
+(node:14839) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14839) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/portal-design.spec.js:24:1 › admin dashboard and analytics share semantic status colors with visible recovery (1.7s)
+  ✓   2 [desktop] › tests/portal-design.spec.js:54:1 › payment setup traps focus, closes with Escape, restores focus and retries failed accounts (1.7s)
+  ✓   3 [desktop] › tests/portal-design.spec.js:86:3 › staff sees immediate tasks and personal earnings in both themes (1.1s)
+  ✓   4 [desktop] › tests/portal-design.spec.js:86:3 › agent sees immediate tasks and personal earnings in both themes (1.1s)
+  ✓   5 [desktop] › tests/portal-design.spec.js:99:1 › public landing and authentication retain the shared theme on mobile and desktop (815ms)
+  ✓   6 [desktop] › tests/portal-design.spec.js:112:1 › super administrator sees platform actions in both themes (968ms)
+  ✓   7 [desktop] › tests/portal-design.spec.js:122:1 › private payment proof uses the authenticated file endpoint inside an accessible dialog (1.0s)
+  ✓   8 [desktop] › tests/portal-design.spec.js:144:1 › payment account options cannot be replaced by a slower currency selection (1.1s)
+(node:14871) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14871) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   9 [mobile] › tests/portal-design.spec.js:24:1 › admin dashboard and analytics share semantic status colors with visible recovery (1.7s)
+  ✓  10 [mobile] › tests/portal-design.spec.js:54:1 › payment setup traps focus, closes with Escape, restores focus and retries failed accounts (1.8s)
+  ✓  11 [mobile] › tests/portal-design.spec.js:86:3 › staff sees immediate tasks and personal earnings in both themes (1.2s)
+  ✓  12 [mobile] › tests/portal-design.spec.js:86:3 › agent sees immediate tasks and personal earnings in both themes (1.3s)
+  ✓  13 [mobile] › tests/portal-design.spec.js:99:1 › public landing and authentication retain the shared theme on mobile and desktop (2.5s)
+  ✓  14 [mobile] › tests/portal-design.spec.js:112:1 › super administrator sees platform actions in both themes (880ms)
+  ✓  15 [mobile] › tests/portal-design.spec.js:122:1 › private payment proof uses the authenticated file endpoint inside an accessible dialog (969ms)
+  ✓  16 [mobile] › tests/portal-design.spec.js:144:1 › payment account options cannot be replaced by a slower currency selection (955ms)
+
+  16 passed (22.0s)

@@ -41,10 +41,22 @@ function currency(value) {
   return value;
 }
 function date(value, name = 'date') {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+    const day = value.slice(0, 10), [year, month, dateOfMonth] = day.split('-').map(Number);
+    if (new Date(Date.UTC(year, month - 1, dateOfMonth)).toISOString().slice(0, 10) !== day)
+      fail(`Valid ${name} required`, 400);
+  }
   const parsed = new Date(
     /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? `${value}T00:00:00+08:00` : value,
   );
   if (Number.isNaN(parsed.getTime())) fail(`Valid ${name} required`, 400);
+  return parsed;
+}
+// Forms supply accounting days, while imported/source records may have times.
+// Compare a day against the full Kuala Lumpur day; explicit timestamps stay exact.
+function asOfDate(value) {
+  const parsed = date(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value || '')) parsed.setTime(parsed.getTime() + 86400000 - 1);
   return parsed;
 }
 function text(value, name = 'reference') {
@@ -83,7 +95,8 @@ async function operation(
   action,
   db = prisma,
 ) {
-  scope(actor, tenantId);
+  const controls = require('./controls');
+  await controls.authorize(actor, tenantId, controls.actionFor(kind), db);
   if (!/^[\w:.\/-]{8,160}$/.test(key || ''))
     fail('A stable operation ID is required', 400);
   const payloadHash = hash({ kind, payload });
@@ -93,6 +106,7 @@ async function operation(
         async (tx) => {
           // Serialize tenant financial mutations across API processes; exact balances are checked under this lock.
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`finance:${tenantId}`}))`;
+          await controls.authorize(actor, tenantId, controls.actionFor(kind), tx);
           const existing = await tx.financeOperation.findUnique({
             where: { tenantId_key: { tenantId, key } },
           });
@@ -102,7 +116,7 @@ async function operation(
             return existing.result;
           }
           const result = JSON.parse(
-            JSON.stringify(await action(tx, { actor, tenantId, key, kind })),
+            JSON.stringify(await action(tx, { actor, tenantId, key, kind, payloadHash })),
           );
           await tx.financeOperation.create({
             data: {
@@ -124,6 +138,7 @@ async function operation(
   }
 }
 async function owned(tx, model, tenantId, id) {
+  if (typeof id !== 'string' || !id.trim()) fail('A record ID is required', 400);
   const row = await tx[model].findFirst({ where: { id, tenantId } });
   if (!row) fail();
   return row;
@@ -144,9 +159,9 @@ async function cashAccount(tx, ctx, id, ccy) {
     fail('Cash account is inactive or uses another currency', 400);
   return `CASH:${id}`;
 }
-async function balance(tx, tenantId, account, ccy, filters = {}) {
+async function balance(tx, tenantId, account, ccy, filters = {}, asOf) {
   const rows = await tx.financeJournalLine.findMany({
-    where: { tenantId, account, ...filters, journal: { currency: ccy } },
+    where: { tenantId, account, ...filters, journal: { currency: ccy, ...(asOf ? { effectiveAt: { lte: asOfDate(asOf) } } : {}) } },
   });
   return rows.reduce(
     (sum, row) => sum + cents(row.debit) - cents(row.credit),
@@ -184,6 +199,7 @@ async function post(tx, ctx, data, lines) {
     total += d - c;
   }
   if (total !== 0n) fail('Journal is not balanced', 400);
+  await require('./controls').beforePost(tx, ctx, { ...data, effectiveAt: date(data.effectiveAt), currency: currency(data.currency) }, lines);
   return tx.financeJournal.create({
     data: {
       tenantId: ctx.tenantId,
@@ -192,7 +208,7 @@ async function post(tx, ctx, data, lines) {
       currency: currency(data.currency),
       effectiveAt: date(data.effectiveAt),
       actorId: ctx.actor.id,
-      approvedById: ctx.actor.id,
+      approvedById: ctx.approval?.reviewedById || ctx.sourceReview?.reviewedById || ctx.actor.id,
       evidenceId: data.evidenceId || null,
       reference: text(data.reference),
       reason: text(data.reason, 'Reason'),
@@ -237,6 +253,7 @@ module.exports = {
   amount,
   currency,
   date,
+  asOfDate,
   text,
   hash,
   scope,

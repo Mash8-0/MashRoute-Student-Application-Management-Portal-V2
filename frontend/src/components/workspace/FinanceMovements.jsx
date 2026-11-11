@@ -1,16 +1,19 @@
 import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
+import StudentEvidencePicker from "../common/StudentEvidencePicker";
+import FinanceApprovalRequest, { needsSecondApproval } from './FinanceApprovalRequest';
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 export default function FinanceMovements({ settlements = false, onChanged }) {
   const [rows, setRows] = useState([]),
     [loading, setLoading] = useState(true),
     [apps, setApps] = useState([]),
-    [docs, setDocs] = useState([]),
     [earnings, setEarnings] = useState([]),
+    [accounts, setAccounts] = useState([]),
     [search, setSearch] = useState(""),
     [error, setError] = useState(""),
+    [review, setReview] = useState(null),
     [form, setForm] = useState({
       kind: settlements ? "UNIVERSITY_SETTLEMENT" : "EXPENSE",
       currency: "MYR",
@@ -27,6 +30,9 @@ export default function FinanceMovements({ settlements = false, onChanged }) {
       .get("/finance/entitlements")
       .then((r) => setEarnings(r.data.data))
       .catch(() => {});
+    api.get('/finance/ledger/workspace')
+      .then(response => setAccounts(response.data.data.accounts || []))
+      .catch(() => setError('Could not load cash accounts. Refresh transactions before recording a payment.'));
   };
   useEffect(load, []);
   useEffect(() => {
@@ -41,20 +47,13 @@ export default function FinanceMovements({ settlements = false, onChanged }) {
     return () => clearTimeout(t);
   }, [search]);
   const app = apps.find((a) => a.id === form.applicationId);
-  useEffect(() => {
-    setDocs([]);
-    if (app)
-      api
-        .get("/documents", { params: { studentId: app.studentId } })
-        .then((r) => setDocs(r.data.data))
-        .catch(() => {});
-  }, [app?.studentId]);
+
   const upload = async (file) => {
     if (!file) return;
     try {
       const body = new FormData();
       body.append("file", file);
-      const r = await api.post("/finance/evidence", body);
+      const r = await api.post("/finance/evidence", body, { headers: { "Content-Type": "multipart/form-data" } });
       setForm({
         ...form,
         evidenceDocumentId: r.data.data.id,
@@ -72,6 +71,10 @@ export default function FinanceMovements({ settlements = false, onChanged }) {
       load();
       onChanged?.();
     } catch (e) {
+      if (needsSecondApproval(e)) {
+        setReview({ kind: 'POST_LEGACY_MOVEMENT', payload: { ...form }, label: `${form.kind.replaceAll('_', ' ')} · ${form.amount} ${form.currency}` });
+        return;
+      }
       setError(
         e.response?.data?.message || "Transaction could not be recorded",
       );
@@ -79,6 +82,7 @@ export default function FinanceMovements({ settlements = false, onChanged }) {
   };
   return (
     <div className="space-y-4">
+      {review && <FinanceApprovalRequest key={JSON.stringify(review)} request={review} onClose={() => setReview(null)} onSubmitted={load} />}
       {loading && <LoadingState label="Loading transactions…" variant={rows.length ? "inline" : "list"} />}
       {error && (
         <p role="alert" className="text-destructive">
@@ -211,34 +215,23 @@ export default function FinanceMovements({ settlements = false, onChanged }) {
                 <Input
                   value={form[k] || ""}
                   type={k === "occurredAt" ? "date" : "text"}
-                  onChange={(e) => setForm({ ...form, [k]: e.target.value })}
+                  onChange={(e) => setForm({ ...form, [k]: e.target.value, ...(k === 'currency' ? { accountId: '' } : {}) })}
                 />
               </label>
             ),
           )}
-          {docs.length > 0 && (
-            <label className="text-sm">
-              Use existing student evidence
-              <select
-                className="w-full rounded border bg-background p-2"
-                value={form.evidenceDocumentId || ""}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    evidenceDocumentId: e.target.value,
-                    evidenceName: "",
-                  })
-                }
-              >
-                <option value="">Select evidence</option>
-                {docs.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.originalName}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+          {!form.kind.includes('REVERSAL') && <label className="text-sm">Bank / cash account
+            <select className="w-full rounded border bg-background p-2" value={form.accountId || ''} onChange={event => setForm({ ...form, accountId: event.target.value })}>
+              <option value="">Choose account</option>
+              {accounts.filter(account => account.active !== false && account.currency === form.currency).map(account => <option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}
+            </select>
+          </label>}
+          <StudentEvidencePicker
+            studentId={app?.studentId}
+            label="Use existing student evidence"
+            value={form.evidenceDocumentId}
+            onChange={evidenceDocumentId => setForm({ ...form, evidenceDocumentId, evidenceName: '' })}
+          />
           <label className="text-sm">
             Upload transaction evidence
             <input

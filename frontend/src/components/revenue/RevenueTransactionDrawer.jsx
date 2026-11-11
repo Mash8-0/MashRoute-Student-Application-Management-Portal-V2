@@ -5,6 +5,7 @@ import { revenueAPI } from '../../api/endpoints';
 import { Button } from '../ui/button';
 import { toast } from '../ui/toast';
 import { money, label } from '../../lib/revenue';
+import FinanceApprovalRequest, { needsSecondApproval } from '../workspace/FinanceApprovalRequest';
 
 function Row({ label: text, value, strong, tone }) {
   return (
@@ -20,6 +21,7 @@ export default function RevenueTransactionDrawer({ id, isAdmin, onClose, onChang
   const [loading, setLoading] = useState(true);
   const [adjusting, setAdjusting] = useState(false);
   const [refundAmount, setRefundAmount] = useState('');
+  const [approvalRequest, setApprovalRequest] = useState(null);
 
   const load = () => { setLoading(true); revenueAPI.entry(id).then((res) => setEntry(res.data.data)).catch(() => toast.error('Unable to load revenue detail')).finally(() => setLoading(false)); };
   useEffect(load, [id]);
@@ -34,7 +36,8 @@ export default function RevenueTransactionDrawer({ id, isAdmin, onClose, onChang
       load();
       await onChanged?.();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not record refund');
+      if (needsSecondApproval(err)) setApprovalRequest({ kind: 'ADJUST_LEGACY_REVENUE', payload: { revenueEntryId: id, input: { refundAmount, reason: 'Refund recorded from transaction detail' } }, label: `Adjust recorded revenue · ${money(refundAmount, entry?.currency)}` });
+      else toast.error(err.response?.data?.message || 'Could not record refund');
     } finally {
       setAdjusting(false);
     }
@@ -53,6 +56,7 @@ export default function RevenueTransactionDrawer({ id, isAdmin, onClose, onChang
           <div role="alert" className="space-y-3 p-5"><p className="text-sm text-muted-foreground">This transaction could not be loaded. Close this panel and try again.</p><Button variant="outline" onClick={onClose}>Close panel</Button></div>
         ) : (
           <div className="space-y-5 p-5">
+            {approvalRequest && <FinanceApprovalRequest key={JSON.stringify(approvalRequest)} request={approvalRequest} onClose={() => setApprovalRequest(null)} />}
             <div>
               <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Student Information</p>
               <Row label="Student" value={entry.student?.fullName} strong />

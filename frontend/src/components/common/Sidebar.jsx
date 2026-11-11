@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   LayoutDashboard,
   Users,
@@ -80,6 +80,7 @@ const navConfig = {
 
 export default function Sidebar({ mobile = false, onNavigate }) {
   const { user, logout } = useAuthStore();
+  const reducedMotion = useReducedMotion();
   const { sidebarOpen, toggleSidebar } = useUIStore();
   const navigate = useNavigate();
   const expanded = mobile || sidebarOpen;
@@ -98,7 +99,7 @@ export default function Sidebar({ mobile = false, onNavigate }) {
     <div className="relative h-full flex-shrink-0">
       <motion.aside
         animate={{ width: expanded ? 240 : 72 }}
-        transition={{ duration: 0.2, ease: "easeInOut" }}
+        transition={{ duration: reducedMotion ? 0 : 0.2, ease: "easeInOut" }}
         className="relative flex h-full flex-col border-r border-border bg-card overflow-hidden"
       >
         {/* Logo */}
@@ -123,7 +124,7 @@ export default function Sidebar({ mobile = false, onNavigate }) {
                     className="text-[15px] font-extrabold leading-none tracking-tight"
                     style={{
                       background:
-                        "linear-gradient(135deg, #00D4FF 0%, #5B7FFF 55%, #8B4FE8 100%)",
+                        "var(--brand-gradient)",
                       WebkitBackgroundClip: "text",
                       WebkitTextFillColor: "transparent",
                       backgroundClip: "text",
@@ -135,7 +136,7 @@ export default function Sidebar({ mobile = false, onNavigate }) {
                     className="text-[8.5px] font-semibold leading-none tracking-[0.12em] uppercase whitespace-nowrap"
                     style={{
                       background:
-                        "linear-gradient(135deg, #00D4FF 0%, #5B7FFF 55%, #8B4FE8 100%)",
+                        "var(--brand-gradient)",
                       WebkitBackgroundClip: "text",
                       WebkitTextFillColor: "transparent",
                       backgroundClip: "text",
@@ -184,16 +185,18 @@ export default function Sidebar({ mobile = false, onNavigate }) {
         </AnimatePresence>
 
         {/* Nav items */}
-        <nav className="flex-1 overflow-y-auto px-2 py-4 space-y-0.5">
+        <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-2 py-4 space-y-0.5">
           {navItems.map((item) => (
             <NavLink
               key={item.path}
               to={item.path}
+              aria-label={item.label}
+              title={!expanded ? item.label : undefined}
               onClick={onNavigate}
               end={item.path === "/dashboard" || item.path === "/super-admin"}
               className={({ isActive }) =>
                 cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all",
+                  "sidebar-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                   "text-muted-foreground hover:bg-accent hover:text-foreground",
                   isActive && "bg-primary/10 text-primary hover:bg-primary/10",
                 )
@@ -219,6 +222,7 @@ export default function Sidebar({ mobile = false, onNavigate }) {
         {/* User section */}
         <div className="border-t border-border p-3 space-y-1">
           <button
+            aria-label="Sign Out"
             onClick={handleLogout}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
           >
@@ -253,7 +257,7 @@ export default function Sidebar({ mobile = false, onNavigate }) {
                     {user?.firstName} {user?.lastName}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {user?.role?.replace("_", " ")}
+                    {user?.role?.replaceAll("_", " ")}
                   </p>
                 </motion.div>
               )}

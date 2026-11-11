@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { cn, getInitials } from '../../lib/utils';
+import { usePrivateFile } from './PrivateFile';
 
 const sizeMap = {
   sm: 'h-7 w-7 text-[10px]',
@@ -14,20 +15,21 @@ const imageSizeMap = {
 };
 
 export default function CompanyBrand({ name, logo, size = 'md', showName = true, className = '' }) {
-  const [imgError, setImgError] = useState(false);
+  const [failedUrl, setFailedUrl] = useState('');
+  const { url } = usePrivateFile(logo);
   const sizeClasses = sizeMap[size] || sizeMap.md;
   const imageSizeClasses = imageSizeMap[size] || imageSizeMap.md;
   const initials = getInitials(name);
 
-  const showImage = logo && !imgError;
+  const showImage = url && failedUrl !== url;
 
   return (
     <div className={cn('flex items-center gap-2 min-w-0', className)}>
       {showImage ? (
         <img
-          src={logo}
+          src={url}
           alt={name || 'Company logo'}
-          onError={() => setImgError(true)}
+          onError={() => setFailedUrl(url)}
           className={cn(
             imageSizeClasses,
             'flex-shrink-0 rounded-md border border-border/60 bg-white object-contain p-1 shadow-sm'

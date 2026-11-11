@@ -41,11 +41,16 @@ async function registerCompany(data = {}, files = {}) {
   const ownerEmail = String(data.ownerEmail).trim().toLowerCase();
   const ownerFullName = String(data.ownerFullName).trim();
 
+  if (![companyEmail, ownerEmail].every(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))
+    throw { statusCode: 400, message: 'Valid company and owner email addresses are required.' };
+  if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/.test(String(data.ownerPassword)))
+    throw { statusCode: 400, message: 'Password must be 8+ chars with uppercase, lowercase, number, and special character.' };
+
   // ── Uniqueness checks ─────────────────────────────────────────────────────
   const existingTenant = await prisma.tenant.findFirst({ where: { email: companyEmail } });
   const existingUser = await prisma.user.findFirst({ where: { email: ownerEmail } });
   if (existingTenant || existingUser) {
-    throw { statusCode: 400, message: 'An account with this email already exists.' };
+    throw { statusCode: 409, message: 'An account with this email already exists.' };
   }
 
   // ── Build a unique slug ───────────────────────────────────────────────────
@@ -69,7 +74,9 @@ async function registerCompany(data = {}, files = {}) {
     if (logoFile) logoUpload = await uploadToDrive(logoFile, 'company-logos');
     if (docFile) docUpload = await uploadToDrive(docFile, 'company-documents');
   } catch (err) {
-    throw { statusCode: 502, message: 'Google Drive upload failed. Please try again.' };
+    for (const upload of [logoUpload, docUpload]) await require('../storage/storage.service').discardUnboundUpload(upload);
+    if (err.statusCode === 400) throw err;
+    throw { statusCode: 502, message: 'Private file upload failed. Please try again.' };
   }
 
   // ── Create tenant (PENDING approval) ──────────────────────────────────────
@@ -81,7 +88,16 @@ async function registerCompany(data = {}, files = {}) {
   // Super Admin approvals page (which reads tenant.verificationDocUrl,
   // tenant.contactPersonName, tenant.website, …) shows it correctly. Drive file
   // IDs are kept in `settings` since there are no columns for them.
-  const tenant = await prisma.tenant.create({
+  const hashedPassword = await bcrypt.hash(String(data.ownerPassword), 12);
+  const nameParts = ownerFullName.split(/\s+/);
+  const firstName = nameParts.shift() || ownerFullName;
+  const lastName = nameParts.join(' ') || '';
+  // Tenant, owner and file ownership commit together, including concurrent signup.
+  let tenant;
+  for (let attempt = 0; attempt < 3; attempt++) {
+  try {
+    tenant = await prisma.$transaction(async tx => {
+  const createdTenant = await tx.tenant.create({
     data: {
       name: companyName,
       slug,
@@ -112,17 +128,12 @@ async function registerCompany(data = {}, files = {}) {
     },
   });
 
-  for (const upload of [logoUpload, docUpload]) if (upload) await require('../storage/storage.service').bindAsset(upload.fileUrl, tenant.id);
+  for (const upload of [logoUpload, docUpload]) if (upload) await require('../storage/storage.service').bindAsset(upload.fileUrl, createdTenant.id, tx);
 
   // ── Create the owner user (inactive until approved) ───────────────────────
-  const hashedPassword = await bcrypt.hash(String(data.ownerPassword), 12);
-  const nameParts = ownerFullName.split(/\s+/);
-  const firstName = nameParts.shift() || ownerFullName;
-  const lastName = nameParts.join(' ') || '';
-
-  await prisma.user.create({
+  await tx.user.create({
     data: {
-      tenantId: tenant.id,
+      tenantId: createdTenant.id,
       email: ownerEmail,
       password: hashedPassword,
       firstName,
@@ -133,6 +144,20 @@ async function registerCompany(data = {}, files = {}) {
       isEmailVerified: true,
     },
   });
+
+  return createdTenant;
+    });
+    break;
+  } catch (error) {
+    if (error.code === 'P2002' && String(error.meta?.target).includes('slug') && attempt < 2) {
+      slug = `${buildSlug(companyName) || 'company'}-${require('node:crypto').randomUUID()}`;
+      continue;
+    }
+    for (const upload of [logoUpload, docUpload]) await require('../storage/storage.service').discardUnboundUpload(upload);
+    if (error.code === 'P2002') throw { statusCode: 409, message: 'An account with this email already exists.' };
+    throw error;
+  }
+  }
 
   // ── Notify super admins ───────────────────────────────────────────────────
   try {

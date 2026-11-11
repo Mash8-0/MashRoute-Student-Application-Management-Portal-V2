@@ -1,0 +1,16 @@
+✔ legacy registration rejects traversal, encoded traversal and symlink escapes (4.11775ms)
+19:19:38 [[31merror[39m]: Request failed
+19:19:39 [[31merror[39m]: Request failed
+19:19:40 [[31merror[39m]: Request failed
+19:19:40 [[31merror[39m]: Request failed
+19:19:40 [[31merror[39m]: Request failed
+19:19:40 [[31merror[39m]: Request failed
+✔ HTTP signup, approval and private files; dry-run migration preserves history and ownership (2570.020667ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2623.901625

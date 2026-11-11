@@ -1,0 +1,60 @@
+{
+  "trackedFiles": 785,
+  "releaseManifestFiles": null,
+  "prismaModels": 83,
+  "migrations": 26,
+  "versionedMethodPaths": 254,
+  "allExplicitMethodPaths": 259,
+  "frontendAxiosCalls": 257,
+  "unmatchedFrontendCalls": 6,
+  "unmatchedCalls": [
+    {
+      "method": "POST",
+      "path": ":dynamic/auth/refresh",
+      "expression": "`${import.meta.env.VITE_API_URL || \"/api/v1\"}/auth/refresh`",
+      "file": "frontend/src/api/axios.js",
+      "line": 75,
+      "wrapper": null
+    },
+    {
+      "method": "GET",
+      "path": null,
+      "expression": "url",
+      "file": "frontend/src/components/payments/PaymentInstructions.jsx",
+      "line": 4,
+      "wrapper": null
+    },
+    {
+      "method": "POST",
+      "path": null,
+      "expression": "path",
+      "file": "frontend/src/components/settings/IntegrationSettings.jsx",
+      "line": 28,
+      "wrapper": null
+    },
+    {
+      "method": "POST",
+      "path": null,
+      "expression": "job.kind === 'CREATE_DOCUMENT'\n          ? '/invoices/company'\n          : `/finance/ledger/actions/${job.kind}`",
+      "file": "frontend/src/components/workspace/CompanyFinance.jsx",
+      "line": 245,
+      "wrapper": null
+    },
+    {
+      "method": "GET",
+      "path": "/finance/ledger/report.:dynamic",
+      "expression": "`/finance/ledger/report.${ext}`",
+      "file": "frontend/src/components/workspace/CompanyFinance.jsx",
+      "line": 446,
+      "wrapper": null
+    },
+    {
+      "method": "GET",
+      "path": null,
+      "expression": "admin ? \"/finance/overview\" : \"/finance/mine\"",
+      "file": "frontend/src/pages/shared/Finance.jsx",
+      "line": 31,
+      "wrapper": null
+    }
+  ]
+}

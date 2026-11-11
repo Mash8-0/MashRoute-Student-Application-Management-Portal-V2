@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AlertCircle, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
 import { ResponsiveContainer } from 'recharts';
@@ -12,35 +12,8 @@ export const dashboardMotion = {
 };
 
 export function CountUp({ value, format = (v) => v.toLocaleString(), className }) {
-  const reduceMotion = useReducedMotion();
-  const [display, setDisplay] = useState(Number(value) || 0);
-  const hasAnimated = useRef(false);
-
-  useEffect(() => {
-    const target = Number(value) || 0;
-    if (reduceMotion || hasAnimated.current) {
-      setDisplay(target);
-      hasAnimated.current = true;
-      return undefined;
-    }
-
-    hasAnimated.current = true;
-    const duration = 520;
-    const start = performance.now();
-    let frame = 0;
-
-    const tick = (now) => {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(target * eased));
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [value, reduceMotion]);
-
-  return <span className={className}>{format(display)}</span>;
+  // Financial and operational values must be readable immediately, without counting from zero.
+  return <span className={cn('financial-value', className)}>{format(Number(value) || 0)}</span>;
 }
 
 export function SectionShell({ title, description, action, children, className, contentClassName }) {

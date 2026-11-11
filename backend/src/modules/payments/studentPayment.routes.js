@@ -1,5 +1,5 @@
 const express = require('express');
-const multer = require('multer');
+const multer = require('../../middleware/multipart');
 const ApiResponse = require('../../utils/apiResponse');
 const asyncHandler = require('../../utils/asyncHandler');
 const { authenticate, authorize } = require('../../middleware/auth.middleware');

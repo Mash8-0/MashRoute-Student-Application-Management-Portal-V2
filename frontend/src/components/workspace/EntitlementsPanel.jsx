@@ -1,6 +1,8 @@
 import { LoadingState } from "../ui/loading";
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
+import StudentEvidencePicker from "../common/StudentEvidencePicker";
+import FinanceApprovalRequest, { needsSecondApproval } from './FinanceApprovalRequest';
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 const next = {
@@ -17,10 +19,10 @@ export default function EntitlementsPanel({onPay}) {
     [loading, setLoading] = useState(true),
     [rules, setRules] = useState([]),
     [apps, setApps] = useState([]),
-    [docs, setDocs] = useState([]),
     [movements, setMovements] = useState([]),
     [search, setSearch] = useState(""),
     [error, setError] = useState(""),
+    [review, setReview] = useState(null),
     [form, setForm] = useState({
       applicationId: "",
       ruleId: "",
@@ -60,26 +62,21 @@ export default function EntitlementsPanel({onPay}) {
       () =>
         api
           .get("/applications", { params: { search, limit: 30 } })
-          .then((r) => setApps(r.data.data)),
+          .then((r) => setApps(r.data.data))
+          .catch(() => setError("Could not search applications. Try again.")),
       250,
     );
     return () => clearTimeout(t);
   }, [search]);
   const app = apps.find((a) => a.id === form.applicationId);
-  useEffect(() => {
-    setDocs([]);
-    if (app)
-      api
-        .get("/documents", { params: { studentId: app.studentId } })
-        .then((r) => setDocs(r.data.data))
-        .catch(() => {});
-  }, [app?.studentId]);
-  const run = async (fn) => {
+
+  const run = async (fn, approvalRequest) => {
     try {
       await fn();
       setError("");
       await load();
     } catch (e) {
+      if (approvalRequest && needsSecondApproval(e)) { setReview(approvalRequest); return; }
       setError(e.response?.data?.message || "Action failed");
     }
   };
@@ -92,17 +89,21 @@ export default function EntitlementsPanel({onPay}) {
         m.kind ===
           `${row.recipientType === "AGENT" ? "COMMISSION" : "INCENTIVE"}_PAYOUT${status === "REVERSED" ? "_REVERSAL" : ""}`,
     );
-    await run(() =>
-      api.patch(`/finance/entitlements/${row.id}`, {
+    const payload = {
+        entitlementId: row.id,
         recipientType: row.recipientType,
         status,
         reason,
         payoutMovementId: payout?.id,
-      }),
+    };
+    await run(() =>
+      api.patch(`/finance/entitlements/${row.id}`, payload),
+      { kind: 'CHANGE_ENTITLEMENT', payload, label: `${row.recipientType === 'AGENT' ? 'Agent commission' : 'Staff incentive'} · ${row.amount} ${row.currency} · ${status.replaceAll('_', ' ')}` },
     );
   };
   return (
     <div className="space-y-4">
+      {review && <FinanceApprovalRequest key={JSON.stringify(review)} request={review} onClose={() => setReview(null)} onSubmitted={load} />}
       {loading && <LoadingState label="Loading commissions and incentives…" variant={rows.length ? "inline" : "list"} />}
       {error && (
         <p role="alert" className="text-destructive">
@@ -121,7 +122,7 @@ export default function EntitlementsPanel({onPay}) {
               className="w-full rounded border bg-background p-2"
               value={form.applicationId}
               onChange={(e) =>
-                setForm({ ...form, applicationId: e.target.value })
+                setForm({ ...form, applicationId: e.target.value, evidenceDocumentId: "", ruleId: "" })
               }
             >
               <option value="">Select application</option>
@@ -167,23 +168,12 @@ export default function EntitlementsPanel({onPay}) {
               />
             </label>
           ))}
-          <label className="text-sm">
-            Calculation evidence
-            <select
-              className="w-full rounded border bg-background p-2"
-              value={form.evidenceDocumentId}
-              onChange={(e) =>
-                setForm({ ...form, evidenceDocumentId: e.target.value })
-              }
-            >
-              <option value="">Choose evidence</option>
-              {docs.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.originalName}
-                </option>
-              ))}
-            </select>
-          </label>
+          <StudentEvidencePicker
+            studentId={app?.studentId}
+            label="Calculation evidence"
+            value={form.evidenceDocumentId}
+            onChange={evidenceDocumentId => setForm({ ...form, evidenceDocumentId })}
+          />
           <Button
             disabled={!form.ruleId || !app}
             onClick={() => run(() => api.post("/finance/entitlements", form))}

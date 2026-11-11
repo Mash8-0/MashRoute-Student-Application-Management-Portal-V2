@@ -37,7 +37,7 @@ export default function AuthLayout() {
               <span
                 className="text-3xl font-extrabold leading-none tracking-tight"
                 style={{
-                  background: 'linear-gradient(135deg, #00D4FF 0%, #5B7FFF 55%, #8B4FE8 100%)',
+                  background: 'var(--brand-gradient)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                   backgroundClip: 'text',
@@ -48,7 +48,7 @@ export default function AuthLayout() {
               <span
                 className="text-[10px] font-semibold leading-none tracking-[0.22em] uppercase"
                 style={{
-                  background: 'linear-gradient(135deg, #00D4FF 0%, #5B7FFF 55%, #8B4FE8 100%)',
+                  background: 'var(--brand-gradient)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                   backgroundClip: 'text',

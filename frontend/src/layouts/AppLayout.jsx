@@ -21,8 +21,9 @@ export default function AppLayout() {
   useEffect(() => setMobileMenu(false), [location.pathname]);
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-background">
-      <div className="hidden h-full md:block">
+    <div className="portal-shell flex h-dvh overflow-hidden bg-background">
+      <a href="#main-content" className="skip-link sr-only fixed left-3 top-3 z-[200] rounded-lg bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only">Skip to main content</a>
+      <div className="portal-navigation hidden h-full md:block">
         <Sidebar />
       </div>
       <Dialog open={mobileMenu} onOpenChange={setMobileMenu}>
@@ -34,9 +35,9 @@ export default function AppLayout() {
           <Sidebar mobile onNavigate={() => setMobileMenu(false)} />
         </DialogContent>
       </Dialog>
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="portal-body flex min-w-0 flex-1 flex-col overflow-hidden">
         <Navbar onMenu={() => setMobileMenu(true)} />
-        <main className="flex-1 overflow-y-auto">
+        <main id="main-content" tabIndex={-1} className="portal-main flex-1 overflow-y-auto focus:outline-none">
           <motion.div
             key={location.pathname}
             initial={reducedMotion ? false : { opacity: 0, y: 6 }}

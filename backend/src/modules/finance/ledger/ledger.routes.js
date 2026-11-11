@@ -3,9 +3,11 @@ const wrap = require('../../../utils/asyncHandler'),
   Api = require('../../../utils/apiResponse');
 const C = require('./core'),
   reports = require('./reports');
-router.use((req, _res, next) => {
+router.get('/permissions', wrap(async (req, res) =>
+  Api.success(res, await require('./controls').permissions(req.user, req.tenantId, C.prisma))));
+router.use(async (req, _res, next) => {
   try {
-    C.scope(req.user, req.tenantId);
+    await require('./controls').authorize(req.user, req.tenantId, 'READ', C.prisma);
     next();
   } catch (err) {
     next(err);
@@ -33,6 +35,10 @@ router.get(
       },
       select: { id: true, name: true },
       });
+    data.staff = C.access.admin(req.user) ? await C.prisma.user.findMany({
+      where: { tenantId: req.tenantId, role: 'STAFF', isActive: true, deletedAt: null },
+      select: { id: true, firstName: true, lastName: true, email: true },
+    }) : [];
     Api.success(res, data);
   }),
 );

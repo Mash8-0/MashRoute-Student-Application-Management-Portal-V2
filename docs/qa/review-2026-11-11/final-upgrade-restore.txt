@@ -1,0 +1,21 @@
+{
+  "database": "mashroute_finance_rehearsal_1794396681515",
+  "restoredDatabase": "mashroute_finance_restored_1794396681515",
+  "oldSchemaUpgrade": "PASS",
+  "stableIds": "PASS",
+  "dryRunNoWrites": true,
+  "repeatedBackfill": "PASS",
+  "counts": {
+    "mappings": 2,
+    "journals": 1,
+    "revenue": 1
+  },
+  "databaseRestore": "PASS",
+  "migrationHistoryPreserved": 26,
+  "syntheticFileRestore": "PASS",
+  "preservedPayment": "400.00",
+  "companyCash": "400.00",
+  "universityLiability": "400.00",
+  "earnedRevenue": "0.00",
+  "productionClone": "NOT_AVAILABLE"
+}

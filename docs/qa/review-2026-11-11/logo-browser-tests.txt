@@ -1,0 +1,17 @@
+
+Running 4 tests using 1 worker
+
+(node:20301) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20301) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/review-regressions.spec.js:382:1 › company logos use authenticated private bytes, isolate tenants, and preserve public previews (1.1s)
+  ✓  2 [desktop] › tests/review-regressions.spec.js:436:1 › create-company form requires the existing twelve-character admin password and supported logo formats (1.4s)
+(node:20316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [mobile] › tests/review-regressions.spec.js:382:1 › company logos use authenticated private bytes, isolate tenants, and preserve public previews (1.1s)
+  ✓  4 [mobile] › tests/review-regressions.spec.js:436:1 › create-company form requires the existing twelve-character admin password and supported logo formats (840ms)
+
+  4 passed (6.0s)

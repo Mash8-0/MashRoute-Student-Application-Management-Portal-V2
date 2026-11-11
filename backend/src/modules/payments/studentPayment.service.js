@@ -177,8 +177,8 @@ async function nextNumber(tx, tenantId, documentType, prefix) {
   return `${prefix}-${year}-${String(sequence.lastSequence).padStart(6, '0')}`;
 }
 
-async function verify(id, tenantId, actorId, data) {
-  return prisma.$transaction(async (tx) => {
+async function verify(id, tenantId, actorId, data, options = {}) {
+  const work = async (tx) => {
     const row = await tx.paymentSectionTransaction.findFirst({ where: { id, tenantId }, include: { section: { include: { lines: true } } } });
     if (!row) throw { statusCode: 404, message: 'Payment transaction not found' };
     if (row.status === 'VERIFIED') return { receipt: await tx.paymentSectionReceipt.findUnique({ where: { transactionId: id } }), totals: await recalculate(tx, row.sectionId, tenantId) };
@@ -196,10 +196,11 @@ async function verify(id, tenantId, actorId, data) {
     const receiptNo = await nextNumber(tx, tenantId, 'RECEIPT', 'RCT');
     const receipt = await tx.paymentSectionReceipt.create({ data: { tenantId, studentId: row.studentId, applicationId: row.applicationId, sectionId: row.sectionId, transactionId: id, receiptNo, amount: decimal(allocated), currency: row.currency, destinationType: row.destinationType, destinationSnapshot: row.destinationSnapshot, remainingBalance: totals.outstanding, verifiedByUserId: actorId, verifiedAt: new Date() } });
     if (parseMoney(totals.credit, 'credit', true) > 0n) await tx.studentPaymentCredit.upsert({ where: { transactionId: id }, create: { tenantId, studentId: row.studentId, applicationId: row.applicationId, sectionId: row.sectionId, transactionId: id, amount: decimal(parseMoney(totals.credit, 'credit', true) < allocated ? parseMoney(totals.credit, 'credit', true) : allocated), currency: row.currency }, update: {} });
-    await require('../finance/ledger/adapters').collect(tx, {...row, amount: decimal(allocated), status: 'VERIFIED'}, 'SECTION_TRANSACTION', actorId, decimal(parseMoney(totals.credit, 'credit', true) < allocated ? parseMoney(totals.credit, 'credit', true) : allocated));
+    await require('../finance/ledger/adapters').collect(tx, {...row, amount: decimal(allocated), status: 'VERIFIED'}, 'SECTION_TRANSACTION', actorId, decimal(parseMoney(totals.credit, 'credit', true) < allocated ? parseMoney(totals.credit, 'credit', true) : allocated), options.reviewContext);
     await audit(tx, { tenantId, actorId, entityType: 'PAYMENT_TRANSACTION', entityId: id, action: 'PAYMENT_VERIFIED', newValue: { amount: decimal(allocated), currency: row.currency, receiptNo, sectionStatus: totals.status } });
     return { receipt, totals };
-  }, { isolationLevel: 'Serializable' });
+  };
+  return options.tx ? work(options.tx) : require('../finance/ledger/transaction')(prisma, tenantId, work);
 }
 
 async function reject(id, tenantId, actorId, data = {}) {
@@ -227,14 +228,14 @@ async function cancelReview(id, tenantId, actorId) {
   }, { isolationLevel: 'Serializable' });
 }
 
-async function reverse(id, tenantId, actorId, data = {}) {
+async function reverse(id, tenantId, actorId, data = {}, options = {}) {
   if (!String(data.reason || '').trim()) throw { statusCode: 400, message: 'Reversal reason is required' };
-  return prisma.$transaction(async tx => {
+  const work = async tx => {
     const row = await tx.paymentSectionTransaction.findFirst({ where: { id, tenantId } });
     if (!row) throw { statusCode:404,message:'Transaction not found' };
     if (row.status === 'REVERSED') return row;
     if (row.status !== 'VERIFIED') throw { statusCode:409,message:'Only verified transactions can be reversed' };
-    await require('../finance/ledger/adapters').reverseCollection(tx,row,'SECTION_TRANSACTION',actorId,data.reason);
+    await require('../finance/ledger/adapters').reverseCollection(tx,row,'SECTION_TRANSACTION',actorId,data.reason,options.reviewContext);
     await tx.paymentSectionTransaction.update({ where:{id}, data:{status:'REVERSED'} });
     await tx.paymentSectionReceipt.updateMany({ where:{transactionId:id,tenantId}, data:{status:'REVERSED'} });
     await tx.studentPaymentCredit.updateMany({ where:{transactionId:id,tenantId}, data:{status:'REVERSED'} });
@@ -243,7 +244,8 @@ async function reverse(id, tenantId, actorId, data = {}) {
     await tx.paymentWorkflowTask.upsert({ where:{id:`payment-exception:${id}`},create:{id:`payment-exception:${id}`,tenantId,studentId:row.studentId,applicationId:row.applicationId,taskType:'PAYMENT_EXCEPTION',title:'Review reversed student payment',dueAt:new Date(),priority:'HIGH',createdById:actorId},update:{} });
     await audit(tx,{tenantId,actorId,entityType:'PAYMENT_TRANSACTION',entityId:id,action:'REVERSED',reason:String(data.reason).trim(),newValue:{amount:String(row.amount),currency:row.currency}});
     return { totals };
-  }, { isolationLevel:'Serializable' });
+  };
+  return options.tx ? work(options.tx) : require('../finance/ledger/transaction')(prisma, tenantId, work);
 }
 
 module.exports = { reverse, recalculate, calculateSst, parseMoney, decimal, configure, summary, submitProof, startReview, verify, reject, cancelReview, publicSection, INITIAL_CODES, OTHER_CATEGORIES };

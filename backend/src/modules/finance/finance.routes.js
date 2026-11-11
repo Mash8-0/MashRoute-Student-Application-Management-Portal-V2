@@ -41,22 +41,21 @@ router.post(
     Api.created(res, await service.movement(req.user, req.tenantId, req.body)),
   ),
 );
-const evidenceUpload = require("multer")({
+const evidenceUpload = require("../../middleware/multipart")({
   dest: "uploads/temp",
   limits: { fileSize: 10 * 1024 * 1024 },
 });
 router.post(
   "/evidence",
-  (req, res, next) => {
-    if (!access.admin(req.user))
-      return next({
-        statusCode: 403,
-        message: "Finance administrator required",
-      });
-    next();
+  async (req, res, next) => {
+    try {
+      await require('./ledger/controls').evidenceAccess(req.user, req.tenantId, true, prisma);
+      next();
+    } catch (err) { next(err); }
   },
   evidenceUpload.single("file"),
   wrap(async (req, res) => {
+    if (!req.file) access.fail('Choose an evidence file', 400);
     const stored = await require("../../services/driveUpload").uploadToDrive(
       req.file,
       "finance-evidence",
@@ -79,8 +78,7 @@ router.post(
 router.get(
   "/evidence/:id",
   wrap(async (req, res) => {
-    if (!access.admin(req.user))
-      access.fail("Finance administrator required", 403);
+    await require('./ledger/controls').evidenceAccess(req.user, req.tenantId, false, prisma);
     const row = await prisma.financeEvidence.findFirst({
       where: { id: req.params.id, tenantId: req.tenantId },
     });

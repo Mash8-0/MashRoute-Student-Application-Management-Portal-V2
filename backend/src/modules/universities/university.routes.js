@@ -1,5 +1,5 @@
 const express = require('express');
-const multer = require('multer');
+const multer = require('../../middleware/multipart');
 const path = require('path');
 const router = express.Router();
 const prisma = require('../../config/database');

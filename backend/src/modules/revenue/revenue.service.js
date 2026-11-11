@@ -69,33 +69,34 @@ function sanitizeForAudit(entry) {
 // Normalizes a verified/paid record from any of the three existing payment
 // systems into the shape recordRevenue() needs. This is the only place that
 // needs to know about all three systems.
-async function resolveSource(tenantId, sourceType, sourceId, requireFinalStatus = true) {
+async function resolveSource(tenantId, sourceType, sourceId, requireFinalStatus = true, db = prisma) {
+  if (typeof sourceId !== 'string' || !sourceId.trim()) throw { statusCode: 400, message: 'A revenue source ID is required' };
   if (sourceType === 'PAYMENT') {
-    const row = await prisma.payment.findFirst({ where: { id: sourceId, tenantId } });
+    const row = await db.payment.findFirst({ where: { id: sourceId, tenantId } });
     if (!row) throw { statusCode: 404, message: 'Payment not found' };
     if (requireFinalStatus && row.status !== 'PAID') throw { statusCode: 409, message: 'Payment must be marked paid before recording revenue' };
-    const application = row.applicationId ? await prisma.application.findFirst({ where: { id: row.applicationId, tenantId } }) : null;
+    const application = row.applicationId ? await db.application.findFirst({ where: { id: row.applicationId, tenantId } }) : null;
     return { studentId: row.studentId, applicationId: row.applicationId, universityId: application?.universityId || null, destinationType: row.destinationType, currency: row.currency, amountReceived: String(row.amount), paymentDate: row.paidAt || new Date(), description: row.description || null, defaultCategory: 'OTHER', program: application?.program || null };
   }
   if (sourceType === 'EMGS_TRANSACTION') {
-    const row = await prisma.emgsPaymentTransaction.findFirst({ where: { id: sourceId, tenantId } });
+    const row = await db.emgsPaymentTransaction.findFirst({ where: { id: sourceId, tenantId } });
     if (!row) throw { statusCode: 404, message: 'EMGS payment transaction not found' };
     if (requireFinalStatus && row.status !== 'VERIFIED') throw { statusCode: 409, message: 'Transaction must be verified before recording revenue' };
-    const application = await prisma.application.findFirst({ where: { id: row.applicationId, tenantId } });
+    const application = await db.application.findFirst({ where: { id: row.applicationId, tenantId } });
     return { studentId: row.studentId, applicationId: row.applicationId, universityId: application?.universityId || null, destinationType: row.destinationType, currency: row.currency, amountReceived: String(row.amount), paymentDate: row.paymentDate, description: 'EMGS Fee', defaultCategory: 'EMGS', program: application?.program || null };
   }
   if (sourceType === 'SECTION_TRANSACTION') {
-    const row = await prisma.paymentSectionTransaction.findFirst({ where: { id: sourceId, tenantId } });
+    const row = await db.paymentSectionTransaction.findFirst({ where: { id: sourceId, tenantId } });
     if (!row) throw { statusCode: 404, message: 'Payment transaction not found' };
     if (requireFinalStatus && row.status !== 'VERIFIED') throw { statusCode: 409, message: 'Transaction must be verified before recording revenue' };
     const [section, application, allocations] = await Promise.all([
-      prisma.paymentFeeSection.findFirst({ where: { id: row.sectionId, tenantId } }),
-      prisma.application.findFirst({ where: { id: row.applicationId, tenantId } }),
-      prisma.paymentSectionAllocation.findMany({ where: { transactionId: row.id } }),
+      db.paymentFeeSection.findFirst({ where: { id: row.sectionId, tenantId } }),
+      db.application.findFirst({ where: { id: row.applicationId, tenantId } }),
+      db.paymentSectionAllocation.findMany({ where: { transactionId: row.id } }),
     ]);
     let guessCategory = 'OTHER';
     if (allocations.length) {
-      const lines = await prisma.paymentFeeLine.findMany({ where: { id: { in: allocations.map((a) => a.feeLineId) } } });
+      const lines = await db.paymentFeeLine.findMany({ where: { id: { in: allocations.map((a) => a.feeLineId) } } });
       const byCode = {};
       for (const allocation of allocations) {
         const line = lines.find((l) => l.id === allocation.feeLineId);
@@ -111,11 +112,11 @@ async function resolveSource(tenantId, sourceType, sourceId, requireFinalStatus 
 }
 
 // ─── Commission rate lookup (reuses the existing UniversityCommission table) ─
-async function lookupRate(tenantId, universityId, course, category) {
+async function lookupRate(tenantId, universityId, course, category, db = prisma) {
   if (!universityId || !category) return null;
   const [specific, fallback] = await Promise.all([
-    course ? prisma.universityCommission.findFirst({ where: { tenantId, universityId, course, category } }) : null,
-    prisma.universityCommission.findFirst({ where: { tenantId, universityId, course: '', category } }),
+    course ? db.universityCommission.findFirst({ where: { tenantId, universityId, course, category } }) : null,
+    db.universityCommission.findFirst({ where: { tenantId, universityId, course: '', category } }),
   ]);
   const row = (specific && Number(specific.amount) > 0) ? specific : fallback;
   return row && Number(row.amount) > 0 ? row : null;
@@ -150,9 +151,11 @@ async function syncStaffIncentive(tx, tenantId, actorId, entry) {
 }
 
 // ─── Core: record (or amend) the revenue breakdown for a verified payment ───
-async function recordRevenue({ tenantId, actorId, actorRole, sourceType, sourceId, input = {} }) {
+async function recordRevenue({ tenantId, actorId, actorRole, sourceType, sourceId, input = {} }, options = {}) {
+  if (!options.tx) return require('../finance/ledger/transaction')(prisma, tenantId, tx => recordRevenue({ tenantId, actorId, actorRole, sourceType, sourceId, input }, { ...options, tx }));
+  const db = options.tx;
   if (!['TENANT_ADMIN', 'SUPER_ADMIN'].includes(actorRole)) throw { statusCode: 403, message: 'Only Tenant Admin can record or edit revenue breakdowns' };
-  const source = await resolveSource(tenantId, sourceType, sourceId);
+  const source = await resolveSource(tenantId, sourceType, sourceId, true, db);
 
   if (source.destinationType && source.destinationType !== 'TENANT_ACCOUNT') throw { statusCode: 409, message: 'Direct university or EMGS payments are not company collections. Record commission income separately.' };
   if (input.amountReceived != null && toCents(input.amountReceived) !== toCents(source.amountReceived)) throw { statusCode: 400, message: 'Revenue collections must match the verified source amount' };
@@ -172,17 +175,17 @@ async function recordRevenue({ tenantId, actorId, actorRole, sourceType, sourceI
   let agentCommission = input.agentCommission;
   let agentRateUsed = null;
   if (agentId) {
-    const agent = await prisma.agent.findFirst({ where: { id: agentId, tenantId } });
+    const agent = await db.agent.findFirst({ where: { id: agentId, tenantId } });
     if (!agent) throw { statusCode: 400, message: 'Selected agent does not belong to this tenant' };
-    if (agentCommission == null && source.universityId) { agentRateUsed = await lookupRate(tenantId, source.universityId, source.program, agent.agentCategory); agentCommission = fromCents(computeEarningFromRate(agentRateUsed, provisionalGrossCents)); }
+    if (agentCommission == null && source.universityId) { agentRateUsed = await lookupRate(tenantId, source.universityId, source.program, agent.agentCategory, db); agentCommission = fromCents(computeEarningFromRate(agentRateUsed, provisionalGrossCents)); }
   }
 
   let staffId = input.staffId || null;
   let staffIncentive = input.staffIncentive;
   if (staffId) {
-    const staff = await prisma.user.findFirst({ where: { id: staffId, tenantId, role: { in: ['STAFF', 'TENANT_ADMIN'] } } });
+    const staff = await db.user.findFirst({ where: { id: staffId, tenantId, role: { in: ['STAFF', 'TENANT_ADMIN'] } } });
     if (!staff) throw { statusCode: 400, message: 'Selected staff member does not belong to this tenant' };
-    if (staffIncentive == null && source.universityId) { const rate = await lookupRate(tenantId, source.universityId, source.program, staff.agentCategory || 'STANDARD'); staffIncentive = fromCents(computeEarningFromRate(rate, provisionalGrossCents)); }
+    if (staffIncentive == null && source.universityId) { const rate = await lookupRate(tenantId, source.universityId, source.program, staff.agentCategory || 'STANDARD', db); staffIncentive = fromCents(computeEarningFromRate(rate, provisionalGrossCents)); }
   }
 
   const breakdown = computeBreakdown({
@@ -191,7 +194,7 @@ async function recordRevenue({ tenantId, actorId, actorRole, sourceType, sourceI
     acknowledgeLoss: !!input.acknowledgeLoss,
   });
 
-  return prisma.$transaction(async (tx) => {
+  const work = async (tx) => {
     const existing = await tx.revenueEntry.findUnique({ where: { sourceType_sourceId: { sourceType, sourceId } } });
     if (existing) {
       const equal = ['amountReceived','universityPayable','directCost','agentCommission','staffIncentive','otherExpense','refundAmount'].every(key => toCents(existing[key]) === toCents(breakdown[key]));
@@ -212,11 +215,12 @@ async function recordRevenue({ tenantId, actorId, actorRole, sourceType, sourceI
 
     let entry = await tx.revenueEntry.create({ data: { ...data, createdByUserId: actorId } });
     await audit(tx, { tenantId, actorId, entityType: 'REVENUE_ENTRY', entityId: entry.id, action: 'REVENUE_RECORDED', newValue: sanitizeForAudit(entry) });
-    await require('../finance/ledger/adapters').revenue(tx,entry,actorId);
+    await require('../finance/ledger/adapters').revenue(tx,entry,actorId,undefined,options.reviewContext);
     if (agentId && breakdown.cents.agentCommissionCents > 0n) entry = await syncAgentCommission(tx, tenantId, actorId, entry, agentRateUsed);
     if (staffId && breakdown.cents.staffIncentiveCents > 0n) entry = await syncStaffIncentive(tx, tenantId, actorId, entry);
     return entry;
-  }, { isolationLevel: 'Serializable' });
+  };
+  return work(db);
 }
 
 // ─── Combined confirm-and-record orchestrators ───────────────────────────────
@@ -269,9 +273,9 @@ async function previewRevenue(tenantId, sourceType, sourceId, input = {}) {
 }
 
 // ─── Adjustment (refund / write-off) on an already-recorded entry ────────────
-async function adjustEntry(tenantId, actorId, actorRole, id, patch = {}) {
+async function adjustEntry(tenantId, actorId, actorRole, id, patch = {}, options = {}) {
   if (!['TENANT_ADMIN', 'SUPER_ADMIN'].includes(actorRole)) throw { statusCode: 403, message: 'Only Tenant Admin can adjust revenue' };
-  return prisma.$transaction(async (tx) => {
+  const work = async (tx) => {
     const current = await tx.revenueEntry.findFirst({ where: { id, tenantId } });
     if (!current) throw { statusCode: 404, message: 'Revenue entry not found' };
     const refundCents = patch.refundAmount != null ? nonNegative(toCents(patch.refundAmount, 'refund amount'), 'refund amount') : toCents(current.refundAmount);
@@ -283,10 +287,11 @@ async function adjustEntry(tenantId, actorId, actorRole, id, patch = {}) {
     if (refundCents > toCents(current.amountReceived)-toCents(current.universityPayable)) throw {statusCode:400,message:'Company income credit exceeds earned fees. Refund student funds separately.'};
     if (!String(patch.reason || '').trim()) throw {statusCode:400,message:'Adjustment reason required'};
     const updated = await tx.revenueEntry.update({ where: { id }, data: { refundAmount: fromCents(refundCents), otherExpense: fromCents(otherExpenseCents), netRevenue: fromCents(netCents), status, updatedByUserId: actorId } });
-    await require('../finance/ledger/adapters').revenue(tx,updated,actorId,current);
+    await require('../finance/ledger/adapters').revenue(tx,updated,actorId,current,options.reviewContext);
     await audit(tx, { tenantId, actorId, entityType: 'REVENUE_ENTRY', entityId: id, action: refundCents > toCents(current.refundAmount) ? 'REFUND_ADDED' : 'REVENUE_ADJUSTED', oldValue: sanitizeForAudit(current), newValue: sanitizeForAudit(updated), reason: patch.reason || null });
     return updated;
-  }, { isolationLevel: 'Serializable' });
+  };
+  return options.tx ? work(options.tx) : require('../finance/ledger/transaction')(prisma, tenantId, work);
 }
 
 module.exports = {

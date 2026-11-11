@@ -17,9 +17,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/ca
 import { Button } from '../../components/ui/button';
 import StatusBadge from '../../components/common/StatusBadge';
 import { useAuthStore } from '../../store/authStore';
-import { formatCurrency, getInitials, timeAgo } from '../../lib/utils';
+import { getInitials, timeAgo } from '../../lib/utils';
 
-const COLORS = ['#6172f3', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+import { CHART_COLORS, applicationStatusColor } from '../../lib/chartTheme';
 
 function greeting() {
   const h = new Date().getHours();
@@ -32,6 +32,7 @@ export default function Dashboard() {
   const reducedMotion = useReducedMotion();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [updatedAt, setUpdatedAt] = useState(null);
   const navigate = useNavigate();
@@ -39,12 +40,13 @@ export default function Dashboard() {
 
   const fetchDashboard = useCallback(async (silent = false) => {
     if (silent) setRefreshing(true); else setLoading(true);
+    setError('');
     try {
       const res = await analyticsAPI.dashboard();
       setData(res.data.data);
       setUpdatedAt(new Date());
-    } catch {
-      /* ignore */
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not load the dashboard. Try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -55,11 +57,11 @@ export default function Dashboard() {
 
   const overview = data?.overview || {};
   const monthlyData = Array.isArray(data?.monthlyApplications) ? data.monthlyApplications : [];
-  const statusData = (data?.applicationsByStatus || []).map((s, i) => ({
+  const statusData = (data?.applicationsByStatus || []).map((s) => ({
     name: s.status.replace(/_/g, ' '),
     status: s.status,
     value: s._count.status,
-    color: COLORS[i % COLORS.length],
+    color: applicationStatusColor(s.status),
   }));
 
   const goStatus = (status) => navigate(`/applications?status=${status}`);
@@ -109,6 +111,17 @@ export default function Dashboard() {
         }
       />
 
+      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-destructive/5 p-4 text-sm"><span>{error}</span><Button variant="outline" size="sm" onClick={() => fetchDashboard(Boolean(data))}>Retry</Button></div>}
+      <section aria-labelledby="next-actions" className="rounded-xl border border-border bg-card p-4 sm:p-5">
+        <div className="mb-3 flex items-center justify-between gap-3"><h2 id="next-actions" className="text-sm font-semibold">Your next actions</h2><span className="text-xs text-muted-foreground">Tenant administrator</span></div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            ['/applications?status=SUBMITTED', 'Review submitted applications', 'Confirm the university, programme and documents.'],
+            ['/tasks', 'Assign and follow up', 'Check task owners, due dates and blocked work.'],
+            ['/finance', 'Review company finance', 'Follow claims, approvals and university settlement.'],
+          ].map(([path, title, description]) => <button key={path} onClick={() => navigate(path)} className="rounded-lg border border-border p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5"><span className="flex items-center justify-between gap-2 text-sm font-medium text-primary">{title}<ChevronRight className="h-4 w-4 shrink-0" /></span><span className="mt-1 block text-xs text-muted-foreground">{description}</span></button>)}
+        </div>
+      </section>
       {/* KPI Grid — clickable */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KPICard
@@ -193,8 +206,8 @@ export default function Dashboard() {
                 <AreaChart data={monthlyData}>
                   <defs>
                     <linearGradient id="colorApp" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6172f3" stopOpacity={0.15} />
-                      <stop offset="95%" stopColor="#6172f3" stopOpacity={0} />
+                      <stop offset="5%" stopColor={CHART_COLORS.primary} stopOpacity={0.15} />
+                      <stop offset="95%" stopColor={CHART_COLORS.primary} stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -212,7 +225,7 @@ export default function Dashboard() {
                     type="monotone"
                     dataKey="count"
                     name="Applications"
-                    stroke="#6172f3"
+                    stroke={CHART_COLORS.primary}
                     strokeWidth={2}
                     fill="url(#colorApp)"
                   />
@@ -321,7 +334,7 @@ export default function Dashboard() {
         {/* Agent performance — rows clickable */}
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
-            <CardTitle>Agent Performance</CardTitle>
+            <CardTitle>Staff workload</CardTitle>
             <button
               onClick={() => navigate('/users')}
               className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"

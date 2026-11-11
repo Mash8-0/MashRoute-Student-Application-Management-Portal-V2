@@ -1,0 +1,7 @@
+{
+  "pages": 5,
+  "total4490Found": true,
+  "noDraftWatermark": true,
+  "renderer": "PyMuPDF 1.26.5",
+  "note": "Poppler unavailable; all five pages rendered for visual review. Bangla text extraction order is not a shaping assertion."
+}

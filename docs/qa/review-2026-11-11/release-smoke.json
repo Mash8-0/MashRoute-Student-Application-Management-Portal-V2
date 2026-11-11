@@ -1,0 +1,10 @@
+{
+  "readinessStatus": 200,
+  "readiness": {
+    "ready": true,
+    "database": "reachable",
+    "privateStorage": "readable/writable"
+  },
+  "protectedRoute": 401,
+  "publicUploads": 401
+}

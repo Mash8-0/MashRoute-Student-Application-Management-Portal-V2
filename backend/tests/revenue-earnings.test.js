@@ -57,7 +57,9 @@ test('revenue is idempotent per source transaction (one entry per sourceType+sou
 
 test('revenue calculation runs inside a Serializable transaction and writes an audit log entry', () => {
   const source = fs.readFileSync(path.join(__dirname, '../src/modules/revenue/revenue.service.js'), 'utf8');
-  assert.match(source, /isolationLevel: 'Serializable'/);
+  const transaction = fs.readFileSync(path.join(__dirname, '../src/modules/finance/ledger/transaction.js'), 'utf8');
+  assert.match(source, /require\('\.\.\/finance\/ledger\/transaction'\)/);
+  assert.match(transaction, /isolationLevel: 'Serializable'/);
   assert.match(source, /financialAuditLog\.create|audit\(tx,/);
   assert.match(source, /REVENUE_RECORDED/);
   assert.match(source, /REVENUE_ADJUSTED/);

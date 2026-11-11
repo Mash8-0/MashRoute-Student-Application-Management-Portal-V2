@@ -40,7 +40,7 @@ export default function RejectedAccount() {
           <span
             className="text-xl font-extrabold tracking-tight"
             style={{
-              background: 'linear-gradient(135deg, #00D4FF 0%, #5B7FFF 55%, #8B4FE8 100%)',
+              background: 'var(--brand-gradient)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',

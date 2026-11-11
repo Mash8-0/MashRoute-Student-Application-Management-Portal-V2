@@ -215,12 +215,11 @@ const transitions = {
   ON_HOLD: ["ELIGIBLE", "REJECTED", "CANCELLED"],
   PAID: ["REVERSED"],
 };
-async function change(actor, tenantId, id, body) {
+async function change(actor, tenantId, id, body, options = {}) {
   administrator(actor, tenantId);
   if (!String(body.reason || "").trim())
     access.fail("Record a reason or evidence reference", 400);
-  return prisma.$transaction(
-    async (tx) => {
+  const work = async (tx) => {
       const model =
         body.recipientType === "STAFF" ? "staffIncentive" : "agentCommission";
       const row = await tx[model].findFirst({ where: { id, tenantId } });
@@ -267,7 +266,7 @@ async function change(actor, tenantId, id, body) {
         data: {
           status: body.status,
           ...(["APPROVED", "SCHEDULED"].includes(body.status)
-            ? { approvedByUserId: actor.id }
+            ? { approvedByUserId: options.reviewContext?.approval?.reviewedById || actor.id }
             : {}),
           ...(body.status === "PAID"
             ? { paidAt: new Date(), payoutMovementId: body.payoutMovementId }
@@ -290,18 +289,17 @@ async function change(actor, tenantId, id, body) {
         },
       });
       const sourceType=model==='agentCommission'?'AgentCommission':'StaffIncentive';
-      if(body.status==='APPROVED') { const expense=await require('./ledger/adapters').entitlement(tx,updated,sourceType,actor.id);if(expense?.status==='ON_HOLD')await tx.companyExpense.update({where:{id:expense.id},data:{status:'APPROVED'}}); }
+      if(body.status==='APPROVED') { const expense=await require('./ledger/adapters').entitlement(tx,updated,sourceType,actor.id,options.reviewContext);if(expense?.status==='ON_HOLD')await tx.companyExpense.update({where:{id:expense.id},data:{status:'APPROVED'}}); }
       const expense=await tx.companyExpense.findUnique({where:{sourceKey:`${sourceType}:${id}`}});
       if(expense&&body.status==='ON_HOLD')await tx.companyExpense.update({where:{id:expense.id},data:{status:'ON_HOLD'}});
       if(expense&&['CANCELLED','REVERSED'].includes(body.status)) {
         const C=require('./ledger/core'),payable=model==='agentCommission'?'AGENT_PAYABLE':'STAFF_PAYABLE';
         const open=-(await C.balance(tx,tenantId,payable,row.currency,{expenseId:expense.id}));if(open!==C.cents(expense.amount))access.fail('Reverse recorded payouts before reversing the earning',409);
-        await C.post(tx,{tenantId,actor,key:`${sourceType}:${id}:reversed`,kind:'EARNING_REVERSAL'},{currency:row.currency,effectiveAt:new Date(),reference:id,reason:body.reason,evidenceId:expense.evidenceId},C.pair(payable,'DIRECT_COST',open,{expenseId:expense.id,applicationId:row.applicationId,universityId:row.universityId}));
+        await C.post(tx,{...options.reviewContext,tenantId,actor,key:`${sourceType}:${id}:reversed`,kind:'EARNING_REVERSAL'},{currency:row.currency,effectiveAt:new Date(),reference:id,reason:body.reason,evidenceId:expense.evidenceId},C.pair(payable,'DIRECT_COST',open,{expenseId:expense.id,applicationId:row.applicationId,universityId:row.universityId}));
         await tx.companyExpense.update({where:{id:expense.id},data:{status:'REVERSED'}});
       }
       return updated;
-    },
-    { isolationLevel: "Serializable" },
-  );
+    };
+  return options.tx ? work(options.tx) : require('./ledger/transaction')(prisma, tenantId, work);
 }
 module.exports = { rules, createRule, list, create, change };

@@ -1,0 +1,23 @@
+✔ private upload removes its new durable copy after copyFile failure (545.973792ms)
+✔ private upload removes its new durable copy after chmod failure (2.357875ms)
+✔ private upload removes its new durable copy after readFile failure (1.91575ms)
+19:43:50 [[31merror[39m]: Request failed
+▶ tenant create and logo replacement keep ownership atomic and clean only new uploads
+  ✔ weak credentials reject before any durable upload (64.193292ms)
+19:43:50 [[31merror[39m]: Request failed
+  ✔ invalid second file removes the new first upload and both temporary files (485.210083ms)
+19:43:51 [[31merror[39m]: Request failed
+  ✔ failure after asset binding rolls tenant, user and ownership back together (480.104792ms)
+  ✔ successful creation binds both assets before returning and retains their bytes (480.980375ms)
+19:43:51 [[31merror[39m]: Request failed
+  ✔ failed replacement binding preserves the prior logo and removes only the new asset (24.787417ms)
+  ✔ successful replacement binds the new logo and retains prior file identity and settings (40.869917ms)
+✔ tenant create and logo replacement keep ownership atomic and clean only new uploads (1679.163667ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2297.456416

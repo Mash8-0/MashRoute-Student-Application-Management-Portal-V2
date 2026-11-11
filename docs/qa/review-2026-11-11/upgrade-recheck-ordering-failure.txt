@@ -1,0 +1,65 @@
+Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    {
+      _sum: {
+        credit: i [Decimal] {
+          constructor: [Function: i] {
+...
+          d: [
++           0
+-           400
+          ],
++         e: 0,
+-         e: 2,
+          s: 1
+        },
+        debit: i [Decimal] {
+          constructor: [Function: i] {
+            EUCLID: 9,
+...
+          d: [
++           400
+-           0
+          ],
++         e: 2,
+-         e: 0,
+          s: 1
+        }
+      },
++     account: 'CASH:e116ad15-c71f-4e5e-9689-90c9cc87b9fc',
+-     account: 'UNIVERSITY_PAYABLE',
+      tenantId: '2e86e81a-766b-400d-b1b4-b94fd1784bdc'
+    },
+    {
+      _sum: {
+        credit: i [Decimal] {
+...
+          d: [
++           400
+-           0
+          ],
++         e: 2,
+-         e: 0,
+          s: 1
+        },
+        debit: i [Decimal] {
+          constructor: [Function: i] {
+            EUCLID: 9,
+...
+          d: [
++           0
+-           400
+          ],
++         e: 0,
+-         e: 2,
+          s: 1
+        }
+      },
++     account: 'UNIVERSITY_PAYABLE',
+-     account: 'CASH:e116ad15-c71f-4e5e-9689-90c9cc87b9fc',
+      tenantId: '2e86e81a-766b-400d-b1b4-b94fd1784bdc'
+    }
+  ]

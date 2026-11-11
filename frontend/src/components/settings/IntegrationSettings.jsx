@@ -1,25 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import api from '../../api/axios';
+import { useAuthStore } from '../../store/authStore';
+import { useScopedQuery } from '../../hooks/useScopedQuery';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { LoadingState } from '../ui/loading';
 export default function IntegrationSettings() {
-  const [data, setData] = useState(null),
-    [error, setError] = useState(''),
+  const user = useAuthStore(s => s.user);
+  return <IntegrationSettingsWorkspace key={`${user?.tenantId}:${user?.id}`} />;
+}
+function IntegrationSettingsWorkspace() {
+  const user = useAuthStore(s => s.user);
+  const fetchDiagnostics = useCallback(async signal => (await api.get('/integrations', { signal })).data.data, []);
+  const { data, setData, loading, error: loadError, reload: load } = useScopedQuery(
+    JSON.stringify([user?.id, user?.tenantId]), fetchDiagnostics,
+  );
+  const [error, setError] = useState(''),
     [busy, setBusy] = useState(''),
     [preview, setPreview] = useState(null),
     [to, setTo] = useState(''),
     [result, setResult] = useState('');
-  const load = () =>
-    api
-      .get('/integrations')
-      .then((r) => setData(r.data.data))
-      .catch((e) =>
-        setError(e.response?.data?.message || 'Diagnostics unavailable'),
-      );
-  useEffect(() => {
-    load();
-  }, []);
   const run = async (name, path, body = {}) => {
     if (busy) return;
     setBusy(name);
@@ -36,11 +36,13 @@ export default function IntegrationSettings() {
   };
   if (!data)
     return (
-      <LoadingState
-        label="Checking integration settings…"
-        variant="cards"
-        rows={2}
-      />
+      <div className="space-y-3">
+        {loading && <LoadingState label="Checking integration settings…" variant="cards" rows={2} />}
+        {loadError && <div role="alert" className="space-y-3">
+          <p className="text-destructive">{loadError.response?.data?.message || 'Diagnostics unavailable'}</p>
+          <Button variant="outline" onClick={load}>Retry diagnostics</Button>
+        </div>}
+      </div>
     );
   return (
     <div className="space-y-5">
@@ -55,6 +57,10 @@ export default function IntegrationSettings() {
           {error}
         </p>
       )}
+      {loadError && <div role="alert" className="space-y-2">
+        <p className="text-destructive">{loadError.response?.data?.message || 'Could not refresh diagnostics. Showing the last successful check.'}</p>
+        <Button variant="outline" disabled={loading} onClick={load}>Retry diagnostics</Button>
+      </div>}
       {result && (
         <p role="status" className="rounded-lg border p-3 text-sm">
           {result}
@@ -192,9 +198,10 @@ export default function IntegrationSettings() {
       </section>
       <Button
         variant="outline"
-        onClick={async () =>
-          setPreview((await api.get('/integrations/email-preview')).data.data)
-        }
+        onClick={async () => {
+          try { setPreview((await api.get('/integrations/email-preview')).data.data); }
+          catch (e) { setError(e.response?.data?.message || 'Email preview could not load'); }
+        }}
       >
         Preview email
       </Button>

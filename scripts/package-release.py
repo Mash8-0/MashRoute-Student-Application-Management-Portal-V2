@@ -2,9 +2,11 @@
 """Explicit source manifest. Never walks uploads, dependencies, secrets or generated QA."""
 import hashlib, json, pathlib, sys, zipfile
 root=pathlib.Path(__file__).resolve().parents[1]
-include_dirs=['backend/src','backend/prisma/migrations','backend/prisma/bootstrap','backend/scripts','backend/assets','backend/tests','frontend/src','frontend/public','frontend/tests','deploy','scripts']
+include_dirs=['backend/src','backend/prisma/migrations','backend/prisma/bootstrap','backend/scripts','backend/assets','backend/test','backend/tests','frontend/src','frontend/public','frontend/tests','deploy','scripts']
 include_files=['backend/package.json','backend/package-lock.json','backend/prisma/schema.prisma','backend/prisma/seed.js','backend/.env.example','backend/.env.production.example','frontend/package.json','frontend/package-lock.json','frontend/index.html','frontend/vite.config.js','frontend/tailwind.config.js','frontend/postcss.config.js','frontend/.eslintrc.cjs','frontend/.eslintignore','frontend/playwright.config.js','frontend/playwright.profile.config.js','frontend/playwright.applications.config.js','frontend/playwright.experience.config.js','frontend/playwright.finance.config.js','frontend/.env.example','README.md','CLEANUP_REPORT.md','DEPLOY-HOSTINGER.md','.gitignore','docs/IMPLEMENTATION_BASELINE.json','start.sh']
 files=set()
+for p in (root/'frontend').glob('playwright.*.config.js'):
+ if p.is_file():files.add(p)
 for rel in include_dirs:
  p=root/rel
  if p.exists():

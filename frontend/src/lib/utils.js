@@ -66,53 +66,19 @@ export const getInitials = (name) => {
 };
 
 export const getStatusColor = (status) => {
-  const map = {
-    // New workflow statuses
-    DRAFT: 'bg-gray-100 text-gray-700',
-    SUBMITTED: 'bg-blue-100 text-blue-700',
-    ACCEPTED: 'bg-teal-100 text-teal-700',
-    AWAITING_VERIFICATION: 'bg-yellow-100 text-yellow-700',
-    SENT_TO_UNIVERSITY: 'bg-indigo-100 text-indigo-700',
-    AWAITING_OFFER_LETTER: 'bg-orange-100 text-orange-700',
-    OFFER_LETTER_ISSUED: 'bg-violet-100 text-violet-700',
-    EMGS_PROCESSING: 'bg-cyan-100 text-cyan-700',
-    COMPLETED: 'bg-green-100 text-green-700',
-    REJECTED: 'bg-red-100 text-red-700',
-    // Legacy statuses
-    LOE_PROCESSING: 'bg-yellow-100 text-yellow-700',
-    LOE_APPROVED: 'bg-teal-100 text-teal-700',
-    PAYMENT_PENDING: 'bg-orange-100 text-orange-700',
-    EMGS_SUBMITTED: 'bg-indigo-100 text-indigo-700',
-    EMGS_APPROVED: 'bg-violet-100 text-violet-700',
-    EVAL_APPROVED: 'bg-cyan-100 text-cyan-700',
-    VISA_APPROVED: 'bg-emerald-100 text-emerald-700',
-    AIRPORT_CLEARANCE: 'bg-lime-100 text-lime-700',
-    // Payment statuses
-    PENDING: 'bg-yellow-100 text-yellow-700',
-    PAID: 'bg-green-100 text-green-700',
-    OVERDUE: 'bg-red-100 text-red-700',
-    CANCELLED: 'bg-gray-100 text-gray-600',
-    PARTIAL: 'bg-blue-100 text-blue-700',
-    // Tenant statuses
-    ACTIVE: 'bg-green-100 text-green-700',
-    SUSPENDED: 'bg-red-100 text-red-700',
-    // Document statuses
-    UPLOADED: 'bg-blue-100 text-blue-700',
-    VERIFIED: 'bg-green-100 text-green-700',
-    EXPIRED: 'bg-red-100 text-red-700',
-  };
-  return map[status] || 'bg-gray-100 text-gray-600';
+  if (['COMPLETED', 'ACCEPTED', 'PAID', 'VERIFIED', 'ACTIVE', 'SETTLED', 'LOE_APPROVED', 'EMGS_APPROVED', 'EVAL_APPROVED', 'VISA_APPROVED'].includes(status)) return 'bg-success/10 text-success';
+  if (['REJECTED', 'OVERDUE', 'FAILED', 'EXPIRED', 'SUSPENDED'].includes(status)) return 'bg-destructive/10 text-destructive';
+  if (['PENDING', 'AWAITING_VERIFICATION', 'AWAITING_OFFER_LETTER', 'PAYMENT_PENDING', 'LOE_PROCESSING', 'PARTIAL', 'PROOF_UPLOADED', 'UNDER_REVIEW', 'UNDER_VERIFICATION', 'PARTIALLY_PAID'].includes(status)) return 'bg-warning/10 text-warning';
+  if (['DRAFT', 'CANCELLED', 'NOT_CONFIGURED'].includes(status)) return 'bg-muted text-muted-foreground';
+  return 'bg-primary/10 text-primary';
 };
 
-export const getPriorityColor = (priority) => {
-  const map = {
-    LOW: 'text-gray-500',
-    MEDIUM: 'text-blue-600',
-    HIGH: 'text-orange-600',
-    URGENT: 'text-red-600',
-  };
-  return map[priority] || 'text-gray-500';
-};
+export const getPriorityColor = (priority) => ({
+  LOW: 'text-muted-foreground',
+  MEDIUM: 'text-primary',
+  HIGH: 'text-warning',
+  URGENT: 'text-destructive',
+}[priority] || 'text-muted-foreground');
 
 export const formatStatusLabel = (status) => {
   if (!status) return '—';

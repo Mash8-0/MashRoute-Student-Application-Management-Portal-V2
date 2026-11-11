@@ -36,7 +36,10 @@ const schema = z
     ownerFullName: z.string().min(1, 'Owner full name is required'),
     ownerEmail: z.string().min(1, 'Owner email is required').email('Enter a valid email'),
     ownerPhone: z.string().optional(),
-    ownerPassword: z.string().min(8, 'Password must be at least 8 characters'),
+    ownerPassword: z.string().regex(
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/,
+      'Use at least 8 characters with uppercase, lowercase, a number, and one of @$!%*?&.',
+    ),
     confirmPassword: z.string().min(1, 'Please confirm your password'),
   })
   .refine((data) => data.ownerPassword === data.confirmPassword, {
@@ -120,6 +123,7 @@ export default function CompanySignup() {
   const back = () => setStep((s) => Math.max(1, s - 1));
 
   const onSubmit = async (data) => {
+    if (step !== 5 || submitting) return;
     if (!verificationDoc) {
       toast.error('Please upload a verification document');
       setStep(3);
@@ -169,13 +173,13 @@ export default function CompanySignup() {
           <div className="flex flex-col justify-center gap-1.5">
             <span
               className="text-2xl font-extrabold leading-none tracking-tight"
-              style={{ background: 'linear-gradient(135deg, #00D4FF 0%, #5B7FFF 55%, #8B4FE8 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}
+              style={{ background: 'var(--brand-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}
             >
               MashRoute
             </span>
             <span
               className="text-[10px] font-semibold uppercase leading-none tracking-[0.2em]"
-              style={{ background: 'linear-gradient(135deg, #00D4FF 0%, #5B7FFF 55%, #8B4FE8 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', opacity: 0.75 }}
+              style={{ background: 'var(--brand-gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text', opacity: 0.75 }}
             >
               Student Application Management Portal
             </span>
@@ -337,9 +341,10 @@ export default function CompanySignup() {
                             <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-muted/40 px-4 py-2 text-sm text-foreground/80 transition-colors hover:border-primary/50 hover:text-foreground">
                               <Upload className="h-4 w-4" />
                               {logoFile ? 'Change logo' : 'Upload logo'}
-                              <input type="file" accept="image/*" className="hidden" onChange={handleLogoChange} />
+                              <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleLogoChange} />
                             </label>
                           </div>
+                          <p className="mt-2 text-xs text-muted-foreground">PNG, JPG or WEBP up to 10 MB.</p>
                         </div>
                       </div>
                     )}
@@ -359,7 +364,8 @@ export default function CompanySignup() {
                           </Field>
                         </div>
                         <Field label="Password" error={errors.ownerPassword?.message} required>
-                          <Input {...register('ownerPassword')} type="password" placeholder="••••••••" autoComplete="new-password" />
+                          <Input {...register('ownerPassword')} type="password" placeholder="••••••••" autoComplete="new-password" aria-describedby="signup-password-guidance" />
+                          <p id="signup-password-guidance" className="text-xs text-muted-foreground">At least 8 characters, including uppercase, lowercase, a number, and one of @$!%*?&.</p>
                         </Field>
                         <Field label="Confirm password" error={errors.confirmPassword?.message} required>
                           <Input {...register('confirmPassword')} type="password" placeholder="••••••••" autoComplete="new-password" />
@@ -406,11 +412,11 @@ export default function CompanySignup() {
                     <ArrowLeft className="h-4 w-4" /> Back
                   </Button>
                   {step < 5 ? (
-                    <Button type="button" onClick={next} className="gap-1.5">
+                    <Button key="next-step" type="button" onClick={next} className="gap-1.5">
                       Next <ArrowRight className="h-4 w-4" />
                     </Button>
                   ) : (
-                    <Button type="submit" disabled={submitting} className="gap-1.5">
+                    <Button key="submit-registration" type="submit" disabled={submitting} className="gap-1.5">
                       {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting...</> : 'Submit for approval'}
                     </Button>
                   )}

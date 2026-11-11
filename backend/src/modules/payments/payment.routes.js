@@ -1,5 +1,5 @@
 const express = require('express');
-const multer = require('multer');
+const multer = require('../../middleware/multipart');
 const router = express.Router();
 const paymentService = require('./payment.service');
 const ApiResponse = require('../../utils/apiResponse');

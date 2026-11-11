@@ -1,0 +1,138 @@
+Script executed successfully.
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "mashroute_test", schema "public" at "127.0.0.1:55439"
+
+Migration 20260709000000_payment_invoice_workflow marked as applied.
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "mashroute_test", schema "public" at "127.0.0.1:55439"
+
+Migration 20260709010000_complete_invoice_generation_system marked as applied.
+
+┌─────────────────────────────────────────────────────────┐
+│  Update available 5.22.0 -> 8.0.0-rc.33                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "mashroute_test", schema "public" at "127.0.0.1:55439"
+
+Migration 20260713000000_application_campus_programme_fields marked as applied.
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "mashroute_test", schema "public" at "127.0.0.1:55439"
+
+Migration 20260809000000_mdac_reminder_tracking marked as applied.
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "mashroute_test", schema "public" at "127.0.0.1:55439"
+
+Migration 20260809010000_intake_management marked as applied.
+
+┌─────────────────────────────────────────────────────────┐
+│  Update available 5.22.0 -> 8.0.0-rc.33                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "mashroute_test", schema "public" at "127.0.0.1:55439"
+
+Migration 20260810150000_student_agent_source_commission marked as applied.
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "mashroute_test", schema "public" at "127.0.0.1:55439"
+
+Migration 20260813000000_offer_letter_issued_email marked as applied.
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "mashroute_test", schema "public" at "127.0.0.1:55439"
+
+Migration 20260814010000_emgs_payment_workflow marked as applied.
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "mashroute_test", schema "public" at "127.0.0.1:55439"
+
+Migration 20260814020000_student_payment_sections marked as applied.
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "mashroute_test", schema "public" at "127.0.0.1:55439"
+
+Migration 20260816150000_revenue_earnings_system marked as applied.
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "mashroute_test", schema "public" at "127.0.0.1:55439"
+
+25 migrations found in prisma/migrations
+
+Applying migration `20261029000000_workspace_admissions`
+Applying migration `20261029010000_proof_claims_invoice_allocations`
+Applying migration `20261029020000_delivery_retry_schedule`
+Applying migration `20261029030000_entitlement_rules`
+Applying migration `20261029040000_operations_finance_evidence`
+Applying migration `20261029050000_finance_movement_reversals`
+Applying migration `20261029060000_legacy_money_precision`
+Applying migration `20261029070000_six_step_student_profile`
+Applying migration `20261029080000_document_review_history`
+Applying migration `20261103050000_optional_workflow_attachments`
+Applying migration `20261103100000_admin_workflow_position`
+Applying migration `20261103120000_integration_storage_diagnostics`
+Applying migration `20261103130000_company_finance_subledger`
+Applying migration `20261103140000_invoice_line_discounts`
+Applying migration `20261111120000_finance_controls`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261029000000_workspace_admissions/
+    └─ migration.sql
+  └─ 20261029010000_proof_claims_invoice_allocations/
+    └─ migration.sql
+  └─ 20261029020000_delivery_retry_schedule/
+    └─ migration.sql
+  └─ 20261029030000_entitlement_rules/
+    └─ migration.sql
+  └─ 20261029040000_operations_finance_evidence/
+    └─ migration.sql
+  └─ 20261029050000_finance_movement_reversals/
+    └─ migration.sql
+  └─ 20261029060000_legacy_money_precision/
+    └─ migration.sql
+  └─ 20261029070000_six_step_student_profile/
+    └─ migration.sql
+  └─ 20261029080000_document_review_history/
+    └─ migration.sql
+  └─ 20261103050000_optional_workflow_attachments/
+    └─ migration.sql
+  └─ 20261103100000_admin_workflow_position/
+    └─ migration.sql
+  └─ 20261103120000_integration_storage_diagnostics/
+    └─ migration.sql
+  └─ 20261103130000_company_finance_subledger/
+    └─ migration.sql
+  └─ 20261103140000_invoice_line_discounts/
+    └─ migration.sql
+  └─ 20261111120000_finance_controls/
+    └─ migration.sql
+
+All migrations have been successfully applied.

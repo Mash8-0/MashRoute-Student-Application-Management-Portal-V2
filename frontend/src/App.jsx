@@ -1,7 +1,8 @@
+import { lazyPage } from './components/common/LazyPage';
 import RequestActivity from './components/common/RequestActivity';
-import Finance from './pages/shared/Finance';
-import Communications from './pages/shared/Communications';
-import Tasks from './pages/shared/Tasks';
+const Finance = lazyPage(() => import('./pages/shared/Finance'));
+const Communications = lazyPage(() => import('./pages/shared/Communications'));
+const Tasks = lazyPage(() => import('./pages/shared/Tasks'));
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 
@@ -10,43 +11,43 @@ import AuthLayout from './layouts/AuthLayout';
 import AppLayout from './layouts/AppLayout';
 
 // Public pages
-import Landing from './pages/public/Landing';
-import CompanySignup from './pages/public/CompanySignup';
-import PendingApproval from './pages/public/PendingApproval';
-import RejectedAccount from './pages/public/RejectedAccount';
+const Landing = lazyPage(() => import('./pages/public/Landing'));
+const CompanySignup = lazyPage(() => import('./pages/public/CompanySignup'));
+const PendingApproval = lazyPage(() => import('./pages/public/PendingApproval'));
+const RejectedAccount = lazyPage(() => import('./pages/public/RejectedAccount'));
 
 // Auth pages
-import Login from './pages/auth/Login';
-import ForgotPassword from './pages/auth/ForgotPassword';
-import ResetPassword from './pages/auth/ResetPassword';
+const Login = lazyPage(() => import('./pages/auth/Login'));
+const ForgotPassword = lazyPage(() => import('./pages/auth/ForgotPassword'));
+const ResetPassword = lazyPage(() => import('./pages/auth/ResetPassword'));
 
 // Dashboards
-import Dashboard from './pages/tenant-admin/Dashboard';
-import SuperDashboard from './pages/super-admin/SuperDashboard';
+const Dashboard = lazyPage(() => import('./pages/tenant-admin/Dashboard'));
+const SuperDashboard = lazyPage(() => import('./pages/super-admin/SuperDashboard'));
 
 // Shared pages
-import Students from './pages/shared/Students';
-import StudentDetail from './pages/shared/StudentDetail';
-import StudentForm from './pages/shared/StudentForm';
-import Applications from './pages/shared/Applications';
-import ApplicationDetail from './pages/shared/ApplicationDetail';
-import ApplicationForm from './pages/shared/ApplicationForm';
-import Users from './pages/shared/Users';
-import Universities from './pages/shared/Universities';
-import UniversityDetail from './pages/shared/UniversityDetail';
-import Analytics from './pages/shared/Analytics';
-import Settings from './pages/shared/Settings';
-import Agents from './pages/shared/Agents';
-import AgentCommissionDashboard from './pages/agent/AgentCommissionDashboard';
-import Restore from './pages/shared/Restore';
-import IntakeManagement from './pages/shared/IntakeManagement';
+const Students = lazyPage(() => import('./pages/shared/Students'));
+const StudentDetail = lazyPage(() => import('./pages/shared/StudentDetail'));
+const StudentForm = lazyPage(() => import('./pages/shared/StudentForm'));
+const Applications = lazyPage(() => import('./pages/shared/Applications'));
+const ApplicationDetail = lazyPage(() => import('./pages/shared/ApplicationDetail'));
+const ApplicationForm = lazyPage(() => import('./pages/shared/ApplicationForm'));
+const Users = lazyPage(() => import('./pages/shared/Users'));
+const Universities = lazyPage(() => import('./pages/shared/Universities'));
+const UniversityDetail = lazyPage(() => import('./pages/shared/UniversityDetail'));
+const Analytics = lazyPage(() => import('./pages/shared/Analytics'));
+const Settings = lazyPage(() => import('./pages/shared/Settings'));
+const Agents = lazyPage(() => import('./pages/shared/Agents'));
+const AgentCommissionDashboard = lazyPage(() => import('./pages/agent/AgentCommissionDashboard'));
+const Restore = lazyPage(() => import('./pages/shared/Restore'));
+const IntakeManagement = lazyPage(() => import('./pages/shared/IntakeManagement'));
 
 // Super admin pages
-import Tenants from './pages/super-admin/Tenants';
-import TenantDetail from './pages/super-admin/TenantDetail';
-import TenantForm from './pages/super-admin/TenantForm';
-import ActivityLog from './pages/super-admin/ActivityLog';
-import CompanyApprovals from './pages/super-admin/CompanyApprovals';
+const Tenants = lazyPage(() => import('./pages/super-admin/Tenants'));
+const TenantDetail = lazyPage(() => import('./pages/super-admin/TenantDetail'));
+const TenantForm = lazyPage(() => import('./pages/super-admin/TenantForm'));
+const ActivityLog = lazyPage(() => import('./pages/super-admin/ActivityLog'));
+const CompanyApprovals = lazyPage(() => import('./pages/super-admin/CompanyApprovals'));
 
 // Where a pending/rejected company user should be sent (null = full access)
 function statusRedirect(user) {
@@ -161,8 +162,6 @@ export default function App() {
           <Route path="/universities" element={<Universities />} />
           <Route path="/universities/:id" element={<UniversityDetail />} />
           <Route path="/analytics" element={<Analytics />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/restore" element={<Restore />} />
           <Route path="/intakes" element={<IntakeManagement />} />
 
           {/* Documents — served from StudentDetail tabs */}
@@ -171,7 +170,12 @@ export default function App() {
 
         <Route element={<ProtectedRoute roles={['REGISTERED_AGENT']}><AppLayout /></ProtectedRoute>}>
           <Route path="/agent/commissions" element={<AgentCommissionDashboard />} />
+        </Route>
+
+        {/* Shared URLs have one route declaration so role groups cannot shadow them. */}
+        <Route element={<ProtectedRoute roles={['SUPER_ADMIN', 'TENANT_ADMIN', 'STAFF', 'REGISTERED_AGENT']}><AppLayout /></ProtectedRoute>}>
           <Route path="/settings" element={<Settings />} />
+          <Route path="/restore" element={<ProtectedRoute roles={['SUPER_ADMIN', 'TENANT_ADMIN']}><Restore /></ProtectedRoute>} />
         </Route>
 
         {/* Super Admin routes */}
@@ -192,8 +196,6 @@ export default function App() {
           <Route path="/super-admin/universities/:id" element={<UniversityDetail />} />
           <Route path="/super-admin/analytics" element={<Analytics />} />
           <Route path="/super-admin/activity" element={<ActivityLog />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/restore" element={<Restore />} />
         </Route>
 
         {/* Fallback routes */}

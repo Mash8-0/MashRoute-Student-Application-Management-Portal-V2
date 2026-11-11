@@ -73,7 +73,7 @@ export default function TenantForm() {
     setValue,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(isEdit ? schema : schema.extend({ adminPassword: z.string().min(12, 'Initial admin password must contain at least 12 characters') })),
     defaultValues: { plan: 'STARTER', maxUsers: '10', maxStudents: '500' },
   });
 
@@ -323,9 +323,10 @@ export default function TenantForm() {
                   <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-muted/40 px-4 py-2 text-sm text-foreground/80 transition-colors hover:border-primary/50 hover:text-foreground">
                     <Upload className="h-4 w-4" />
                     {logoFile ? 'Change logo' : 'Upload company logo'}
-                    <input type="file" accept="image/*" className="hidden" onChange={handleLogoChange} />
+                    <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleLogoChange} />
                   </label>
                 </div>
+                <p className="mt-2 text-xs text-muted-foreground">PNG, JPG or WEBP up to 10 MB.</p>
               </CardContent>
             </Card>
           )}
@@ -351,7 +352,7 @@ export default function TenantForm() {
                   </Field>
                   <Field label="Admin Password" error={errors.adminPassword?.message}>
                     <div className="flex gap-2">
-                      <Input type="text" {...register('adminPassword')} placeholder="Min 8 characters" />
+                      <Input type="text" {...register('adminPassword')} placeholder="Min 12 characters" />
                       <Button type="button" variant="outline" size="icon" className="h-10 w-10 flex-shrink-0" title="Generate temporary password" onClick={handleGeneratePassword}>
                         <RefreshCw className="h-4 w-4" />
                       </Button>

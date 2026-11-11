@@ -1,0 +1,38 @@
+
+> mashroute-frontend@1.0.0 build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 3424 modules transformed.
+rendering chunks...
+[plugin vite:reporter]
+(!) /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/node_modules/@react-pdf/renderer/lib/react-pdf.browser.js is dynamically imported by /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/src/components/loe/IIMATTemplate.jsx but also statically imported by /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/src/components/loe/IIMATTemplate.jsx, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                            1.21 kB │ gzip:   0.56 kB
+dist/assets/index-DCHpVrh0.css           113.56 kB │ gzip:  19.85 kB
+dist/assets/forms-DDzqTz7H.js            108.63 kB │ gzip:  33.44 kB
+dist/assets/ui-D0MAqCgC.js               145.84 kB │ gzip:  48.50 kB
+dist/assets/vendor-cQoh4A9u.js           173.69 kB │ gzip:  57.41 kB
+dist/assets/charts-CVKeBq52.js           420.75 kB │ gzip: 113.53 kB
+dist/assets/index-x_xaYfzn.js          1,043.16 kB │ gzip: 286.00 kB
+dist/assets/IIMATTemplate-CIZSsvWG.js  1,469.64 kB │ gzip: 492.55 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 9.71s

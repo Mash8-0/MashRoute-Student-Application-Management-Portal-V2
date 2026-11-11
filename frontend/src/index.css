@@ -4,6 +4,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --background: 0 0% 100%;
     --foreground: 222 47% 11%;
 
@@ -32,10 +33,18 @@
     --input: 214 32% 91%;
     --ring: 231 70% 55%;
 
+    --success: 160 84% 30%;
+    --warning: 32 95% 36%;
+    --chart-slate: 215 16% 47%;
+    --chart-violet: 263 55% 52%;
+    --chart-cyan: 189 85% 34%;
+    --brand-gradient: linear-gradient(135deg, #00D4FF 0%, #5B7FFF 55%, #8B4FE8 100%);
+
     --radius: 0.625rem;
   }
 
   .dark {
+    color-scheme: dark;
     --background: 222 47% 7%;
     --foreground: 210 40% 98%;
 
@@ -63,6 +72,11 @@
     --border: 222 47% 18%;
     --input: 222 47% 18%;
     --ring: 231 70% 60%;
+    --success: 158 64% 52%;
+    --warning: 43 96% 56%;
+    --chart-slate: 215 20% 65%;
+    --chart-violet: 263 76% 72%;
+    --chart-cyan: 188 86% 53%;
   }
 }
 
@@ -74,12 +88,35 @@
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
+  input, textarea, select {
+    accent-color: hsl(var(--primary));
+  }
   h1, h2, h3, h4, h5, h6 {
     @apply font-semibold tracking-tight;
   }
 }
 
 @layer components {
+  .brand-wordmark {
+    background: var(--brand-gradient);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .route-accent {
+    background-image: var(--brand-gradient);
+    height: 3px;
+  }
+
+  .financial-value {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
   .page-enter {
     @apply animate-fade-in;
   }
@@ -136,4 +173,28 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   @apply bg-muted-foreground/40;
+}
+
+@media print {
+  :root, .dark {
+    color-scheme: light;
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --muted-foreground: 215 16% 35%;
+    --border: 214 20% 80%;
+  }
+  .portal-navigation, .portal-toolbar, .skip-link, .request-activity {
+    display: none !important;
+  }
+  .portal-shell, .portal-body, .portal-main {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .app-page-content { padding: 0 !important; }
+  .card-premium, [data-print-card] { break-inside: avoid; box-shadow: none; }
+  .brand-wordmark { background: none; -webkit-text-fill-color: currentColor; }
+  button, [role="dialog"] { print-color-adjust: exact; }
 }

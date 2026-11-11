@@ -39,7 +39,7 @@ router.get(
         ["emgsPaymentTransaction", ["proofFileUrl"]],
         ["paymentSectionTransaction", ["proofFileUrl"]],
         ["invoice", ["pdfUrl"]],
-        ["lOE", ["fileUrl"]],
+        ["lOE", ["fileUrl", "uploadedFileUrl"]],
       ]) {
         const item = await prisma[model].findFirst({
           where: { ...scope, OR: fields.map((field) => ({ [field]: value })) },
@@ -53,6 +53,7 @@ router.get(
           );
         else await access.student(req.user, item.tenantId, item.studentId);
         row = {
+          tenantId: item.tenantId,
           fileUrl: value,
           originalName: "document",
           mimeType: "application/octet-stream",
@@ -72,6 +73,7 @@ router.get(
       });
       if (commission)
         row = {
+          tenantId: commission.tenantId,
           fileUrl: value,
           originalName: "commission-invoice.pdf",
           mimeType: "application/pdf",
@@ -79,9 +81,12 @@ router.get(
     }
     if (!row) {
       const tenant = await prisma.tenant.findFirst({
-        where: { id: req.tenantId, logo: value },
+        where: {
+          ...(req.user.role === 'SUPER_ADMIN' && !req.tenantId ? {} : { id: req.tenantId }),
+          OR: [{ logo: value }, ...(access.admin(req.user) ? [{ verificationDocUrl: value }] : [])],
+        },
       });
-      if (tenant) row = { fileUrl: value };
+      if (tenant) row = { fileUrl: value, tenantId: tenant.id };
     }
     if (!row) {
       const uni = await prisma.university.findFirst({
@@ -94,7 +99,7 @@ router.get(
           ],
         },
       });
-      if (uni) row = { fileUrl: value };
+      if (uni) row = { fileUrl: value, tenantId: uni.tenantId || req.tenantId };
     }
     if (!row) access.fail();
     const bytes = await readStoredFile(row);

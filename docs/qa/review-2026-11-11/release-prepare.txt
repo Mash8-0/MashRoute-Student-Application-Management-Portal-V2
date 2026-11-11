@@ -1,0 +1,287 @@
+Reviewed source manifest verified.
+npm warn deprecated jpeg-exif@1.1.4: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated crypto-js@4.2.0: Active development of CryptoJS has been discontinued. This library is no longer maintained.
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+
+added 253 packages, and audited 254 packages in 15s
+
+32 packages are looking for funding
+  run `npm fund` for details
+
+2 moderate severity vulnerabilities
+
+To address all issues, run:
+  npm audit fix
+
+Run `npm audit` for details.
+
+> mashroute-backend@1.0.0 prisma:generate
+> prisma generate
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+
+✔ Generated Prisma Client (v5.22.0) to ./node_modules/@prisma/client in 1.06s
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+
+
+> mashroute-backend@1.0.0 test
+> node --test
+
+✔ direct student saves without an agent (4.43625ms)
+✔ direct student rejects stale agent id (56.502709ms)
+✔ agent sources require an agent (0.304125ms)
+✔ all supported agent source categories are accepted (0.197875ms)
+✔ unknown source is rejected (0.150333ms)
+✔ commission student names are masked (0.384291ms)
+﹣ every inventoried mounted API method rejects unauthenticated access or invalid public input (4.351709ms) # SKIP
+✔ direct admin review does not require configuring a university checklist (2.804667ms)
+✔ a selected checklist evaluates its actual required documents (0.277625ms)
+✔ an existing checklist distinguishes reviewer assessment from full readiness (0.156458ms)
+✔ admin status workflow permits any backward jump (6.993625ms)
+✔ admin status workflow still prevents skipping forward stages (54.323084ms)
+✔ admin may reject at any point and recover a rejected application (0.282458ms)
+﹣ canonical finance: forecast, recognition, claims, offsets, cash, expenses, credits, advance and private invoice (0.817458ms) # SKIP
+✔ money values use exact two-decimal normalization without floats (42.42575ms)
+✔ account numbers are masked for list responses (25.881125ms)
+✔ account numbers are encrypted at rest and can be revealed with the configured key (27.261167ms)
+✔ status derivation uses allocations and never treats proof upload as paid (30.354875ms)
+✔ duplicate proof hashes and transaction references are rejected server-side (1.554417ms)
+✔ verification creates exactly one allocation and one receipt per transaction (3.395917ms)
+✔ reversals preserve verified history instead of editing allocations (1.0015ms)
+✔ finance routes expose account lifecycle and proof review without registered-agent access (0.842375ms)
+✔ student payment UI manages the EMGS ledger without leaving the student (0.799708ms)
+✔ schema and migration enforce application ledger and idempotent active EMGS fee (1.27725ms)
+✔ EMGS routes remain finance-role protected and tenant context is server-derived (0.517625ms)
+✔ offer-letter upload preserves evidence without fabricating an admissions decision (0.442792ms)
+✔ frontend presents setup, postpone, and not-required decisions after offer upload (0.913791ms)
+﹣ canonical finance scenario and server approval, delegation, period and settlement controls (0.884833ms) # SKIP
+✔ finance dates reject impossible calendar dates instead of silently moving postings into another period (9.75775ms)
+✔ finance reporting days include the full Kuala Lumpur day and reject reversed periods (741.265334ms)
+MDAC eligibility tests passed
+✔ tests/mdac-eligibility.test.js (306.566875ms)
+20:29:05 [[31merror[39m]: Request failed
+▶ public multipart uploads reject failures and clean temporary files
+  ✔ accepted named fields reach validation and clean up after rejection (502.303375ms)
+20:29:06 [[31merror[39m]: Request failed
+  ✔ unexpected field removes previously completed disk uploads (17.295584ms)
+20:29:06 [[31merror[39m]: Request failed
+  ✔ duplicate named field enforces maxCount and removes the first file (68.584916ms)
+20:29:07 [[31merror[39m]: Request failed
+  ✔ oversized file returns 413 and removes partial disk content (895.369958ms)
+20:29:07 [[31merror[39m]: Request failed
+  ✔ missing multipart boundary is handled without terminating the server (16.681708ms)
+20:29:07 [[31merror[39m]: Request failed
+  ✔ truncated multipart removes completed and unfinished files (32.775708ms)
+20:29:07 [[31merror[39m]: Request failed
+  ✔ client disconnect removes an in-progress file and completed sibling (120.686792ms)
+  ✔ dest single upload preserves successful bytes and standard file metadata (32.769125ms)
+20:29:07 [[31merror[39m]: Request failed
+  ✔ dest single upload cleans truncated disk writes (114.342833ms)
+20:29:07 [[31merror[39m]: Request failed
+  ✔ fileFilter rejects unsupported MIME types before disk writes (9.858041ms)
+20:29:07 [[31merror[39m]: Request failed
+  ✔ real storage failure remains a server error (12.192417ms)
+✔ public multipart uploads reject failures and clean temporary files (5911.704125ms)
+✔ Offer Letter Issued subject and terminology are exact and safe (10.292916ms)
+✔ salutations use stored gender only and bold the complete salutation (586.812792ms)
+✔ approved offer email body is preserved and interpolated HTML is escaped (0.562292ms)
+✔ fallbacks and attachment filename are sanitized (0.373375ms)
+✔ attachment validation rejects unsafe files and blocks oversized PDFs (0.973375ms)
+✔ recipient authorization is tenant-scoped and Agent sharing requires explicit policy (3.315625ms)
+✔ delivery attaches the PDF, records provider ID, audits Agent sharing, and is idempotent (7.691625ms)
+✔ explicit Send Notification creates a new audited delivery attempt (1.917541ms)
+✔ secure token validates exact document and rejects expired, revoked, modified, and cross-tenant access (1.733167ms)
+✔ secure preview security headers and admin preview do not mint live tokens (1.229583ms)
+✔ cross-tenant/wrong-student document and unauthorized initiator prevent delivery (1.7455ms)
+✔ temporary failures are sanitized, logged, and safely retryable (2.17ms)
+✔ registered agent resource scope follows the linked active source agent (1.290041ms)
+✔ upload stores document without sending; protected send is a separate confirmation (6.234917ms)
+✔ Resend integration keeps credentials server-side and passes verified sender, Reply-To, and attachments (0.348542ms)
+✔ arrival tuition uses verified fee allocations, including reversals, instead of stale legacy status (424.898917ms)
+﹣ platform HTTP boundaries, submissions, document history and finance invariants (4.2415ms) # SKIP
+﹣ private fallback survives reload, concurrent sync uploads once; Drive missing-secret readiness (0.943333ms) # SKIP
+﹣ signed Resend events deduplicate, wait for acceptance identity, and do not regress delivered/bounced (0.160584ms) # SKIP
+✔ money values use exact two-decimal normalization without floats (2.414709ms)
+✔ acceptance example: RM26,000 payment with RM23,000 university payable and RM700 agent commission (84.593167ms)
+✔ gross revenue formula is amount received minus university payable minus direct cost (0.358583ms)
+✔ net revenue formula subtracts commission, incentive, other expense, and refund from gross (0.705959ms)
+✔ university payable exceeding amount received is rejected unless explicitly acknowledged as a loss (12.682875ms)
+✔ commission and expenses exceeding gross revenue are rejected unless explicitly acknowledged as a loss (0.407458ms)
+✔ percentage commission rate is applied against gross revenue, not amount received (0.908917ms)
+✔ revenue is idempotent per source transaction (one entry per sourceType+sourceId) (0.67375ms)
+✔ revenue calculation runs inside a Serializable transaction and writes an audit log entry (0.926667ms)
+✔ recording revenue requires the underlying payment to already be paid/verified (0.390167ms)
+✔ preview response never leaks raw BigInt cents (JSON.stringify cannot serialize BigInt) (0.740584ms)
+✔ preview works before the underlying payment is marked paid/verified (live breakdown modal) (0.5475ms)
+✔ only Tenant Admin (or Super Admin) can record or adjust revenue (3.602166ms)
+✔ existing verify()/markAsPaid() flows are called unmodified rather than reimplemented (0.486625ms)
+✔ routes are tenant-scoped and Staff/Agent do not reach admin-only aggregate endpoints without service-level checks (1.017583ms)
+✔ Staff and Agent scoping is derived server-side from assigned students, not client-supplied (0.273625ms)
+✔ field sanitization hides university payable, direct cost, and net revenue from non-admin viewers (0.197917ms)
+✔ staff/agent only see their own earning amount, not other earners' commission or incentive (0.218334ms)
+✔ agent-visible student names are masked, matching the existing commission module convention (0.171834ms)
+✔ schema stores money as Decimal, never Float, on the new revenue tables (0.325459ms)
+✔ every revenue record is tenant-scoped (1.443375ms)
+✔ the migration is additive only — no DROP, no column removal, no data rewrite (0.691ms)
+✔ auto-created commission/incentive lands as Pending and reuses the existing AgentCommission ledger (0.278208ms)
+﹣ provider recovery preserves private files and delivery identities (1.13125ms) # SKIP
+✔ legacy registration rejects traversal, encoded traversal and symlink escapes (202.662ms)
+﹣ HTTP signup, approval and private files; dry-run migration preserves history and ownership (24.092ms) # SKIP
+✔ private upload removes its new durable copy after copyFile failure (4533.668ms)
+✔ private upload removes its new durable copy after chmod failure (8.665833ms)
+✔ private upload removes its new durable copy after readFile failure (8.332417ms)
+﹣ tenant create and logo replacement keep ownership atomic and clean only new uploads (0.347833ms) # SKIP
+✔ status email uses the responsive MashRoute design with dynamic details and CTA (75.268708ms)
+✔ status email escapes dynamic values and keeps a complete plain-text fallback (55.477667ms)
+✔ payment notifications use the event status instead of stale workflow status (0.511584ms)
+✔ EMGS progress emails are restricted to the requested milestone stages (0.549583ms)
+✔ tuition confirmation uses the canonical invoice ledger and durable event update (0.462875ms)
+✔ tuition workflow supports staff request and admin-only folio generation (5.961042ms)
+✔ admins can delete EMGS approval, eVAL approval, and eVisa workflow files (6.280167ms)
+✔ No SST preserves the entered amount (2.963209ms)
+✔ SST Included extracts tax deterministically (21.264167ms)
+✔ Add SST defaults to 6 percent (0.2165ms)
+✔ Custom SST uses the saved rate snapshot (0.171375ms)
+✔ money parsing rejects floating point precision beyond minor units (0.656792ms)
+✔ schema defines separate section, transaction and receipt statuses (0.651417ms)
+✔ Initial fees remain separate lines and Other sections are repeatable (0.603583ms)
+✔ verification requires explicit allocations and uses serializable isolation (0.28075ms)
+✔ proof and review states do not increase verified totals (0.270708ms)
+✔ routes enforce tenant context and block registered agents (0.666833ms)
+✔ migration creates tenant-scoped atomic financial numbering (0.555542ms)
+﹣ six-step student profile HTTP and persistence (1.197625ms) # SKIP
+✔ date-only validation rejects impossible/future dates and preserves UTC calendar dates (49.854042ms)
+✔ all address links are one-way, resolved from current sources without contact copying (36.255542ms)
+✔ numeric and original academic grades remain distinct with preserved precision (3.874458ms)
+✔ English types clear hidden values and pending results allow unknown data (3.641041ms)
+✔ optional contacts validate without assuming WhatsApp or changing existing legacy numbers (116.154167ms)
+✔ profile completion requires four uploaded groups and only the selected English evidence (1.269041ms)
+WhatsApp webhook route tests passed
+✔ tests/whatsapp-webhook.test.js (2830.186916ms)
+ℹ tests 118
+ℹ suites 0
+ℹ pass 108
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 10
+ℹ todo 0
+ℹ duration_ms 7363.579166
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated @humanwhocodes/config-array@0.13.0: Use @eslint/config-array instead
+npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated @humanwhocodes/object-schema@2.0.3: Use @eslint/object-schema instead
+npm warn deprecated recharts@2.15.4: 1.x and 2.x branches are no longer active. Bump to Recharts v3 to receive latest features and bugfixes. See https://github.com/recharts/recharts/wiki/3.0-migration-guide
+npm warn deprecated eslint@8.57.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+
+added 543 packages, and audited 544 packages in 14s
+
+138 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+> mashroute-frontend@1.0.0 lint
+> eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0
+
+
+> mashroute-frontend@1.0.0 build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 3435 modules transformed.
+rendering chunks...
+[plugin vite:reporter]
+(!) /private/tmp/mashroute-release-rehearsal/releases/review-2026-11-11/frontend/node_modules/@react-pdf/renderer/lib/react-pdf.browser.js is dynamically imported by /private/tmp/mashroute-release-rehearsal/releases/review-2026-11-11/frontend/src/components/loe/IIMATTemplate.jsx but also statically imported by /private/tmp/mashroute-release-rehearsal/releases/review-2026-11-11/frontend/src/components/loe/IIMATTemplate.jsx, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                                         1.14 kB │ gzip:   0.54 kB
+dist/assets/student-profile-BOYA3tVK.css               18.19 kB │ gzip:   3.56 kB
+dist/assets/ApplicationWorkspace-uLyT7B6y.css          24.22 kB │ gzip:   4.49 kB
+dist/assets/index-zrxdTyBa.css                         67.35 kB │ gzip:  12.89 kB
+dist/assets/StatusBadge-B_P1vfZv.js                     0.29 kB │ gzip:   0.23 kB
+dist/assets/SlidingTabIndicator-4bMHtGAr.js             0.31 kB │ gzip:   0.25 kB
+dist/assets/Tasks-1jLFMR-F.js                           0.36 kB │ gzip:   0.26 kB
+dist/assets/revenue-BHJlcK7a.js                         0.50 kB │ gzip:   0.34 kB
+dist/assets/input-BlTGJ3zl.js                           0.54 kB │ gzip:   0.35 kB
+dist/assets/chartTheme-BWDryX9Z.js                      0.65 kB │ gzip:   0.36 kB
+dist/assets/badge-Dupyrq3U.js                           0.74 kB │ gzip:   0.43 kB
+dist/assets/useScopedQuery-C5GQEnuY.js                  0.91 kB │ gzip:   0.46 kB
+dist/assets/PageHeader-C0ujnQbw.js                      0.96 kB │ gzip:   0.50 kB
+dist/assets/StudentAvatar-CouJc7sI.js                   0.99 kB │ gzip:   0.62 kB
+dist/assets/card-BZ-oZTHV.js                            1.04 kB │ gzip:   0.40 kB
+dist/assets/agentCategories-x3YJ70-z.js                 1.39 kB │ gzip:   0.74 kB
+dist/assets/StudentEvidencePicker-Bl1nUrtf.js           1.46 kB │ gzip:   0.79 kB
+dist/assets/ForgotPassword-CPWqPuaC.js                  2.22 kB │ gzip:   0.95 kB
+dist/assets/KPICard-DO2EAB7k.js                         2.27 kB │ gzip:   1.00 kB
+dist/assets/universityData-BkBWXbZq.js                  2.28 kB │ gzip:   0.99 kB
+dist/assets/DataTable-BUL1R3Qe.js                       2.60 kB │ gzip:   1.13 kB
+dist/assets/ResetPassword-CYrF3gmO.js                   2.70 kB │ gzip:   1.14 kB
+dist/assets/zod-D-Pjbben.js                             2.71 kB │ gzip:   1.05 kB
+dist/assets/RejectedAccount-DnKdFE6J.js                 2.74 kB │ gzip:   1.14 kB
+dist/assets/Login-CWeVnpS8.js                           2.86 kB │ gzip:   1.29 kB
+dist/assets/FinanceApprovalRequest-Dqpm5pqK.js          2.90 kB │ gzip:   1.41 kB
+dist/assets/Communications-DpVQbfdM.js                  3.05 kB │ gzip:   1.42 kB
+dist/assets/Students-Cha4xRdQ.js                        3.13 kB │ gzip:   1.39 kB
+dist/assets/PendingApproval-BTCuCA2U.js                 3.23 kB │ gzip:   1.27 kB
+dist/assets/AgentCommissionDashboard-DZ5vqyLf.js        3.73 kB │ gzip:   1.43 kB
+dist/assets/Agents-KYgRXX1d.js                          4.23 kB │ gzip:   1.73 kB
+dist/assets/SuperDashboard-BDnAd7DG.js                  4.55 kB │ gzip:   1.87 kB
+dist/assets/TasksPanel-CuajnRmv.js                      4.85 kB │ gzip:   1.91 kB
+dist/assets/TenantDetail-CCHefbV9.js                    5.64 kB │ gzip:   1.92 kB
+dist/assets/Analytics-D2HtAwH3.js                       5.74 kB │ gzip:   2.13 kB
+dist/assets/Tenants-vtUS4y-k.js                         5.80 kB │ gzip:   2.25 kB
+dist/assets/ActivityLog-lSpuVat5.js                     6.03 kB │ gzip:   2.25 kB
+dist/assets/Restore-7EImqq20.js                         6.11 kB │ gzip:   2.06 kB
+dist/assets/Applications-BIHdx7xR.js                    7.78 kB │ gzip:   2.84 kB
+dist/assets/CompanyApprovals-JtxyBdoh.js                9.69 kB │ gzip:   3.16 kB
+dist/assets/Users-Cmu22Ik-.js                          10.00 kB │ gzip:   3.15 kB
+dist/assets/Dashboard-ccogZSl1.js                      10.20 kB │ gzip:   3.42 kB
+dist/assets/ApplicationWorkspace-Djr2avd0.js           10.27 kB │ gzip:   3.08 kB
+dist/assets/TenantForm-DOfbg3mb.js                     11.54 kB │ gzip:   3.72 kB
+dist/assets/DocumentUploadSection-BPn9gFyk.js          11.92 kB │ gzip:   3.50 kB
+dist/assets/CompanySignup-CIFMBTNB.js                  14.34 kB │ gzip:   4.32 kB
+dist/assets/StudentDetail-BpeWyP7m.js                  14.38 kB │ gzip:   4.74 kB
+dist/assets/Landing-kDKcbCA-.js                        15.78 kB │ gzip:   4.13 kB
+dist/assets/IntakeManagement-BnGXTtiR.js               17.02 kB │ gzip:   5.14 kB
+dist/assets/Universities-B968ZawL.js                   17.70 kB │ gzip:   4.95 kB
+dist/assets/UniversityDetail-B8Y_ZuIg.js               19.18 kB │ gzip:   5.81 kB
+dist/assets/select-DHh5DmyQ.js                         21.74 kB │ gzip:   7.71 kB
+dist/assets/Settings-DZFSUV7O.js                       22.04 kB │ gzip:   6.58 kB
+dist/assets/ApplicationForm-Caeah9aK.js                22.63 kB │ gzip:   7.00 kB
+dist/assets/index-Cdsj5BeV.js                          27.49 kB │ gzip:  10.59 kB
+dist/assets/EducationEditor-DuDt6bQR.js                36.04 kB │ gzip:  11.82 kB
+dist/assets/ApplicationPaymentSections-vYq2ri1a.js     57.64 kB │ gzip:  13.86 kB
+dist/assets/Finance-gKKXUd9S.js                        71.96 kB │ gzip:  19.53 kB
+dist/assets/ApplicationDetail-1OtcSocr.js             103.83 kB │ gzip:  27.98 kB
+dist/assets/forms-anRDzuYc.js                         108.63 kB │ gzip:  33.44 kB
+dist/assets/ui-zblxIMal.js                            145.67 kB │ gzip:  48.45 kB
+dist/assets/vendor-CZ8K2fnB.js                        173.69 kB │ gzip:  57.41 kB
+dist/assets/StudentForm-DiSZwkJX.js                   216.75 kB │ gzip:  58.06 kB
+dist/assets/index-jSybmS3j.js                         257.86 kB │ gzip:  83.59 kB
+dist/assets/charts-BkLKUDi8.js                        431.68 kB │ gzip: 115.03 kB
+dist/assets/IIMATTemplate-BpYD5J52.js               1,469.61 kB │ gzip: 492.55 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 15.24s
+Build prepared. Production schema and services were not changed.

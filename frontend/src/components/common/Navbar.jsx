@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Bell, Search, Sun, Moon, ChevronDown, Menu } from "lucide-react";
+import { Bell, Sun, Moon, Menu } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuthStore } from "../../store/authStore";
 import { useUIStore } from "../../store/uiStore";
@@ -48,7 +48,7 @@ export default function Navbar({ onMenu }) {
   };
 
   return (
-    <header className="flex h-16 items-center justify-between border-b border-border bg-card px-3 sm:px-6">
+    <header className="portal-toolbar flex h-16 items-center justify-between border-b border-border bg-card px-3 sm:px-6">
       <Button
         variant="ghost"
         size="icon"
@@ -58,14 +58,9 @@ export default function Navbar({ onMenu }) {
       >
         <Menu className="h-5 w-5" />
       </Button>
-      {/* Search */}
-      <div className="relative hidden sm:block">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-          type="text"
-          placeholder="Search..."
-          className="h-9 w-64 rounded-lg border border-input bg-background pl-9 pr-4 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-        />
+      <div className="ml-2 min-w-0 sm:ml-0">
+        <p data-testid="active-role" className="text-xs font-semibold capitalize text-foreground">{user?.role?.toLowerCase().replaceAll('_', ' ')}</p>
+        <p className="hidden max-w-[30vw] truncate text-xs text-muted-foreground sm:block">{user?.tenant?.name || 'Platform workspace'}</p>
       </div>
 
       <div className="flex items-center gap-2 ml-auto">
@@ -91,6 +86,8 @@ export default function Navbar({ onMenu }) {
             size="icon"
             className="relative h-9 w-9"
             aria-label="Notifications"
+            aria-expanded={showNotifications}
+            aria-controls="workspace-notifications"
             onClick={() => setShowNotifications(!showNotifications)}
           >
             <Bell className="h-4 w-4" />
@@ -112,7 +109,8 @@ export default function Navbar({ onMenu }) {
                   initial={{ opacity: 0, y: 8, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                  className="absolute right-0 top-full mt-2 w-80 z-50 rounded-xl border border-border bg-card shadow-premium overflow-hidden"
+                  id="workspace-notifications"
+                  className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] z-50 rounded-xl border border-border bg-card shadow-premium overflow-hidden"
                 >
                   <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                     <h3 className="text-sm font-semibold">Notifications</h3>
@@ -132,10 +130,10 @@ export default function Navbar({ onMenu }) {
                       </p>
                     ) : (
                       notifications.slice(0, 10).map((n) => (
-                        <div
+                        <button
                           key={n.id}
                           onClick={() => !n.isRead && handleMarkRead(n.id)}
-                          className={`flex gap-3 px-4 py-3 text-sm transition-colors hover:bg-accent cursor-pointer border-b border-border last:border-0 ${!n.isRead ? "bg-primary/5" : ""}`}
+                          className={`flex w-full gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-accent cursor-pointer border-b border-border last:border-0 ${!n.isRead ? "bg-primary/5" : ""}`}
                         >
                           {!n.isRead && (
                             <div className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-primary" />
@@ -149,7 +147,7 @@ export default function Navbar({ onMenu }) {
                               {timeAgo(n.createdAt)}
                             </p>
                           </div>
-                        </div>
+                        </button>
                       ))
                     )}
                   </div>

@@ -1,0 +1,15 @@
+Reviewed source manifest verified.
+{"node":"v24.12.0","persistentStorage":true,"outboundPaused":true,"notice":"Operator must verify the existing payment-account encryption key and restore evidence. No secret has been replaced."}
+
+> mashroute-backend@1.0.0 prisma:deploy
+> prisma migrate deploy
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "mashroute_finance_restored_1794395154589", schema "public" at "127.0.0.1:55439"
+
+26 migrations found in prisma/migrations
+
+Error: P3005
+
+The database schema is not empty. Read more about how to baseline an existing production database: https://pris.ly/d/migrate-baseline

@@ -1,0 +1,19 @@
+
+Running 6 tests using 1 worker
+
+(node:14928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [desktop] › tests/finance.spec.js:28:1 › finance navigation, reports, keyboard dialog, integration diagnostics and responsive layout (2.9s)
+  ✓  2 [desktop] › tests/finance.spec.js:113:1 › rocket respects reduced motion and finance retains data during refresh (795ms)
+  ✓  3 [desktop] › tests/finance.spec.js:143:1 › a committed finance request with a lost response reconciles without posting twice (2.0s)
+(node:14955) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14955) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  4 [mobile] › tests/finance.spec.js:28:1 › finance navigation, reports, keyboard dialog, integration diagnostics and responsive layout (3.0s)
+  ✓  5 [mobile] › tests/finance.spec.js:113:1 › rocket respects reduced motion and finance retains data during refresh (722ms)
+  ✓  6 [mobile] › tests/finance.spec.js:143:1 › a committed finance request with a lost response reconciles without posting twice (1.7s)
+
+  6 passed (12.0s)

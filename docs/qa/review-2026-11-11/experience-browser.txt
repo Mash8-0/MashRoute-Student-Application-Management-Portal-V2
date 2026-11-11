@@ -1,0 +1,190 @@
+
+> mashroute-frontend@1.0.0 test:experience
+> playwright test --config playwright.experience.config.js
+
+
+Running 12 tests using 1 worker
+
+(node:8359) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8359) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/experience.spec.js:47:1 › slow student requests show a table skeleton and clear when real rows arrive (3.5s)
+  ✓   2 [desktop] › tests/experience.spec.js:84:1 › request indicator settles after concurrent success, failure, and cancellation (2.4s)
+  ✓   3 [desktop] › tests/experience.spec.js:146:1 › reduced motion keeps loading visible without looping animations (4.2s)
+  ✘   4 [desktop] › tests/experience.spec.js:187:1 › primary workspace routes render without page errors (19.1s)
+(node:9000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   5 [desktop] › tests/experience.spec.js:226:1 › saving feedback stays active until the student draft is persisted (5.2s)
+  ✘   6 [desktop] › tests/experience.spec.js:265:1 › finance tabs keep pending data distinct from empty results (6.0s)
+(node:9367) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9367) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   7 [mobile] › tests/experience.spec.js:47:1 › slow student requests show a table skeleton and clear when real rows arrive (3.8s)
+  ✓   8 [mobile] › tests/experience.spec.js:84:1 › request indicator settles after concurrent success, failure, and cancellation (3.7s)
+  ✓   9 [mobile] › tests/experience.spec.js:146:1 › reduced motion keeps loading visible without looping animations (3.2s)
+  ✘  10 [mobile] › tests/experience.spec.js:187:1 › primary workspace routes render without page errors (17.7s)
+(node:9866) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9866) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  11 [mobile] › tests/experience.spec.js:226:1 › saving feedback stays active until the student draft is persisted (4.8s)
+  ✘  12 [mobile] › tests/experience.spec.js:265:1 › finance tabs keep pending data distinct from empty results (7.6s)
+
+
+  1) [desktop] › tests/experience.spec.js:187:1 › primary workspace routes render without page errors
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 3[39m
+
+    [32m- Array [][39m
+    [31m+ Array [[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+ ][39m
+
+      221 |     ).toBeFalsy();
+      222 |   }
+    > 223 |   expect(errors).toEqual([]);
+          |                  ^
+      224 | });
+      225 |
+      226 | test("saving feedback stays active until the student draft is persisted", async ({
+        at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/experience.spec.js:223:18
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/experience-primary-workspa-7fd5f--render-without-page-errors-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/experience-primary-workspa-7fd5f--render-without-page-errors-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/experience-primary-workspa-7fd5f--render-without-page-errors-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/experience-primary-workspa-7fd5f--render-without-page-errors-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › tests/experience.spec.js:265:1 › finance tabs keep pending data distinct from empty results
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 7[39m
+
+    [32m- Array [][39m
+    [31m+ Array [[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+ ][39m
+
+      319 |     ).toBeFalsy();
+      320 |   }
+    > 321 |   expect(failures).toEqual([]);
+          |                    ^
+      322 | });
+      323 |
+        at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/experience.spec.js:321:20
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/experience-finance-tabs-ke-0d3c9-distinct-from-empty-results-desktop/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/experience-finance-tabs-ke-0d3c9-distinct-from-empty-results-desktop/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/experience-finance-tabs-ke-0d3c9-distinct-from-empty-results-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/experience-finance-tabs-ke-0d3c9-distinct-from-empty-results-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [mobile] › tests/experience.spec.js:187:1 › primary workspace routes render without page errors
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 3[39m
+
+    [32m- Array [][39m
+    [31m+ Array [[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+ ][39m
+
+      221 |     ).toBeFalsy();
+      222 |   }
+    > 223 |   expect(errors).toEqual([]);
+          |                  ^
+      224 | });
+      225 |
+      226 | test("saving feedback stays active until the student draft is persisted", async ({
+        at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/experience.spec.js:223:18
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/experience-primary-workspa-7fd5f--render-without-page-errors-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/experience-primary-workspa-7fd5f--render-without-page-errors-mobile/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/experience-primary-workspa-7fd5f--render-without-page-errors-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/experience-primary-workspa-7fd5f--render-without-page-errors-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [mobile] › tests/experience.spec.js:265:1 › finance tabs keep pending data distinct from empty results
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 8[39m
+
+    [32m- Array [][39m
+    [31m+ Array [[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+   "500 /api/v1/finance/ledger/workspace",[39m
+    [31m+ ][39m
+
+      319 |     ).toBeFalsy();
+      320 |   }
+    > 321 |   expect(failures).toEqual([]);
+          |                    ^
+      322 | });
+      323 |
+        at /Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests/experience.spec.js:321:20
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/experience-finance-tabs-ke-0d3c9-distinct-from-empty-results-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/experience-finance-tabs-ke-0d3c9-distinct-from-empty-results-mobile/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/experience-finance-tabs-ke-0d3c9-distinct-from-empty-results-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/experience-finance-tabs-ke-0d3c9-distinct-from-empty-results-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [desktop] › tests/experience.spec.js:187:1 › primary workspace routes render without page errors
+    [desktop] › tests/experience.spec.js:265:1 › finance tabs keep pending data distinct from empty results
+    [mobile] › tests/experience.spec.js:187:1 › primary workspace routes render without page errors
+    [mobile] › tests/experience.spec.js:265:1 › finance tabs keep pending data distinct from empty results
+  8 passed (1.6m)

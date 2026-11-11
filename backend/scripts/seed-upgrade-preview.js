@@ -47,6 +47,15 @@ async function main() {
       },
       update: { password },
     });
+  await prisma.user.upsert({
+    where: { email: 'superadmin@mashroute.example' },
+    create: {
+      email: 'superadmin@mashroute.example', password,
+      firstName: 'Platform', lastName: 'Preview',
+      role: 'SUPER_ADMIN', isActive: true,
+    },
+    update: { password },
+  });
   const agent = await prisma.agent.upsert({
     where: { id: "preview-source-agency" },
     create: {
@@ -199,7 +208,7 @@ async function main() {
     update: {},
   });
   console.log(
-    "Synthetic preview prepared. Accounts: admin@mashroute.example, staff@mashroute.example, agent@mashroute.example. Password: MashRoutePreview!2026",
+    "Synthetic preview prepared. Accounts: admin@mashroute.example, staff@mashroute.example, agent@mashroute.example, superadmin@mashroute.example. Password: MashRoutePreview!2026",
   );
 }
 main()

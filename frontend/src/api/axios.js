@@ -91,7 +91,7 @@ api.interceptors.response.use(
         const current = useAuthStore.getState();
         if (current.user?.id === session.user?.id && current.user?.tenantId === session.user?.tenantId) {
           current.logout();
-          window.location.assign('/login');
+          window.location.assign('/login?session=expired');
         }
         return Promise.reject(refreshErr);
       } finally {

@@ -1,0 +1,185 @@
+{
+  "base": "http://127.0.0.1:5199",
+  "student": "preview-student",
+  "application": "preview-application-1",
+  "theme": "light",
+  "capturedAt": "2026-11-11T17:25:08.156Z",
+  "pages": [
+    {
+      "name": "01-home",
+      "size": "desktop",
+      "route": "/",
+      "expected": "/",
+      "h1": "Run your study-abroad agency on one platform",
+      "role": "guest",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "02-login",
+      "size": "desktop",
+      "route": "/login",
+      "expected": "/login",
+      "h1": null,
+      "role": "guest",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": false
+    },
+    {
+      "name": "03-dashboard",
+      "size": "desktop",
+      "route": "/dashboard",
+      "expected": "/dashboard",
+      "h1": "Good morning, MashRoute — Synthetic Preview",
+      "role": "tenant admin",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "04-finance",
+      "size": "desktop",
+      "route": "/finance",
+      "expected": "/finance",
+      "h1": "Finance",
+      "role": "tenant admin",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "05-student-profile",
+      "size": "desktop",
+      "route": "/students/preview-student",
+      "expected": "/students/preview-student",
+      "h1": "Alex Morgan (Synthetic)",
+      "role": "tenant admin",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "06a-applications-list",
+      "size": "desktop",
+      "route": "/applications",
+      "expected": "/applications",
+      "h1": "Applications",
+      "role": "tenant admin",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "06b-application-form",
+      "size": "desktop",
+      "route": "/applications/new",
+      "expected": "/applications/new",
+      "h1": "New Application",
+      "role": "tenant admin",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "06c-application-detail",
+      "size": "desktop",
+      "route": "/applications/preview-application-1",
+      "expected": "/applications/preview-application-1",
+      "h1": "Alex Morgan (Synthetic)",
+      "role": "tenant admin",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "01-home",
+      "size": "phone",
+      "route": "/",
+      "expected": "/",
+      "h1": "Run your study-abroad agency on one platform",
+      "role": "guest",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "02-login",
+      "size": "phone",
+      "route": "/login",
+      "expected": "/login",
+      "h1": null,
+      "role": "guest",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": false
+    },
+    {
+      "name": "03-dashboard",
+      "size": "phone",
+      "route": "/dashboard",
+      "expected": "/dashboard",
+      "h1": "Good morning, MashRoute — Synthetic Preview",
+      "role": "tenant admin",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "04-finance",
+      "size": "phone",
+      "route": "/finance",
+      "expected": "/finance",
+      "h1": "Finance",
+      "role": "tenant admin",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "05-student-profile",
+      "size": "phone",
+      "route": "/students/preview-student",
+      "expected": "/students/preview-student",
+      "h1": "Alex Morgan (Synthetic)",
+      "role": "tenant admin",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "06a-applications-list",
+      "size": "phone",
+      "route": "/applications",
+      "expected": "/applications",
+      "h1": "Applications",
+      "role": "tenant admin",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "06b-application-form",
+      "size": "phone",
+      "route": "/applications/new",
+      "expected": "/applications/new",
+      "h1": "New Application",
+      "role": "tenant admin",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    },
+    {
+      "name": "06c-application-detail",
+      "size": "phone",
+      "route": "/applications/preview-application-1",
+      "expected": "/applications/preview-application-1",
+      "h1": "Alex Morgan (Synthetic)",
+      "role": "tenant admin",
+      "theme": "light",
+      "pageErrors": 0,
+      "verified": true
+    }
+  ]
+}

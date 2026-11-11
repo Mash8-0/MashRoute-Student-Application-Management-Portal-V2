@@ -5,6 +5,7 @@ const Communications = lazyPage(() => import('./pages/shared/Communications'));
 const Tasks = lazyPage(() => import('./pages/shared/Tasks'));
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
+import { roleHome } from './lib/roleHome';
 
 // Layouts
 import AuthLayout from './layouts/AuthLayout';
@@ -71,12 +72,7 @@ function ProtectedRoute({ children, roles }) {
 // Redirect to role-appropriate dashboard (or pending/rejected screen)
 function RoleRedirect() {
   const { user } = useAuthStore();
-  if (!user) return <Navigate to="/login" replace />;
-  const gated = statusRedirect(user);
-  if (gated) return <Navigate to={gated} replace />;
-  if (user.role === 'SUPER_ADMIN') return <Navigate to="/super-admin" replace />;
-  if (user.role === 'REGISTERED_AGENT') return <Navigate to="/agent/commissions" replace />;
-  return <Navigate to="/dashboard" replace />;
+  return <Navigate to={roleHome(user)} replace />;
 }
 
 // Standalone screen accessible only to authenticated users with a given tenant status.

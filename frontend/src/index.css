@@ -42,9 +42,17 @@
     --brand-gradient: linear-gradient(135deg, #00D4FF 0%, #5B7FFF 55%, #8B4FE8 100%);
 
     --radius: 0.625rem;
+
+    /* Solid navy statement surface (Finance summary, Login brand panel). Text on it is always solid. */
+    --navy: 222 52% 13%;
+    --on-navy: 210 40% 98%;
+    --on-navy-muted: 218 30% 78%;
+    --on-navy-accent: 216 100% 88%;
+    --navy-line: 231 60% 70%;
   }
 
   .dark {
+    --navy: 224 48% 17%;
     --finance-link: 231 85% 76%;
     color-scheme: dark;
     --background: 222 47% 7%;
@@ -113,6 +121,24 @@
   .route-accent {
     background-image: var(--brand-gradient);
     height: 3px;
+  }
+
+  .navy-surface {
+    position: relative;
+    background: hsl(var(--navy));
+    color: hsl(var(--on-navy));
+    border: 1px solid hsl(var(--navy-line) / 0.22);
+  }
+  .navy-surface .on-navy-muted { color: hsl(var(--on-navy-muted)); }
+  .navy-surface .on-navy-link { color: hsl(var(--on-navy-accent)); }
+  .navy-surface :focus-visible { outline-color: hsl(var(--on-navy-accent)); }
+  /* The brand gradient appears once on a statement: a 3px accent on its top edge. */
+  .navy-accent::before {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--brand-gradient);
+    content: '';
   }
 
   .financial-value {
@@ -372,3 +398,7 @@
   .finance-cash-panel { break-inside: avoid; box-shadow: none; }
   button, [role="dialog"] { print-color-adjust: exact; }
 }
+
+/* A route drawn once on Home. Reduced motion shows the finished route at once (see styles/motion.css). */
+@keyframes route-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.route-draw { transform-origin: left center; animation: route-draw 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }

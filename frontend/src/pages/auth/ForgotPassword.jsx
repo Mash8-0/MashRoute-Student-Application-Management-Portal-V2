@@ -3,80 +3,54 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Loader2, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, MailCheck } from 'lucide-react';
 import { authAPI } from '../../api/endpoints';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import Field from '../../components/ui/Field';
 
-const schema = z.object({
-  email: z.string().email('Enter a valid email'),
-});
+const schema = z.object({ email: z.string().trim().min(1, 'Enter your email address').email('Enter a valid email address') });
 
 export default function ForgotPassword() {
-  const [sent, setSent] = useState(false);
+  const [sentTo, setSentTo] = useState(null);
+  const [failure, setFailure] = useState(null);
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema), defaultValues: { email: '' } });
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
-    resolver: zodResolver(schema),
-  });
-
-  const onSubmit = async (data) => {
-    try {
-      await authAPI.forgotPassword(data.email);
-      setSent(true);
-    } catch {
-      setSent(true); // Always show success to prevent enumeration
+  // The server answers the same way whether or not the address exists, so success is always shown as "if an account exists".
+  // Real transport failures are still reported, so nobody waits for an email that was never requested.
+  const onSubmit = async ({ email }) => {
+    setFailure(null);
+    try { await authAPI.forgotPassword(email); setSentTo(email); }
+    catch (error) {
+      setFailure(!error.response ? 'MashRoute could not be reached. Check your connection, then send the link again.'
+        : error.response.status === 429 ? 'Too many requests. Wait a minute, then try again.' : 'The reset link could not be requested. Try again in a moment.');
     }
   };
 
-  if (sent) {
-    return (
-      <div className="space-y-4 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15">
-          <CheckCircle2 className="h-6 w-6 text-emerald-500" />
-        </div>
-        <div>
-          <h2 className="text-xl font-bold text-foreground">Check your email</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            If that email exists, we've sent a password reset link.
-          </p>
-        </div>
-        <Link to="/login">
-          <Button variant="outline" className="mt-4">
-            <ArrowLeft className="h-4 w-4" />
-            Back to login
-          </Button>
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-foreground">Reset password</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Enter your email and we'll send a reset link</p>
-      </div>
-
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground/80">Email address</label>
-          <Input
-            {...register('email')}
-            type="email"
-            placeholder="you@company.com"
-          />
-          {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
-        </div>
-
-        <Button type="submit" disabled={isSubmitting} className="w-full">
-          {isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending...</> : 'Send reset link'}
-        </Button>
-      </form>
-
-      <Link to="/login" className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Back to login
-      </Link>
+  if (sentTo) return <div className="space-y-5" data-testid="reset-sent">
+    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"><MailCheck size={22} aria-hidden="true" /></span>
+    <div role="status">
+      <h1 className="text-2xl font-bold tracking-tight">Check your email</h1>
+      <p className="mt-2 break-words text-sm leading-6 text-muted-foreground">If an account exists for <strong className="font-semibold text-foreground">{sentTo}</strong>, a password reset link is on its way. It can take a few minutes.</p>
     </div>
-  );
+    <div className="flex flex-wrap gap-2">
+      <Button asChild variant="outline"><Link to="/login"><ArrowLeft size={16} aria-hidden="true" />Back to sign in</Link></Button>
+      <Button variant="ghost" onClick={() => setSentTo(null)}>Use a different email</Button>
+    </div>
+  </div>;
+
+  return <div className="space-y-6">
+    <div>
+      <h1 className="text-2xl font-bold tracking-tight">Reset your password</h1>
+      <p className="mt-1 text-sm text-muted-foreground">Enter your email and we will send a reset link.</p>
+    </div>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+      <Field label="Email address" error={errors.email?.message}>
+        {(a11y) => <Input {...a11y} {...register('email')} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@company.com" className="h-11" />}
+      </Field>
+      {failure && <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/5 px-3 py-3 text-sm font-medium text-red-700 dark:text-red-300"><AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{failure}</p>}
+      <Button type="submit" loading={isSubmitting} loadingText="Sending…" className="h-11 w-full text-[15px]">Send reset link</Button>
+    </form>
+    <Link to="/login" className="inline-flex items-center gap-1.5 rounded text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft size={14} aria-hidden="true" />Back to sign in</Link>
+  </div>;
 }

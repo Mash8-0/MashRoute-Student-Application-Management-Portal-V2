@@ -65,13 +65,23 @@ export const getInitials = (name) => {
     .toUpperCase();
 };
 
-export const getStatusColor = (status) => {
-  if (['COMPLETED', 'ACCEPTED', 'PAID', 'VERIFIED', 'ACTIVE', 'SETTLED', 'LOE_APPROVED', 'EMGS_APPROVED', 'EVAL_APPROVED', 'VISA_APPROVED'].includes(status)) return 'bg-success/10 text-success';
-  if (['REJECTED', 'OVERDUE', 'FAILED', 'EXPIRED', 'SUSPENDED'].includes(status)) return 'bg-destructive/10 text-destructive';
-  if (['PENDING', 'AWAITING_VERIFICATION', 'AWAITING_OFFER_LETTER', 'PAYMENT_PENDING', 'LOE_PROCESSING', 'PARTIAL', 'PROOF_UPLOADED', 'UNDER_REVIEW', 'UNDER_VERIFICATION', 'PARTIALLY_PAID'].includes(status)) return 'bg-warning/10 text-warning';
-  if (['DRAFT', 'CANCELLED', 'NOT_CONFIGURED'].includes(status)) return 'bg-muted text-muted-foreground';
-  return 'bg-primary/10 text-primary';
+// Emerald = verified / settled, amber = pending / due soon, red = overdue / failed, neutral = draft or closed, indigo = in progress.
+// Every badge also carries words (and an icon in StatusBadge), so colour is never the only signal.
+const TONES = {
+  success: /^(COMPLETED|ACCEPTED|PAID|FULLY_PAID|VERIFIED|PAYMENT_VERIFIED|ACTIVE|SETTLED|APPROVED|ISSUED|REGISTERED|ARRIVAL_COMPLETED|EVISA_APPROVED|[A-Z]+_APPROVED)$/,
+  danger: /^(REJECTED|OVERDUE|FAILED|EXPIRED|SUSPENDED|DECLINED|DISPUTED|REVERSED)$/,
+  warning: /^(PENDING|PARTIAL|PARTIALLY_PAID|PARTIALLY_APPROVED|PROOF_UPLOADED|UNDER_REVIEW|UNDER_VERIFICATION|PAYMENT_PENDING|PAYMENT_PENDING_VERIFICATION|LOE_PROCESSING|ON_HOLD|PAUSED|AWAITING_[A-Z_]+)$/,
+  neutral: /^(DRAFT|CANCELLED|NOT_CONFIGURED|NOT_REQUIRED|WITHDRAWN|ARCHIVED|INACTIVE|REFUNDED)$/,
 };
+export const getStatusTone = (status) => Object.entries(TONES).find(([, pattern]) => pattern.test(String(status)))?.[0] ?? 'info';
+const TONE_CLASS = {
+  success: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  warning: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  danger: 'bg-red-500/10 text-red-700 dark:text-red-300',
+  neutral: 'bg-muted text-slate-600 dark:text-slate-300',
+  info: 'bg-primary/10 text-primary dark:text-indigo-200',
+};
+export const getStatusColor = (status) => TONE_CLASS[getStatusTone(status)];
 
 export const getPriorityColor = (priority) => ({
   LOW: 'text-muted-foreground',

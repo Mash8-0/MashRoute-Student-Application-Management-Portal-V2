@@ -3,7 +3,14 @@ const ApiResponse = require('../utils/apiResponse');
 const prisma = require('../config/database');
 const { Prisma } = require('@prisma/client');
 
-const authenticate = async (req, res, next) => {
+// A company that is still awaiting approval (or was not approved) can sign in, but may only reach the two routes that let it
+// see its own status and sign out. Everything else keeps requiring an ACTIVE company.
+const GATED_MESSAGE = {
+  PENDING: 'Your company is awaiting approval',
+  REJECTED: 'Your company request was not approved',
+};
+
+const build = ({ allowGated }) => async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -33,7 +40,8 @@ const authenticate = async (req, res, next) => {
     if (!user) return ApiResponse.unauthorized(res, 'User not found');
     if (!user.isActive) return ApiResponse.unauthorized(res, 'Account deactivated');
     if (user.tenantId && user.tenant?.status !== 'ACTIVE') {
-      return ApiResponse.forbidden(res, 'Tenant account is suspended');
+      const gated = GATED_MESSAGE[user.tenant?.status];
+      if (!(allowGated && gated)) return ApiResponse.forbidden(res, gated || 'Tenant account is suspended');
     }
 
     req.user = user;
@@ -55,6 +63,9 @@ const authenticate = async (req, res, next) => {
   }
 };
 
+const authenticate = build({ allowGated: false });
+const authenticateAllowGated = build({ allowGated: true });
+
 const authorize = (...roles) => {
   return (req, res, next) => {
     if (!req.user) return ApiResponse.unauthorized(res);
@@ -65,4 +76,4 @@ const authorize = (...roles) => {
   };
 };
 
-module.exports = { authenticate, authorize };
+module.exports = { authenticate, authenticateAllowGated, authorize };

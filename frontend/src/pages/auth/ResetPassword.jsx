@@ -2,96 +2,54 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertCircle } from 'lucide-react';
 import { authAPI } from '../../api/endpoints';
-import { toast } from '../../components/ui/toast';
 import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
+import { PasswordInput } from '../../components/ui/PasswordInput';
+import Field from '../../components/ui/Field';
 
 const schema = z.object({
-  password: z
-    .string()
-    .min(8, 'At least 8 characters')
-    .regex(/[A-Z]/, 'Needs uppercase letter')
-    .regex(/[a-z]/, 'Needs lowercase letter')
-    .regex(/[0-9]/, 'Needs a number')
-    .regex(/[@$!%*?&]/, 'Needs a special character'),
-  confirmPassword: z.string(),
-}).refine((d) => d.password === d.confirmPassword, {
-  message: "Passwords don't match",
-  path: ['confirmPassword'],
-});
+  password: z.string().min(8, 'Use at least 8 characters').regex(/[A-Z]/, 'Add an uppercase letter').regex(/[a-z]/, 'Add a lowercase letter').regex(/[0-9]/, 'Add a number').regex(/[@$!%*?&]/, 'Add a special character (@ $ ! % * ? &)'),
+  confirmPassword: z.string().min(1, 'Repeat the new password'),
+}).refine((value) => value.password === value.confirmPassword, { message: 'The two passwords do not match', path: ['confirmPassword'] });
 
 export default function ResetPassword() {
-  const [showPassword, setShowPassword] = useState(false);
-  const [searchParams] = useSearchParams();
+  const [params] = useSearchParams();
   const navigate = useNavigate();
-  const token = searchParams.get('token');
+  const token = params.get('token');
+  const [failure, setFailure] = useState(null);
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema), defaultValues: { password: '', confirmPassword: '' } });
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
-    resolver: zodResolver(schema),
-  });
-
-  const onSubmit = async (data) => {
-    try {
-      await authAPI.resetPassword({ token, password: data.password });
-      toast.success('Password reset successfully');
-      navigate('/login');
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Reset failed. Link may have expired.');
+  const onSubmit = async ({ password }) => {
+    setFailure(null);
+    try { await authAPI.resetPassword({ token, password }); navigate('/login?reset=success', { replace: true }); }
+    catch (error) {
+      const status = error.response?.status;
+      setFailure({ expired: status === 400, text: !error.response ? 'MashRoute could not be reached. Check your connection, then try again.'
+        : status === 400 ? 'This reset link is invalid or has expired.' : 'The password could not be reset. Try again in a moment.' });
     }
   };
 
-  if (!token) {
-    return (
-      <div className="text-center space-y-4">
-        <p className="text-muted-foreground">Invalid reset link.</p>
-        <Link to="/forgot-password" className="text-primary text-sm hover:underline">Request new link</Link>
-      </div>
-    );
-  }
+  if (!token) return <div className="space-y-4">
+    <h1 className="text-2xl font-bold tracking-tight">This reset link is incomplete</h1>
+    <p className="text-sm text-muted-foreground">Open the link from your email again, or request a new one.</p>
+    <Button asChild><Link to="/forgot-password">Request a new link</Link></Button>
+  </div>;
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-foreground">Set new password</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Choose a strong password for your account</p>
-      </div>
-
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground/80">New password</label>
-          <div className="relative">
-            <Input
-              {...register('password')}
-              type={showPassword ? 'text' : 'password'}
-              className="pr-10"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-          {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground/80">Confirm password</label>
-          <Input
-            {...register('confirmPassword')}
-            type="password"
-          />
-          {errors.confirmPassword && <p className="text-xs text-destructive">{errors.confirmPassword.message}</p>}
-        </div>
-
-        <Button type="submit" disabled={isSubmitting} className="w-full">
-          {isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Resetting...</> : 'Reset password'}
-        </Button>
-      </form>
+  return <div className="space-y-6">
+    <div>
+      <h1 className="text-2xl font-bold tracking-tight">Choose a new password</h1>
+      <p className="mt-1 text-sm text-muted-foreground">Use at least 8 characters with upper and lower case, a number and a special character.</p>
     </div>
-  );
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+      <Field label="New password" error={errors.password?.message}>{(a11y) => <PasswordInput {...a11y} {...register('password')} autoComplete="new-password" className="h-11" />}</Field>
+      <Field label="Confirm new password" error={errors.confirmPassword?.message}>{(a11y) => <PasswordInput {...a11y} {...register('confirmPassword')} autoComplete="new-password" className="h-11" />}</Field>
+      {failure && <div role="alert" className="space-y-2 rounded-lg border border-red-500/40 bg-red-500/5 px-3 py-3 text-sm">
+        <p className="flex items-start gap-2 font-medium text-red-700 dark:text-red-300"><AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{failure.text}</p>
+        {failure.expired && <p className="pl-6"><Link to="/forgot-password" className="font-medium text-primary underline-offset-4 hover:underline dark:text-indigo-300">Request a new reset link</Link></p>}
+      </div>}
+      <Button type="submit" loading={isSubmitting} loadingText="Saving…" className="h-11 w-full text-[15px]">Reset password</Button>
+    </form>
+  </div>;
 }

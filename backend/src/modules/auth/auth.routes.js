@@ -2,7 +2,7 @@ const express = require('express');
 const { body } = require('express-validator');
 const router = express.Router();
 const controller = require('./auth.controller');
-const { authenticate } = require('../../middleware/auth.middleware');
+const { authenticate, authenticateAllowGated } = require('../../middleware/auth.middleware');
 const validate = require('../../middleware/validate.middleware');
 
 const loginValidation = [
@@ -45,7 +45,8 @@ const changePasswordValidation = [
 
 router.post('/login', loginValidation, validate, controller.login);
 router.post('/refresh', controller.refresh);
-router.post('/logout', authenticate, controller.logout);
+router.post('/logout', authenticateAllowGated, controller.logout);
+router.get('/status', authenticateAllowGated, controller.companyStatus);
 router.post('/forgot-password', forgotValidation, validate, controller.forgotPassword);
 router.post('/reset-password', resetValidation, validate, controller.resetPassword);
 router.post('/change-password', authenticate, changePasswordValidation, validate, controller.changePassword);

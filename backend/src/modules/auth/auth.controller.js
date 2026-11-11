@@ -65,9 +65,13 @@ const getProfile = asyncHandler(async (req, res) => {
   return ApiResponse.success(res, user);
 });
 
+const companyStatus = asyncHandler(async (req, res) => {
+  return ApiResponse.success(res, await authService.companyStatus(req.user));
+});
+
 const updateProfile = asyncHandler(async (req, res) => {
   const user = await authService.updateProfile(req.user.id, req.body);
   return ApiResponse.success(res, user, 'Profile updated');
 });
 
-module.exports = { login, refresh, logout, forgotPassword, resetPassword, changePassword, getProfile, updateProfile };
+module.exports = { login, refresh, logout, forgotPassword, resetPassword, changePassword, getProfile, updateProfile, companyStatus };

@@ -170,6 +170,13 @@ class AuthService {
     return user;
   }
 
+  // The signed-in company's approval state. Platform users have no company. Rejection reasons are only returned to their own company.
+  async companyStatus(user) {
+    if (!user.tenantId) return { tenant: null };
+    const tenant = await prisma.tenant.findUnique({ where: { id: user.tenantId }, select: { id: true, name: true, status: true, rejectionReason: true } });
+    return { tenant };
+  }
+
   async updateProfile(userId, data) {
     const { firstName, lastName, phone, avatar } = data;
     return prisma.user.update({

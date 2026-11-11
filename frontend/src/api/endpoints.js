@@ -9,6 +9,8 @@ export const authAPI = {
   resetPassword: (data) => api.post('/auth/reset-password', data),
   changePassword: (data) => api.post('/auth/change-password', data),
   getProfile: () => api.get('/auth/me'),
+  // A company still awaiting approval (or not approved) may call this and /auth/logout only.
+  companyStatus: () => api.get('/auth/status'),
   updateProfile: (data) => api.patch('/auth/me', data),
 };
 

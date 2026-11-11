@@ -1,74 +1,49 @@
-import { Outlet } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { Link, Outlet } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { Toaster } from '../components/ui/toast';
 import ThemeToggle from '../components/common/ThemeToggle';
+import RouteLine from '../components/brand/RouteLine';
+
+function WordmarkText({ onNavy = false }) {
+  return <>
+    <img src="/logo-icon.png" alt="" className="h-10 w-10 shrink-0 object-contain" />
+    <span className="flex flex-col gap-1">
+      <span className="brand-wordmark text-lg font-extrabold leading-none tracking-tight">MashRoute</span>
+      <span className={`brand-wordmark text-[9px] font-semibold uppercase leading-none tracking-[0.18em] ${onNavy ? 'opacity-90' : 'opacity-70'}`}>Student Application Management</span>
+    </span>
+  </>;
+}
+const Wordmark = () => <Link to="/" aria-label="MashRoute home" className="inline-flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"><WordmarkText /></Link>;
+
+// Sign-in, recovery and company-status screens share one frame: a quiet single column for the form, and on wide screens
+// a narrow navy panel showing the journey, complete. On phones the form comes first.
+export function AuthShell({ children, wide = false }) {
+  return <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[minmax(320px,26rem)_minmax(0,1fr)]">
+    <a href="#main-content" className="skip-link sr-only fixed left-3 top-3 z-[200] rounded-lg bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only">Skip to main content</a>
+    <aside aria-hidden="true" className="navy-surface navy-accent hidden flex-col justify-between overflow-hidden rounded-none border-0 p-10 lg:flex">
+      <div className="flex items-center gap-3"><WordmarkText onNavy /></div>
+      <div>
+        <RouteLine complete onNavy size="sm" label="Journey from application to arrival, complete" />
+        <h2 className="mt-10 text-2xl font-semibold leading-snug tracking-tight">From first enquiry to arrival, in one place.</h2>
+        <p className="on-navy-muted mt-3 text-sm leading-6">Counsellors, admins and agents work from the same application record.</p>
+      </div>
+      <p className="on-navy-muted text-xs">© {new Date().getFullYear()} MashRoute</p>
+    </aside>
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex items-center justify-between gap-3 p-4 sm:p-6">
+        <div className="lg:hidden"><Wordmark /></div>
+        <Link to="/" className="hidden items-center gap-1.5 rounded text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex"><ArrowLeft size={14} aria-hidden="true" />MashRoute home</Link>
+        <ThemeToggle />
+      </header>
+      <main id="main-content" tabIndex={-1} className={`mx-auto flex w-full flex-1 flex-col justify-center px-4 pb-12 outline-none sm:px-6 ${wide ? 'max-w-md' : 'max-w-sm'}`}>
+        {children}
+      </main>
+      <p className="px-4 pb-6 text-center text-xs text-muted-foreground lg:hidden">© {new Date().getFullYear()} MashRoute</p>
+    </div>
+    <Toaster />
+  </div>;
+}
 
 export default function AuthLayout() {
-  return (
-    <div className="relative flex min-h-screen items-center justify-center bg-background p-4">
-      {/* Background pattern */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-40 -top-40 h-80 w-80 rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute -bottom-40 -right-40 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl" />
-        <div className="absolute left-1/2 top-1/2 h-60 w-60 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-3xl" />
-      </div>
-
-      {/* Theme toggle */}
-      <div className="absolute right-4 top-4 z-10">
-        <ThemeToggle />
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-        className="relative w-full max-w-lg"
-      >
-        {/* Single card: logo + form together */}
-        <div className="rounded-3xl border border-border bg-card px-8 py-10 shadow-premium sm:px-12 sm:py-12">
-          {/* Logo */}
-          <div className="mb-9 flex flex-col items-center gap-1 text-center">
-            <img
-              src="/logo-icon.png"
-              alt="MashRoute"
-              className="h-28 w-28 flex-shrink-0 object-contain"
-            />
-            <div className="flex flex-col items-center gap-1.5">
-              <span
-                className="text-3xl font-extrabold leading-none tracking-tight"
-                style={{
-                  background: 'var(--brand-gradient)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                }}
-              >
-                MashRoute
-              </span>
-              <span
-                className="text-[10px] font-semibold leading-none tracking-[0.22em] uppercase"
-                style={{
-                  background: 'var(--brand-gradient)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                  opacity: 0.75,
-                }}
-              >
-                Student Application Management Portal
-              </span>
-            </div>
-          </div>
-
-          <Outlet />
-        </div>
-
-        <p className="mt-6 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} MashRoute. All rights reserved.
-        </p>
-      </motion.div>
-
-      <Toaster />
-    </div>
-  );
+  return <AuthShell><Outlet /></AuthShell>;
 }

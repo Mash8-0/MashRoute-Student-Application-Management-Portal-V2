@@ -9,6 +9,7 @@ const Input = React.forwardRef(({ className, type, ...props }, ref) => (
       'ring-offset-background placeholder:text-muted-foreground',
       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
       'disabled:cursor-not-allowed disabled:opacity-50 transition-colors',
+      'aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus-visible:ring-red-500',
       className
     )}
     ref={ref}

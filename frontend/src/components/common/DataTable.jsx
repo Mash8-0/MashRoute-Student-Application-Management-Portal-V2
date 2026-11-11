@@ -1,4 +1,3 @@
-import { motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Inbox } from "lucide-react";
 import { Skeleton, Spinner } from "../ui/loading";
 import { Button } from "../ui/button";
@@ -13,8 +12,6 @@ export default function DataTable({
   emptyMessage = "No results found",
   onRowClick,
 }) {
-  const reducedMotion = useReducedMotion();
-
   return (
     <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">
       {loading && (
@@ -77,14 +74,8 @@ export default function DataTable({
               </tr>
             ) : (
               data.map((row, i) => (
-                <motion.tr
+                <tr
                   key={row.id || i}
-                  initial={reducedMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{
-                    duration: reducedMotion ? 0 : 0.18,
-                    delay: reducedMotion ? 0 : Math.min(i, 5) * 0.025,
-                  }}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   className={cn(
                     "group transition-colors hover:bg-muted/30",
@@ -104,7 +95,7 @@ export default function DataTable({
                         : (row[col.key] ?? "—")}
                     </td>
                   ))}
-                </motion.tr>
+                </tr>
               ))
             )}
           </tbody>

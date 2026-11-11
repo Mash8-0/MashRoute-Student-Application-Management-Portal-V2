@@ -205,16 +205,16 @@
 .application-timeline > li { position: relative; display: flex; gap: 12px; padding-bottom: 24px; color: var(--profile-muted); }
 .application-timeline > li:last-child { padding-bottom: 0; }
 .application-timeline > li:not(:last-child)::before { content: ''; position: absolute; left: 13px; width: 2px; top: 34px; bottom: 6px; background: var(--profile-line); }
-.application-timeline > li.is-complete::before { background: color-mix(in srgb, var(--profile-accent) 45%, transparent); }
+.application-timeline > li.is-complete::before { background: var(--profile-accent); }
 .timeline-dot { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--profile-line); border-radius: 50%; flex-shrink: 0; background: var(--profile-surface); }
 .application-timeline > li.is-complete, .application-timeline > li.is-current { color: var(--profile-accent); }
 .is-complete > .timeline-dot { background: var(--profile-accent); border-color: var(--profile-accent); color: var(--profile-surface); }
-.is-current > .timeline-dot { border: 2px solid var(--profile-accent); box-shadow: 0 0 0 4px var(--profile-accent-soft); }
+.is-current > .timeline-dot { border: 2px solid transparent; background: linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box, var(--brand-gradient) border-box; box-shadow: 0 0 0 4px var(--profile-accent-soft); }
 .is-current > .timeline-dot > span { width: 9px; height: 9px; border-radius: 50%; background: var(--profile-accent); }
 .application-timeline strong { display: block; font-weight: 550; font-size: 12px; padding-top: 4px; line-height: 1.7; }
-.application-timeline small { display: block; margin-top: 2px; font-size: 10px; color: var(--profile-muted); }
+.application-timeline small { display: block; margin-top: 2px; font-size: 11px; color: var(--profile-muted); font-variant-numeric: tabular-nums; }
 .workflow-document-checks { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 9px; }
-.workflow-document-checks li { display: flex; gap: 7px; font-size: 10px; color: var(--profile-muted); line-height: 1.5; }
+.workflow-document-checks li { display: flex; gap: 7px; font-size: 11px; color: var(--profile-muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
 .workflow-document-checks li > span { flex-shrink: 0; padding-top: 1px; }
 .workflow-document-checks .is-saved { color: var(--profile-accent); }
 .emgs-progress-ring { position: relative; width: 180px; height: 180px; margin: 24px auto 18px; }

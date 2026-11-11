@@ -87,7 +87,7 @@ export const agentCommissionAPI = {
 
 // ─── Applications ─────────────────────────────────────────────────────────────
 export const applicationAPI = {
-  list: (params) => api.get('/applications', { params }),
+  list: (params, config) => api.get('/applications', { params, ...config }),
   listDeleted: (params) => api.get('/applications/deleted', { params }),
   create: (data) => api.post('/applications', data),
   get: (id) => api.get(`/applications/${id}`),

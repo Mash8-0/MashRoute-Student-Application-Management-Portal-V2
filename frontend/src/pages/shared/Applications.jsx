@@ -1,229 +1,141 @@
-import { applicationStageLabel } from '../../lib/applicationFlow';
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Search, RefreshCw, Wifi, ArrowUpRight, FolderOpen, X } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, FolderOpen, Plus, RefreshCw, Search, SearchX, X } from 'lucide-react';
 import { applicationAPI } from '../../api/endpoints';
-import { WorkspaceHeader } from '../../components/workspace/ApplicationWorkspace';
-import DataTable from '../../components/common/DataTable';
+import { useAuthStore } from '../../store/authStore';
+import { useScopedQuery } from '../../hooks/useScopedQuery';
+import { useQueryParams } from '../../hooks/useQueryParams';
+import { useOpenRecord, useRestoreOnReturn } from '../../hooks/useReturnToList';
+import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
+import RecordLink from '../../components/common/RecordLink';
+import EmptyState from '../../components/common/EmptyState';
+import ErrorState from '../../components/common/ErrorState';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import { Skeleton, Spinner } from '../../components/ui/loading';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
-import { useAuthStore } from '../../store/authStore';
-import { formatDate, formatStatusLabel, APPLICATION_STATUSES, getPriorityColor } from '../../lib/utils';
+import { applicationStageLabel } from '../../lib/applicationFlow';
+import { APPLICATION_STATUSES, cn, formatDate, formatStatusLabel } from '../../lib/utils';
+
+// Search first: find an application by student, passport or reference, narrow it by stage, open it. Search, stage and page live in the
+// address, so Back from a record returns to the same results, scroll position and row. "No applications yet" and "No matches" are
+// different situations and say different things.
+const PAGE_SIZE = 15;
+const PRIORITY = { HIGH: ['High priority', 'bg-amber-500/10 text-amber-700 dark:text-amber-300'], URGENT: ['Urgent', 'bg-red-500/10 text-red-700 dark:text-red-300'] };
+
+const Priority = ({ value }) => PRIORITY[value] ? <span className={cn('inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold', PRIORITY[value][1])}>{PRIORITY[value][0]}</span> : null;
+const detailLine = (application) => [application.program || 'Course not selected', application.intake || application.intakeYear || 'Intake pending'].join(' · ');
 
 export default function Applications() {
-  const [applications, setApplications] = useState([]);
-  const [pagination, setPagination] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const requestId = useRef(0);
-  const [error, setError] = useState('');
-  // Allow deep-linking a status filter from the dashboard (e.g. /applications?status=COMPLETED)
-  const statusFilter = searchParams.get('status') || 'all';
-  const setStatusFilter = (value) => { setPage(1); setSearchParams(prev => { const next = new URLSearchParams(prev); value === 'all' ? next.delete('status') : next.set('status', value); return next; }); };
-  useEffect(() => { const timer = setTimeout(() => { setDebouncedSearch(search); setPage(1); }, 300); return () => clearTimeout(timer); }, [search]);
-  const [liveUpdate, setLiveUpdate] = useState(false);
-  const navigate = useNavigate();
-  const { user } = useAuthStore();
-
+  const user = useAuthStore((state) => state.user);
+  const [params, update] = useQueryParams();
+  const openRecord = useOpenRecord();
+  const q = params.get('q') || '';
+  const status = params.get('status') || 'all';
+  const page = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1);
   const canCreate = ['TENANT_ADMIN', 'STAFF', 'REGISTERED_AGENT', 'SUPER_ADMIN'].includes(user?.role);
 
-  const fetchApplications = useCallback(async (silent = false) => {
-    const currentRequest = ++requestId.current;
-    if (!silent) setLoading(true);
-    setError('');
-    try {
-      const params = { page, limit: 15, search: debouncedSearch || undefined, status: statusFilter !== 'all' ? statusFilter : undefined };
-      const res = await applicationAPI.list(params);
-      if (currentRequest !== requestId.current) return;
-      setApplications(res.data.data || []);
-      setPagination(res.data.pagination);
-    } catch {
-      if (currentRequest === requestId.current) setError('Applications could not be loaded. Please try again.');
-    } finally {
-      if (currentRequest === requestId.current) setLoading(false);
-    }
-  }, [page, debouncedSearch, statusFilter]);
-
-  useEffect(() => { fetchApplications(); }, [fetchApplications]);
-  useEffect(() => () => { requestId.current += 1; }, []);
-
-  // Live socket events — refresh list silently when status changes or new app arrives
+  // What is typed follows into the address after a short pause; Back and Clear filters flow the other way.
+  const [typed, setTyped] = useState(q);
+  useEffect(() => { setTyped(q); }, [q]);
   useEffect(() => {
-    let liveTimer;
-    const handleStatusChange = () => {
-      setLiveUpdate(true);
-      fetchApplications(true);
-      clearTimeout(liveTimer);
-      liveTimer = setTimeout(() => setLiveUpdate(false), 2000);
-    };
-    window.addEventListener('mashroute:statusChanged', handleStatusChange);
-    window.addEventListener('mashroute:applicationCreated', handleStatusChange);
-    return () => {
-      clearTimeout(liveTimer);
-      window.removeEventListener('mashroute:statusChanged', handleStatusChange);
-      window.removeEventListener('mashroute:applicationCreated', handleStatusChange);
-    };
-  }, [fetchApplications]);
+    if (typed.trim() === q) return undefined;
+    const timer = setTimeout(() => update({ q: typed.trim() || null, page: null }), 300);
+    return () => clearTimeout(timer);
+  }, [typed, q, update]);
 
-  const columns = [
-    {
-      key: 'referenceNo',
-      label: 'Reference',
-      render: (val) => <span className="font-mono text-xs font-semibold text-primary">{val}</span>,
-    },
-    {
-      key: 'student',
-      label: 'Student',
-      render: (val) => (
-        <div>
-          <p className="text-sm font-medium">{val?.fullName}</p>
-          <p className="text-xs text-muted-foreground">{val?.nationality}</p>
-        </div>
-      ),
-    },
-    {
-      key: 'university',
-      label: 'University',
-      render: (val) => (
-        <div>
-          <p className="text-sm">{val?.name || '—'}</p>
-          <p className="text-xs text-muted-foreground">{val?.country || ''}</p>
-        </div>
-      ),
-    },
-    {
-      key: 'program',
-      label: 'Program',
-      render: (val, row) => (
-        <div>
-          <p className="text-sm">{val || '—'}</p>
-          <p className="text-xs text-muted-foreground">{row.campus || row.intakeRecord?.campusName || row.campusCode || ''}</p>
-        </div>
-      ),
-    },
-    {
-      key: 'intake',
-      label: 'Intake',
-      render: (val, row) => <span className="text-sm">{val || row.intakeYear || '—'}</span>,
-    },
-    {
-      key: 'status',
-      label: 'Status',
-      render: (val, row) => (
-        <div className="flex flex-col gap-1">
-          <StatusBadge status={val} label={applicationStageLabel(row)} />
-        </div>
-      ),
-    },
-    {
-      key: 'priority',
-      label: 'Priority',
-      render: (val) => (
-        <span className={`text-xs font-semibold ${getPriorityColor(val)}`}>{val}</span>
-      ),
-    },
-    {
-      key: 'agent',
-      label: 'Agent',
-      render: (val) => val
-        ? <span className="text-sm">{val.firstName} {val.lastName}</span>
-        : <span className="text-xs text-muted-foreground">—</span>,
-    },
-    {
-      key: 'createdAt',
-      label: 'Created',
-      render: (val) => <span className="text-xs text-muted-foreground">{formatDate(val)}</span>,
-    },
-    {
-      key: 'id',
-      label: '',
-      render: (val) => (
-        <Button variant="ghost" size="sm" onClick={() => navigate(`/applications/${val}`)} className="text-xs">
-          View
-        </Button>
-      ),
-    },
-  ];
+  const fetchList = useCallback((signal) => applicationAPI.list({ page, limit: PAGE_SIZE, search: q || undefined, status: status !== 'all' ? status : undefined }, { signal })
+    .then((response) => ({ rows: response.data.data || [], pagination: response.data.pagination })), [page, q, status]);
+  const { data, error, loading, updating, reload } = useScopedQuery(`applications:${user?.tenantId}:${user?.id}:${q}:${status}:${page}`, fetchList, { cache: true });
+  useRestoreOnReturn(!!data);
 
-  return (
-    <div className="application-workspace profile-components">
-      <WorkspaceHeader
-        title="Applications"
-        description="Track every application from admin review through university, payment, EMGS and arrival."
-        actions={
-          <div className="flex items-center gap-2">
-            {liveUpdate && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700"
-              >
-                <Wifi className="h-3 w-3" />
-                Live update
-              </motion.div>
-            )}
-            {canCreate && (
-              <Button onClick={() => navigate('/applications/new')}>
-                <Plus className="h-4 w-4" />
-                New Application
-              </Button>
-            )}
-          </div>
-        }
-      />
+  const [liveUpdate, setLiveUpdate] = useState(false);
+  useEffect(() => {
+    let timer;
+    const refresh = () => { setLiveUpdate(true); reload(); clearTimeout(timer); timer = setTimeout(() => setLiveUpdate(false), 2500); };
+    window.addEventListener('mashroute:statusChanged', refresh);
+    window.addEventListener('mashroute:applicationCreated', refresh);
+    return () => { clearTimeout(timer); window.removeEventListener('mashroute:statusChanged', refresh); window.removeEventListener('mashroute:applicationCreated', refresh); };
+  }, [reload]);
 
-      <div className="application-filter-bar">
-        <div className="relative flex-1 min-w-48 max-w-lg">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            aria-label="Search applications" placeholder="Search by student, passport, or reference…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9"
-          />
-        </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger aria-label="Application status" className="w-48 h-10">
-            <SelectValue placeholder="All statuses" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            {['DRAFT', ...APPLICATION_STATUSES].map((s) => (
-              <SelectItem key={s} value={s}>{s === 'DRAFT' ? 'Draft' : formatStatusLabel(s)}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button variant="outline" size="sm" onClick={() => fetchApplications()} disabled={loading} className="h-10">
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
+  const rows = data?.rows || [];
+  const pagination = data?.pagination;
+  const filtered = !!q || status !== 'all';
+  const clear = () => { setTyped(''); update({ q: null, status: null, page: null }); };
+  const open = (application) => openRecord(`/applications/${application.id}`, { focusKey: `app:${application.id}`, from: 'Applications' });
+  const link = (application, children, className) => <RecordLink to={`/applications/${application.id}`} data-focus-key={`app:${application.id}`} onOpen={() => open(application)} className={className}>{children}</RecordLink>;
+  const from = pagination ? (pagination.page - 1) * PAGE_SIZE + 1 : 0;
+  const summary = useMemo(() => pagination ? (pagination.total === 0 ? '0 applications' : `${from}–${from + rows.length - 1} of ${pagination.total}`) : '—', [pagination, from, rows.length]);
+
+  return <div className="space-y-5">
+    <PageHeader title="Applications" description="Track every application from admin review through university, payment, EMGS and arrival."
+      actions={canCreate && <Button asChild><Link to="/applications/new"><Plus className="h-4 w-4" aria-hidden="true" />New Application</Link></Button>} />
+
+    <div className="flex flex-wrap items-center gap-2" role="search">
+      <div className="relative min-w-48 max-w-lg flex-1">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input aria-label="Search applications" placeholder="Search by student, passport, or reference…" value={typed} onChange={(event) => setTyped(event.target.value)} className="h-10 pl-9" />
       </div>
-
-      {(search || statusFilter !== 'all') && <div className="mb-4 flex items-center gap-3 text-xs text-muted-foreground"><span>Filtered results</span><Button variant="ghost" size="sm" onClick={() => { setSearch(''); setStatusFilter('all'); }}><X size={13} /> Clear filters</Button></div>}
-      <div className="application-list-caption"><strong>Application records <span className="ml-2 text-xs font-normal text-muted-foreground">{pagination?.total ?? '—'}</span></strong><span>Open a record to continue its journey</span></div>
-      {error && <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"><span>{error}</span><Button variant="outline" size="sm" onClick={() => fetchApplications()}>Try again</Button></div>}
-      <div className={loading ? '' : 'application-desktop-records'}><DataTable
-        columns={columns}
-        data={applications}
-        loading={loading}
-        pagination={pagination}
-        onPageChange={setPage}
-        emptyMessage={error ? "Application records are unavailable." : search || statusFilter !== 'all' ? "No matching applications. Try another search or clear the filters." : "No applications yet. Create a draft to begin."}
-      /></div>
-      {!loading && <div className="application-mobile-records">{applications.map(app => <article key={app.id} className="application-mobile-record">
-        <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-[11px] font-semibold text-primary">{app.referenceNo}</span><StatusBadge status={app.status} label={applicationStageLabel(app)} /></div>
-        <h3>{app.student?.fullName || 'Student application'}</h3><p>{app.university?.name || 'University not selected'}</p><p>{app.program || 'Course not selected'} · {app.intake || app.intakeYear || 'Intake pending'}</p>
-        <div className="mt-4 flex items-center justify-between border-t border-border pt-3"><span className="text-[11px] text-muted-foreground">{formatDate(app.createdAt)}</span><Button variant="ghost" size="sm" onClick={() => navigate(`/applications/${app.id}`)}>Open application <ArrowUpRight size={14} /></Button></div>
-      </article>)}
-      {!applications.length && <div className="application-empty"><FolderOpen size={30} /><h3>{error ? 'Records unavailable' : 'No applications found'}</h3><p>{error ? 'Use Try again above to reload.' : 'Create a new application or adjust your search and filters.'}</p></div>}
-      {pagination?.totalPages > 1 && <div className="flex items-center justify-between gap-3"><Button variant="outline" size="sm" onClick={() => setPage(page - 1)} disabled={!pagination.hasPrevPage}>Previous</Button><span className="text-xs">Page {pagination.page} of {pagination.totalPages}</span><Button variant="outline" size="sm" onClick={() => setPage(page + 1)} disabled={!pagination.hasNextPage}>Next</Button></div>}
-      </div>}
+      <Select value={status} onValueChange={(value) => update({ status: value === 'all' ? null : value, page: null })}>
+        <SelectTrigger aria-label="Application status" className="h-10 w-48"><SelectValue placeholder="All statuses" /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All statuses</SelectItem>
+          {['DRAFT', ...APPLICATION_STATUSES].map((value) => <SelectItem key={value} value={value}>{value === 'DRAFT' ? 'Draft' : formatStatusLabel(value)}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <Button variant="outline" size="sm" onClick={() => reload()} disabled={loading || updating} className="h-10"><RefreshCw className={cn('h-3.5 w-3.5', (loading || updating) && 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />Refresh</Button>
     </div>
-  );
+
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <strong className="font-semibold">{filtered ? 'Matching applications' : 'Application records'}</strong>
+        <span className="tabular-nums text-muted-foreground" data-testid="application-count">{summary}</span>
+        {filtered && <Button variant="ghost" size="sm" onClick={clear} className="h-8"><X size={13} aria-hidden="true" />Clear filters</Button>}
+      </p>
+      <span role="status" className="text-xs text-muted-foreground">{liveUpdate ? 'List updated' : updating ? <span className="inline-flex items-center gap-1.5"><Spinner />Updating…</span> : rows.length > 0 ? 'Open a record to continue its journey' : ''}</span>
+    </div>
+
+    {error && !data ? <ErrorState title="Applications could not be loaded" message="Please try again." retryLabel="Try again" onRetry={reload} retrying={loading} />
+      : !data ? <div role="status" aria-label="Loading applications" className="space-y-2">{[0, 1, 2, 3, 4].map((row) => <Skeleton key={row} className="h-14 w-full rounded-xl" />)}</div>
+        : rows.length === 0 ? (filtered
+          ? <EmptyState icon={SearchX} title="No matches" description="No application matches this search and stage. Check the spelling, try a passport or reference number, or clear the filters." action={<Button variant="outline" size="sm" onClick={clear}>Clear filters</Button>} />
+          : <EmptyState icon={FolderOpen} title="No applications yet" description="Create a draft for a student to begin. It will appear here as it moves through each stage." action={canCreate ? <Button asChild size="sm"><Link to="/applications/new">New Application</Link></Button> : null} />)
+          : <>
+            {error && <ErrorState compact title="Could not refresh the list" message="Showing the last results." retryLabel="Try again" onRetry={reload} retrying={loading} />}
+            <div className="hidden overflow-hidden rounded-xl border border-border bg-card shadow-card md:block" data-testid="applications-table">
+              <table className="w-full text-sm">
+                <caption className="sr-only">Applications</caption>
+                <thead><tr className="border-b border-border bg-muted/30 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {['Reference', 'Student', 'University', 'Programme and intake', 'Stage', 'Handled by', 'Created'].map((heading) => <th key={heading} scope="col" className="whitespace-nowrap px-4 py-3">{heading}</th>)}
+                </tr></thead>
+                <tbody className="divide-y divide-border">
+                  {rows.map((application) => <tr key={application.id} className="transition-colors hover:bg-muted/30">
+                    <td className="whitespace-nowrap px-4 py-3">{link(application, application.referenceNo, 'font-mono text-xs font-semibold tabular-nums text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-indigo-300')}</td>
+                    <td className="px-4 py-3"><p className="break-words font-medium">{application.student?.fullName}</p><p className="text-xs text-muted-foreground">{application.student?.nationality}</p></td>
+                    <td className="px-4 py-3"><p>{application.university?.name || '—'}</p><p className="text-xs text-muted-foreground">{application.university?.country}</p></td>
+                    <td className="px-4 py-3"><p className="break-words">{application.program || '—'}</p><p className="text-xs text-muted-foreground">{[application.intake || application.intakeYear, application.campus || application.intakeRecord?.campusName || application.campusCode].filter(Boolean).join(' · ')}</p></td>
+                    <td className="px-4 py-3"><div className="flex flex-col items-start gap-1"><StatusBadge status={application.status} label={applicationStageLabel(application)} /><Priority value={application.priority} /></div></td>
+                    <td className="px-4 py-3">{application.agent ? `${application.agent.firstName} ${application.agent.lastName}` : <span className="text-muted-foreground">—</span>}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-muted-foreground">{formatDate(application.createdAt)}</td>
+                  </tr>)}
+                </tbody>
+              </table>
+            </div>
+            <ul className="space-y-3 md:hidden" data-testid="applications-cards">
+              {rows.map((application) => <li key={application.id}>{link(application, <>
+                <span className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-[11px] font-semibold tabular-nums text-primary dark:text-indigo-300">{application.referenceNo}</span><StatusBadge status={application.status} label={applicationStageLabel(application)} /></span>
+                <span className="mt-2 block break-words text-base font-semibold">{application.student?.fullName || 'Student application'}</span>
+                <span className="block break-words text-sm text-muted-foreground">{application.university?.name || 'University not selected'}</span>
+                <span className="block break-words text-sm text-muted-foreground">{detailLine(application)}</span>
+                <span className="mt-3 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground"><span className="tabular-nums">{formatDate(application.createdAt)}</span><Priority value={application.priority} /></span>
+              </>, 'block rounded-xl border border-border bg-card p-4 shadow-card outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring')}</li>)}
+            </ul>
+            {pagination?.totalPages > 1 && <nav aria-label="Application pages" className="flex items-center justify-between gap-3">
+              <Button variant="outline" size="sm" onClick={() => update({ page: page - 1 <= 1 ? null : page - 1 })} disabled={!pagination.hasPrevPage || loading} aria-label="Previous page"><ChevronLeft size={16} aria-hidden="true" /><span className="max-sm:sr-only">Previous</span></Button>
+              <span className="text-xs tabular-nums text-muted-foreground">Page {pagination.page} of {pagination.totalPages} · {pagination.total} total</span>
+              <Button variant="outline" size="sm" onClick={() => update({ page: page + 1 })} disabled={!pagination.hasNextPage || loading} aria-label="Next page"><span className="max-sm:sr-only">Next</span><ChevronRight size={16} aria-hidden="true" /></Button>
+            </nav>}
+          </>}
+  </div>;
 }

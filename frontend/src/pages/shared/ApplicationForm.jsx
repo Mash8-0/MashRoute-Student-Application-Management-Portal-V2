@@ -606,7 +606,7 @@ export default function ApplicationForm() {
                   </>
                 ) : (
                   <Field label="Program / Course" error={errors.program?.message}>
-                    <Input {...register('program')} placeholder={selectedUnivId ? 'No programs set for this university' : 'Select a university first'} />
+                    <Input {...register('program')} placeholder={selectedUnivId ? 'No programmes are set for this university. Type the course name' : 'Choose a university first, or type the course name'} />
                   </Field>
                 )}
 

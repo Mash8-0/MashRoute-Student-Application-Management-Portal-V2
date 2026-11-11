@@ -56,6 +56,10 @@ export function useRestoreOnReturn(ready) {
       main.scrollTop = restore.scrollTop;
       holdPosition(main, restore.scrollTop);
     }
-    if (restore.focusKey) document.querySelector(`[data-focus-key="${CSS.escape(restore.focusKey)}"]`)?.focus({ preventScroll: true });
+    if (restore.focusKey) {
+      // A list can hold a table and a phone layout at once; focus the one that is shown.
+      const matches = [...document.querySelectorAll(`[data-focus-key="${CSS.escape(restore.focusKey)}"]`)];
+      (matches.find((element) => element.getClientRects().length > 0) || matches[0])?.focus({ preventScroll: true });
+    }
   }, [ready, location.state]);
 }

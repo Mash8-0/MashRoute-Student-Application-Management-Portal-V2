@@ -6,7 +6,8 @@ export function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
-export const formatDate = (date, fmt = 'MMM d, yyyy') => {
+// Day first, month spelled out: unambiguous for every reader and the same everywhere in the portal (Finance uses it too).
+export const formatDate = (date, fmt = 'd MMM yyyy') => {
   if (!date) return '—';
   try {
     return format(typeof date === 'string' ? parseISO(date) : date, fmt);

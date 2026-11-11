@@ -1,4 +1,5 @@
 import { ArrowDownLeft, Banknote, Check, CheckCircle2, CornerDownRight, ExternalLink, FileCheck2, FileText, FolderOpen, TrendingUp } from 'lucide-react';
+import RecordLink from './RecordLink';
 import { Link } from 'react-router-dom';
 import { Button } from '../ui/button';
 import { cn } from '../../lib/utils';
@@ -94,7 +95,7 @@ export default function CommissionPanel({ item, contract, label, showReason = tr
       </section>
     </div>
     <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <Button variant="outline" size="sm" data-focus-key={focusKey} onClick={onOpenApplication}><ExternalLink size={14} aria-hidden="true" />Open application</Button>
+      <Button asChild variant="outline" size="sm"><RecordLink to={`/applications/${item.applicationId}`} data-focus-key={focusKey} onOpen={onOpenApplication}><ExternalLink size={14} aria-hidden="true" />Open application</RecordLink></Button>
       <Button asChild variant="ghost" size="sm"><Link to={`/applications/${item.applicationId}?tab=documents`}><FolderOpen size={14} aria-hidden="true" />Documents</Link></Button>
       <p className="text-xs text-muted-foreground">Back returns to this register with the same period, currency and open rows.</p>
     </div>

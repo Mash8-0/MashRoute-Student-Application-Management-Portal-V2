@@ -285,8 +285,7 @@ test("finance tabs keep pending data distinct from empty results", async ({
     },
   );
   try {
-    await page
-      .getByRole("button", { name: "Invoices/folios", exact: true })
+    await page.getByRole("navigation", { name: "Finance sections" }).getByRole("link", { name: "Invoices/folios", exact: true })
       .click();
     await expect(
       page.getByRole("status").filter({ hasText: "Loading invoices" }),
@@ -308,7 +307,7 @@ test("finance tabs keep pending data distinct from empty results", async ({
     "Reports",
     "Overview",
   ]) {
-    await page.getByRole("button", { name, exact: true }).click();
+    await page.getByRole("navigation", { name: "Finance sections" }).getByRole("link", { name, exact: true }).click();
     await expect(page.locator(".ui-skeleton")).toHaveCount(0);
     await expect.poll(() => inFlight.size).toBe(0);
     expect(

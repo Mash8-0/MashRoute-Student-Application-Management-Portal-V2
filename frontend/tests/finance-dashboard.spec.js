@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 
+import { setAuthInPage } from './auth-swap.js';
 import { actor, amount, json, metrics, money, permissions, reportFixture, signIn, synthetic, workspaceFixture, figure, financeTab, setFrom } from './finance-fixtures.js';
 
 async function assertLayout(page, info) {
@@ -12,7 +13,7 @@ async function assertLayout(page, info) {
   expect(await page.locator('main').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   const boxes = await balances.evaluateAll(elements => elements.map(element => ({ y: element.getBoundingClientRect().y, width: element.clientWidth, scroll: element.scrollWidth })));
   expect(boxes.every(box => box.scroll <= box.width + 1)).toBe(true);
-  const statement = await summary.getByTestId('finance-summary-netOperatingProfit').evaluate(element => ({ width: element.clientWidth, scroll: element.scrollWidth }));
+  const statement = await summary.getByTestId('finance-statement').evaluate(element => ({ width: element.clientWidth, scroll: element.scrollWidth }));
   expect(statement.scroll).toBeLessThanOrEqual(statement.width + 1);
   // Three balances share a row from the small breakpoint up and stack on a phone.
   if (info.project.name.startsWith('phone')) expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
@@ -259,10 +260,7 @@ test('needs-attention actions retain the source record and focus inside the next
   workspace.controls.permissions = ['READ'];
   workspace.needsAttention.pendingApprovals = [];
   await page.route('**/api/v1/finance/ledger/permissions', route => json(route, ['READ']));
-  await page.evaluate(async ({ value, url }) => {
-    const { useAuthStore } = await import(url);
-    useAuthStore.getState().setAuth(value, 'synthetic-read-token');
-  }, { value: actor('STAFF'), url: await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name).find(name => /\/src\/store\/authStore\.js/.test(name))) });
+  await setAuthInPage(page, actor('STAFF'), 'synthetic-read-token');
   await expect(page.getByTestId('active-role')).toHaveText('staff');
   await financeTab(page, 'Overview').click();
   await page.getByRole('region', { name: 'Needs attention', exact: true }).getByRole('button', { name: 'Unmatched payments', exact: true }).click();

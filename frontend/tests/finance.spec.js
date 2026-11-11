@@ -63,12 +63,11 @@ test('finance navigation, reports, keyboard dialog, integration diagnostics and 
   await expect(records).toBeVisible();
   for (const journal of report.journals.filter((row) => row.lines.some((line) => ['REVENUE_COMMISSION', 'REVENUE_FEE'].includes(line.account)))) {
     await expect(records).toContainText(journal.reference);
-    for (const line of journal.lines.filter((row) => ['REVENUE_COMMISSION', 'REVENUE_FEE'].includes(row.account))) await expect(records).toContainText(`Debit ${line.debit} · Credit ${line.credit} MYR`);
+    for (const line of journal.lines.filter((row) => ['REVENUE_COMMISSION', 'REVENUE_FEE'].includes(row.account))) await expect(records).toContainText(`Debit ${amount(line.debit)} · Credit ${amount(line.credit)} MYR`);
   }
   await page.screenshot({ path: `../docs/qa/finance-dashboard-2026-11-11/legacy-regressions/finance-revenue-records-${info.project.name}-dark.png`, fullPage: true, animations: 'disabled' });
   await page.keyboard.press('Escape');
-  await page
-    .getByRole('button', { name: 'University commissions/claims', exact: true })
+  await page.getByRole('navigation', { name: 'Finance sections' }).getByRole('link', { name: 'University commissions/claims', exact: true })
     .click();
   await expect(page.getByRole('heading', { name: 'Application commission schedule' })).toBeVisible();
   for (const theme of ['light', 'dark']) {
@@ -84,7 +83,7 @@ test('finance navigation, reports, keyboard dialog, integration diagnostics and 
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await page.getByRole('button', { name: 'Reports', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Finance sections' }).getByRole('link', { name: 'Reports', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Export PDF' })).toBeVisible();
   const csvResponse = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/finance/ledger/report.csv') && response.ok());
@@ -147,8 +146,7 @@ test('a committed finance request with a lost response reconciles without postin
   const name = `Browser reconciliation ${Date.now()}`;
   let posts = 0;
   await page.goto('/finance');
-  await page
-    .getByRole('button', { name: 'Accounts/reconciliation', exact: true })
+  await page.getByRole('navigation', { name: 'Finance sections' }).getByRole('link', { name: 'Accounts/reconciliation', exact: true })
     .click();
   await page
     .getByRole('button', { name: 'Add cash or bank account', exact: true })

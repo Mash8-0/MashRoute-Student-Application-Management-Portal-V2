@@ -759,13 +759,13 @@ function CompanyFinanceWorkspace({ section, actionSlot }) {
               const application = workspace.applications.find((a) => a.id === r.applicationId);
               const owing = Number(r.unbilledAmount) > 0 || Number(r.receivableAmount) > 0;
               return <LedgerRow key={r.id} title={r.label} amount={money(r.expectedAmount, r.currency)} status={r.recognitionState}
-                meta={[application?.referenceNo, application?.program, `Contract v${r.snapshot.version}`].filter(Boolean).join(' · ')}
+                meta={[application?.referenceNo, application?.program, r.snapshot?.version != null && `Contract v${r.snapshot.version}`].filter(Boolean).join(' · ')}
                 note={owing ? `${money(r.unbilledAmount, r.currency)} earned and not yet claimed · ${money(r.receivableAmount, r.currency)} claimed and unpaid` : undefined}
                 actions={<>
                   {quick('RECOGNIZE', { componentId: r.id, amount: r.expectedAmount })}
                   {!r.claimEligible && quick('CLAIM_ELIGIBILITY', { componentId: r.id })}
-                  {r.snapshot.term.settlementMethod === 'RETENTION' && quick('RETENTION', { componentId: r.id })}
-                  {r.snapshot.term.settlementMethod === 'RETENTION' && quick('LINK_RETAINED_INCOME', { componentId: r.id })}
+                  {r.snapshot?.term?.settlementMethod === 'RETENTION' && quick('RETENTION', { componentId: r.id })}
+                  {r.snapshot?.term?.settlementMethod === 'RETENTION' && quick('LINK_RETAINED_INCOME', { componentId: r.id })}
                   {quick('CREDIT_COMMISSION', { componentId: r.id })}
                 </>} />;
             })}

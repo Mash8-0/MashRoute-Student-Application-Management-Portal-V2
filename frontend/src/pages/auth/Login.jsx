@@ -19,15 +19,17 @@ const schema = z.object({
   password: z.string().min(1, 'Enter your password'),
 });
 
-// Each failure says what happened and what to do next. The server's wording is only used where it is already user-facing.
+// Each failure says what happened and what to do next. The server's own message is shown whenever it sends one for a rejected
+// sign-in (it is written for people, and may say more than "wrong password", for example that an account is deactivated); our
+// wording covers the cases where there is none, and the ones where the server can only say something technical.
 function describe(error) {
   const status = error.response?.status;
-  const message = error.response?.data?.message;
+  const message = String(error.response?.data?.message || '').trim();
   if (!error.response) return { kind: 'network', retry: true, text: navigator.onLine === false ? 'You are offline. Reconnect, then try again.' : 'MashRoute could not be reached. Check your connection, then try again.' };
-  if (status === 401 && /deactivated/i.test(message || '')) return { kind: 'blocked', text: 'This account has been deactivated. Ask your company administrator to restore access.' };
-  if (status === 401) return { kind: 'credentials', text: 'The email or password is not right. Check both and try again.' };
+  if (status === 401 && /deactivated/i.test(message)) return { kind: 'blocked', text: message };
+  if (status === 401) return { kind: 'credentials', text: message || 'The email or password is not right. Check both and try again.' };
   if (status === 403) return { kind: 'blocked', text: message || 'This account cannot sign in right now. Contact your company administrator.' };
-  if (status === 429) return { kind: 'rate', text: 'Too many sign-in attempts. Wait a minute, then try again.' };
+  if (status === 429) return { kind: 'rate', text: message || 'Too many sign-in attempts. Wait a minute, then try again.' };
   return { kind: 'server', retry: true, text: 'Sign-in could not be completed. Try again in a moment.' };
 }
 

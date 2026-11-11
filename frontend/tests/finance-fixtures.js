@@ -67,8 +67,8 @@ export async function synthetic(page, info, { workspace = workspaceFixture(), re
   });
 }
 
-// The statement's figures: profit is the hero, revenue and expenses sit beside it, the rest are balance cards.
-export const figure = (page, key) => key === 'netOperatingProfit' ? page.getByTestId('hero-profit') : page.getByTestId(`finance-summary-${key}`);
+// Each finance-summary-* wrapper holds exactly one figure: the hero profit, revenue and expenses beside it, or a balance card.
+export const figure = (page, key) => page.getByTestId(`finance-summary-${key}`);
 export const financeTab = (page, name) => page.getByRole('navigation', { name: 'Finance sections', exact: true }).getByRole('link', { name, exact: true });
 
 // Period switching: presets are always visible; exact dates live in the Custom form (the same `from` / `through` as before).

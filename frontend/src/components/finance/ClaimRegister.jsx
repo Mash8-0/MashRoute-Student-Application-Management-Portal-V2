@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useQueryParams } from '../../hooks/useQueryParams';
 import { ChevronDown } from 'lucide-react';
-import { Button } from '../ui/button';
+import { Button, buttonVariants } from '../ui/button';
+import RecordLink from './RecordLink';
 import { LoadingState } from '../ui/loading';
 import Expandable from '../ui/Expandable';
 import EmptyState from '../common/EmptyState';
@@ -61,7 +62,8 @@ export default function ClaimRegister({ workspace, state, currency, canAction, o
                 <p className="financial-value text-right text-sm font-semibold tabular-nums" data-testid="row-amount">{money(item.amount, item.currency)}</p>
                 <div className="col-span-2 min-w-0 space-y-1 text-xs text-muted-foreground sm:col-span-1">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <Button variant="link" className="h-auto p-0 text-xs font-medium" data-focus-key={`row:${item.componentId}`} onClick={() => openRecord(`/applications/${item.applicationId}`, { focusKey: `row:${item.componentId}`, from: 'Ready to claim' })}>{reference(item)}</Button>
+                    <RecordLink to={`/applications/${item.applicationId}`} data-focus-key={`row:${item.componentId}`} className={cn(buttonVariants({ variant: 'link' }), 'h-auto p-0 text-xs font-medium')}
+                      onOpen={() => openRecord(`/applications/${item.applicationId}`, { focusKey: `row:${item.componentId}`, from: 'Ready to claim' })}>{reference(item)}</RecordLink>
                     <span aria-hidden="true" className="max-sm:hidden">·</span>
                     <span className="min-w-0 max-sm:basis-full sm:contents"><span className="break-words">{item.componentLabel || 'University commission'}</span></span>
                     {summary.partial && <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">Partial</span>}

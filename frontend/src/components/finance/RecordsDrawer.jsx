@@ -3,7 +3,7 @@ import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Drawer from '../ui/Drawer';
 import { recognizedExpenses } from '../../lib/financeDashboard';
-import { decimalAmount, financeDate, minorUnits, money, plural } from '../../lib/financeFormat';
+import { amountOnly, decimalAmount, financeDate, minorUnits, money, plural } from '../../lib/financeFormat';
 
 // The posted records behind a headline figure. Each line's effect on the figure is shown, and the total is compared with the
 // figure on the page, so a total can always be traced and checked.
@@ -63,7 +63,7 @@ export default function RecordsDrawer({ metric: requested, report, filters, onCl
             <div className="min-w-0"><p className="break-words font-medium">{journal.reference} · {String(journal.kind || '').replaceAll('_', ' ').toLowerCase()}</p><p className="text-xs text-muted-foreground">{financeDate(journal.effectiveAt)}{journal.reason ? ` · ${journal.reason}` : ''}</p></div>
             <span className="financial-value shrink-0 font-semibold tabular-nums">{money(decimalAmount(own), c)}</span>
           </div>
-          {lines.map((line) => <p key={line.id || `${line.account}-${line.debit}-${line.credit}`} className="flex justify-between gap-3 text-xs text-muted-foreground"><span>{accountLabel(line.account)}</span><span className="financial-value tabular-nums">Debit {line.debit} · Credit {line.credit}</span></p>)}
+          {lines.map((line) => <p key={line.id || `${line.account}-${line.debit}-${line.credit}`} className="flex justify-between gap-3 text-xs text-muted-foreground"><span>{accountLabel(line.account)}</span><span className="financial-value tabular-nums">Debit {amountOnly(line.debit)} · Credit {amountOnly(line.credit)} {c}</span></p>)}
         </li>)}
         {rest.length > 0 && <li className="flex justify-between gap-3 px-5 py-3 text-muted-foreground"><span>{plural(rest.length, 'earlier record')}</span><span className="financial-value tabular-nums">{money(decimalAmount(rest.reduce((sum, row) => sum + row.total, 0n)), c)}</span></li>}
       </ul> : <p className="px-5 py-8 text-sm text-muted-foreground">No posted records for this selection.</p>}

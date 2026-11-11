@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { authStoreUrl, setAuthInPage } from './auth-swap.js';
 
 const user = (role = 'TENANT_ADMIN', tenantId = 'synthetic-tenant') => ({ id: `synthetic-${role}`, role, tenantId, firstName: 'Review', lastName: role, email: 'review@example.invalid', tenant: { id: tenantId, name: 'Synthetic review', status: 'ACTIVE' } });
 const json = (route, data, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(status < 400 ? { success: true, data } : { success: false, message: data }) });
@@ -123,7 +124,7 @@ test('finance hides other-filter figures, rejects slow responses, preserves same
     await json(route, report(currency, currency === 'BDT' ? '9999.00' : '4321.00')).catch(() => {});
   });
   await page.getByLabel('Currency', { exact: true }).selectOption('BDT');
-  await expect(revenue).toContainText('—');
+  await expect(revenue.getByTestId('summary-amount'), 'no figure is shown while another selection loads').toHaveCount(0);
   await expect(revenue).not.toContainText('1,234');
   await page.getByLabel('Currency', { exact: true }).selectOption('MYR');
   await expect(revenue.getByTestId('summary-amount')).toHaveText('4,321.00');
@@ -139,7 +140,7 @@ test('finance hides other-filter figures, rejects slow responses, preserves same
   let tenantRelease;
   const tenantGate = new Promise(resolve => { tenantRelease = resolve; });
   await page.route('**/api/v1/finance/ledger/workspace', async route => { await tenantGate; await json(route, workspace()).catch(() => {}); });
-  await page.evaluate(async value => { const { useAuthStore } = await import('/src/store/authStore.js'); useAuthStore.getState().setAuth(value, 'other-token'); }, user('TENANT_ADMIN', 'other-synthetic-tenant'));
+  await setAuthInPage(page, user('TENANT_ADMIN', 'other-synthetic-tenant'), 'other-token');
   await expect(page.getByText('5,678.00', { exact: true })).not.toBeVisible();
   tenantRelease();
 });
@@ -184,6 +185,7 @@ test('claim queue permits later installments and cancelled replacements and clea
   await page.goto('/finance');
   const queue = page.getByRole('region', { name: 'Commissions ready to claim' });
   await expect(queue).toContainText('MYR 2,000.00');
+  await queue.getByRole('button', { name: /^Show history for/ }).click();
   await expect(queue).toContainText('Registration verified');
   await expect(queue.getByRole('link', { name: 'CLAIM-REVIEW' })).toHaveAttribute('href', '/applications/application-1');
   await queue.getByRole('button', { name: 'Create university claim' }).click();
@@ -205,7 +207,7 @@ test('threshold rejection submits the exact expense action for second approval w
   await page.route('**/api/v1/finance/ledger/actions/APPROVE_EXPENSE', route => { attempts++; return json(route, 'Second approval required; submit this action for review', 409); });
   await page.route('**/api/v1/finance/ledger/actions/REQUEST_APPROVAL', route => { submitted = route.request().postDataJSON(); return json(route, { id: 'approval-1', revision: 1 }); });
   await page.goto('/finance');
-  await page.getByRole('button', { name: 'Expenses', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Finance sections' }).getByRole('link', { name: 'Expenses', exact: true }).click();
   await page.getByRole('button', { name: 'Approve expense', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Reference', { exact: true }).fill('SYNTHETIC-REVIEW');
@@ -239,7 +241,7 @@ test('finance approvals preserve revision and configuration posts currency thres
   await expect(page.getByRole('dialog')).not.toBeVisible();
   expect(approval.approvalId).toBe('approval-1');
   expect(approval.revision).toBe(3);
-  await page.getByRole('button', { name: 'Accounts/reconciliation', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Finance sections' }).getByRole('link', { name: 'Accounts/reconciliation', exact: true }).click();
   await page.getByRole('button', { name: 'Configure second approval', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(/MYR threshold/).fill('1000.00');
@@ -256,12 +258,12 @@ test('explicitly delegated staff see permitted company work and retain personal 
   data.controls.permissions = ['READ'];
   await page.route('**/api/v1/finance/ledger/workspace', route => json(route, data));
   await page.goto('/finance');
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Finance sections' }).getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(page.getByText('Earned revenue', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'University commissions/claims', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Finance sections' }).getByRole('link', { name: 'University commissions/claims', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Add contract version', exact: true })).not.toBeVisible();
-  await page.getByRole('button', { name: 'My earnings', exact: true }).click();
-  await expect(page.getByText('Page 1 · 0 entitlements')).toBeVisible();
+  await page.getByRole('navigation', { name: 'Finance sections' }).getByRole('link', { name: 'My earnings', exact: true }).click();
+  await expect(page.getByText('No earnings recorded yet', { exact: true })).toBeVisible();
 });
 
 test('source entitlement review submission reconciles a lost response and leaves the earning unapproved', async ({ page }) => {
@@ -272,7 +274,7 @@ test('source entitlement review submission reconciles a lost response and leaves
   await page.route('**/api/v1/finance/ledger/actions/REQUEST_APPROVAL', route => { posts++; submitted = route.request().postDataJSON(); return route.abort('timedout'); });
   await page.route('**/api/v1/finance/ledger/operations/**', route => json(route, { status: 'COMMITTED', kind: 'REQUEST_APPROVAL', result: { id: 'pending-earning-review' } }));
   await page.goto('/finance');
-  await page.getByRole('button', { name: 'Agent/staff earnings', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Finance sections' }).getByRole('link', { name: 'Agent/staff earnings', exact: true }).click();
   page.once('dialog', dialog => dialog.accept('Verified commission calculation'));
   await page.getByRole('button', { name: 'APPROVED', exact: true }).click();
   const review = page.getByRole('region', { name: 'Second approval required' });
@@ -395,10 +397,7 @@ test('company logos use authenticated private bytes, isolate tenants, and preser
   });
   await page.goto('/settings');
   await page.getByRole('button', { name: 'Company', exact: true }).click();
-  const setTenant = async (tenantId, logo, token) => page.evaluate(async value => {
-    const { useAuthStore } = await import('/src/store/authStore.js');
-    useAuthStore.getState().setAuth(value.user, value.token);
-  }, { user: { ...user('TENANT_ADMIN', tenantId), tenant: { ...user('TENANT_ADMIN', tenantId).tenant, logo } }, token });
+  const setTenant = async (tenantId, logo, token) => setAuthInPage(page, { ...user('TENANT_ADMIN', tenantId), tenant: { ...user('TENANT_ADMIN', tenantId).tenant, logo } }, token);
   await setTenant('synthetic-tenant', '/uploads/private/tenant-a.png', 'synthetic-old');
   const image = page.getByRole('img', { name: 'Synthetic review', exact: true }).filter({ visible: true }).first();
   await expect(image).toHaveAttribute('src', /^blob:/);
@@ -422,13 +421,14 @@ test('company logos use authenticated private bytes, isolate tenants, and preser
     await expect(image).toHaveAttribute('src', source);
     await expect.poll(() => image.evaluate(element => element.naturalWidth > 0)).toBe(true);
   }
-  const previewUrl = await page.evaluate(async data => {
-    const { useAuthStore } = await import('/src/store/authStore.js');
+  const storeUrl = await authStoreUrl(page);
+  const previewUrl = await page.evaluate(async ({ data, storeUrl }) => {
+    const { useAuthStore } = await import(storeUrl);
     const blob = await (await fetch(data)).blob();
     const url = URL.createObjectURL(blob), state = useAuthStore.getState();
     state.updateUser({ tenant: { ...state.user.tenant, logo: url } });
     return url;
-  }, dataUrl);
+  }, { data: dataUrl, storeUrl });
   await expect(image).toHaveAttribute('src', previewUrl);
   await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBe(1);
   expect(downloads.length).toBe(beforePublic);

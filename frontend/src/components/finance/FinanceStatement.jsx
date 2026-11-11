@@ -72,13 +72,15 @@ export default function FinanceStatement({ report, filters, range, onRecords, ca
   const overdue = bucket?.overdueCommissionReceivable;
 
   return <section aria-label="Finance summary" className="space-y-3" data-testid="finance-summary">
-    <div className="navy-surface navy-accent overflow-hidden rounded-2xl shadow-card" data-testid="finance-summary-netOperatingProfit">
+    <div className="navy-surface navy-accent overflow-hidden rounded-2xl shadow-card" data-testid="finance-statement">
       <div className="grid gap-5 p-5 pt-6 sm:p-7 sm:pt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-8">
         <div className="min-w-0">
           <h2 className="text-xs font-semibold uppercase tracking-[0.14em]">Net operating profit</h2>
           <p className="on-navy-muted mt-1 text-sm" data-testid="hero-period">{range.title} · {range.note} · {currency}</p>
-          <div className="mt-4 text-[clamp(2.1rem,5vw,3.4rem)] font-semibold leading-[1.05] tracking-[-0.03em]" data-testid="hero-profit">
-            {loading ? <Skeleton className="h-12 w-3/4 max-w-sm" /> : <Amount value={bucket.netOperatingProfit} currency={currency} big codeClassName="on-navy-muted" />}
+          <div className="mt-4" data-testid="finance-summary-netOperatingProfit">
+            <div className="text-[clamp(2.1rem,5vw,3.4rem)] font-semibold leading-[1.05] tracking-[-0.03em]" data-testid="hero-profit">
+              {loading ? <Skeleton className="h-12 w-3/4 max-w-sm" /> : <Amount value={bucket.netOperatingProfit} currency={currency} big codeClassName="on-navy-muted" />}
+            </div>
           </div>
           <div className="mt-3 min-h-5">{!loading && (change ? <Change value={change.profit} comparison={comparison} /> : <span className="on-navy-muted text-xs">{filters.from ? 'No comparable previous period' : 'All time · no comparison'}</span>)}</div>
           <button type="button" onClick={() => onRecords('netOperatingProfit')} disabled={loading} aria-label="View records for Net operating profit" className="on-navy-link mt-4 inline-flex items-center gap-1.5 rounded text-xs font-medium hover:underline disabled:opacity-50">View records<ArrowRight size={13} aria-hidden="true" /></button>

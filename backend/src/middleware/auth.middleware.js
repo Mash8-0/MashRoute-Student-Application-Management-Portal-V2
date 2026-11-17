@@ -38,7 +38,8 @@ const build = ({ allowGated }) => async (req, res, next) => {
     });
 
     if (!user) return ApiResponse.unauthorized(res, 'User not found');
-    if (!user.isActive) return ApiResponse.unauthorized(res, 'Account deactivated');
+    const isGated = allowGated && (user.tenant?.status === 'PENDING' || user.tenant?.status === 'REJECTED');
+    if (!user.isActive && !isGated) return ApiResponse.unauthorized(res, 'Account deactivated');
     if (user.tenantId && user.tenant?.status !== 'ACTIVE') {
       const gated = GATED_MESSAGE[user.tenant?.status];
       if (!(allowGated && gated)) return ApiResponse.forbidden(res, gated || 'Tenant account is suspended');

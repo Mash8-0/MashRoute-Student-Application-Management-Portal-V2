@@ -153,8 +153,8 @@ export default function App() {
           <Route path="/applications/:id/edit" element={<ApplicationForm />} />
 
           {/* Other modules */}
-          <Route path="/payments" element={<Navigate to="/finance" replace />} />
-          <Route path="/commission" element={<Navigate to="/finance" replace />} />
+          <Route path="/payments" element={<Navigate to="/finance?tab=invoices" replace />} />
+          <Route path="/commission" element={<Navigate to="/finance?tab=claims" replace />} />
           <Route path="/agents" element={<Agents />} />
           <Route path="/users" element={<Users />} />
           <Route path="/universities" element={<Universities />} />

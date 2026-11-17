@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Bell, Sun, Moon, Menu } from "lucide-react";
+import { Bell, Sun, Moon, Menu, Search } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuthStore } from "../../store/authStore";
 import { useUIStore } from "../../store/uiStore";
@@ -69,6 +69,16 @@ export default function Navbar({ onMenu }) {
       <div className="ml-2 min-w-0 sm:ml-0">
         <p data-testid="active-role" className="text-xs font-semibold capitalize text-foreground">{user?.role?.toLowerCase().replaceAll('_', ' ')}</p>
         <p className="hidden max-w-[30vw] truncate text-xs text-muted-foreground sm:block">{user?.tenant?.name || 'Platform workspace'}</p>
+      </div>
+
+      {/* Global Search Bar */}
+      <div className="relative hidden md:block mx-4 flex-1 max-w-xs">
+        <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="text"
+          placeholder="Search..."
+          className="h-9 w-full rounded-xl border border-border/80 bg-background/60 pl-8 pr-4 text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
+        />
       </div>
 
       <div className="flex items-center gap-2 ml-auto">

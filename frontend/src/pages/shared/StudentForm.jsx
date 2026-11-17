@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useQueryParams } from "../../hooks/useQueryParams";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { studentAPI, agentAPI } from "../../api/endpoints";
+import { studentUniqueId, formatDate } from "../../lib/utils";
 import api from "../../api/axios";
 import { useAuthStore } from "../../store/authStore";
 import { Button } from "../../components/ui/button";
@@ -185,8 +186,9 @@ export default function StudentForm() {
   const pending = useRef(false),
     loaded = useRef(null),
     original = useRef({});
+  const isSubmitting = state === "Saving…";
   const disabled =
-    state === "Saving…" || state === "Loading…" || uploading || recording;
+    isSubmitting || state === "Loading…" || uploading || recording;
   const refresh = async (sid = recordId) => {
     if (!sid) return;
     const r = await api.get(`/students/${sid}/profile-review`);
@@ -336,42 +338,143 @@ export default function StudentForm() {
     else
       document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const check = () => {
-    const e = {};
-    if (!form.fullName?.trim()) e.fullName = "Enter Full Name";
-    if (form.companyRelationship && !RELATIONSHIPS[form.companyRelationship])
-      e.companyRelationship = "Select a supported relationship";
-    for (const key of ["email", "guardianContact.email"]) {
-      const value = key === "email" ? form.email : form.guardianContact?.email;
-      if (value && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value))
-        e[key] = "Enter a valid email address";
+  const READ_ONLY_FIELDS = new Set([
+    "id",
+    "studentId",
+    "tenantId",
+    "createdAt",
+    "updatedAt",
+    "deletedAt",
+    "applications",
+    "documents",
+    "createdBy",
+    "assignedStaff",
+    "sourceAgent",
+    "sourceUpdatedBy",
+    "_count",
+    "payments",
+    "possibleDuplicate",
+    "legacyProfile",
+    "passportHistory",
+  ]);
+
+  const buildPatchPayload = (currentForm, originalForm, nextStep) => {
+    const patchData = {};
+    const orig = originalForm || {};
+
+    for (const [key, val] of Object.entries(currentForm)) {
+      if (READ_ONLY_FIELDS.has(key)) continue;
+
+      if (key === "profile") {
+        const nextProfile = { ...(val || {}), formStep: nextStep };
+        const origProfile = orig.profile || {};
+        if (JSON.stringify(nextProfile) !== JSON.stringify(origProfile)) {
+          patchData.profile = nextProfile;
+        }
+      } else if (
+        key === "addresses" ||
+        key === "addressLinks" ||
+        key === "guardianContact"
+      ) {
+        if (JSON.stringify(val) !== JSON.stringify(orig[key])) {
+          patchData[key] = val;
+        }
+      } else {
+        if (val !== orig[key]) {
+          patchData[key] = val;
+        }
+      }
     }
-    for (const key of [
-      "phone",
-      "whatsapp",
-      "guardianContact.phone",
-      "guardianContact.whatsapp",
-      "emergencyPhone",
-    ]) {
-      const value = key.startsWith("guardianContact.")
-          ? form.guardianContact?.[key.slice(16)]
-          : form[key],
-        old = key.startsWith("guardianContact.")
-          ? original.current.guardianContact?.[key.slice(16)]
-          : original.current[key];
+
+    if (currentForm.revision !== undefined) {
+      patchData.revision = currentForm.revision;
+    }
+    if (!patchData.profile) {
+      patchData.profile = { ...(currentForm.profile || {}), formStep: nextStep };
+    }
+
+    if (!admin && recordId) {
+      delete patchData.sourceType;
+      delete patchData.sourceAgentId;
+      delete patchData.assignedStaffId;
+    }
+    if (patchData.sourceType === "DIRECT_STUDENT") {
+      patchData.sourceAgentId = null;
+    }
+
+    return patchData;
+  };
+
+  const check = (stepToValidate = step) => {
+    const e = {};
+    if (stepToValidate === 0 || stepToValidate === undefined) {
+      if (!form.fullName?.trim()) e.fullName = "Enter Full Name";
+      if (form.companyRelationship && !RELATIONSHIPS[form.companyRelationship])
+        e.companyRelationship = "Select a supported relationship";
+      if (form.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email))
+        e.email = "Enter a valid email address";
       if (
-        value &&
-        value !== old &&
-        (!value.startsWith("+") ||
-          !parsePhoneNumberFromString(value)?.isValid())
+        form.phone &&
+        form.phone !== original.current?.phone &&
+        (!form.phone.startsWith("+") ||
+          !parsePhoneNumberFromString(form.phone)?.isValid())
       )
-        e[key] =
+        e.phone =
           "Enter a valid international number, including + and country calling code";
     }
+
+    if (stepToValidate === 1 || stepToValidate === undefined) {
+      if (form.dateOfBirth && new Date(form.dateOfBirth) > new Date()) {
+        e.dateOfBirth = "Date of birth cannot be in the future";
+      }
+      if (
+        form.profile?.passportIssuedAt &&
+        form.profile?.passportExpiresAt &&
+        new Date(form.profile.passportIssuedAt) >=
+          new Date(form.profile.passportExpiresAt)
+      ) {
+        e["profile.passportExpiresAt"] =
+          "Passport expiry date must be after issuing date";
+      }
+    }
+
+    if (stepToValidate === 2 || stepToValidate === undefined) {
+      if (
+        form.guardianContact?.email &&
+        !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.guardianContact.email)
+      ) {
+        e["guardianContact.email"] = "Enter a valid email address";
+      }
+      for (const key of [
+        "whatsapp",
+        "guardianContact.phone",
+        "guardianContact.whatsapp",
+        "emergencyPhone",
+      ]) {
+        const value = key.startsWith("guardianContact.")
+            ? form.guardianContact?.[key.slice(16)]
+            : form[key],
+          old = key.startsWith("guardianContact.")
+            ? original.current?.guardianContact?.[key.slice(16)]
+            : original.current?.[key];
+        if (
+          value &&
+          value !== old &&
+          (!value.startsWith("+") ||
+            !parsePhoneNumberFromString(value)?.isValid())
+        )
+          e[key] =
+            "Enter a valid international number, including + and country calling code";
+      }
+    }
+
     setErrors(e);
     if (Object.keys(e).length) {
       const key = Object.keys(e)[0];
-      go(stepFor(key), key);
+      const targetStep = stepFor(key);
+      if (targetStep !== step) {
+        go(targetStep, key);
+      }
       setError(
         "Please correct the highlighted field. Your entries are retained.",
       );
@@ -383,16 +486,20 @@ export default function StudentForm() {
     if (pending.current || uploading || recording) return null;
     setError("");
     setServerIssues([]);
-    if (!check()) return null;
+    if (!check(step)) return null;
     pending.current = true;
     setState("Saving…");
-    const payload = { ...form, profile: { ...form.profile, formStep: next } };
-    if (!admin && recordId) {
-      delete payload.sourceType;
-      delete payload.sourceAgentId;
-      delete payload.assignedStaffId;
+    const payload = recordId
+      ? buildPatchPayload(form, original.current, next)
+      : { ...form, profile: { ...form.profile, formStep: next } };
+    if (!recordId) {
+      if (!admin) {
+        delete payload.sourceType;
+        delete payload.sourceAgentId;
+        delete payload.assignedStaffId;
+      }
+      if (payload.sourceType === "DIRECT_STUDENT") payload.sourceAgentId = null;
     }
-    if (payload.sourceType === "DIRECT_STUDENT") payload.sourceAgentId = null;
     try {
       const response = recordId
         ? await studentAPI.update(recordId, payload)
@@ -542,7 +649,9 @@ export default function StudentForm() {
         </div>
         <div className="profile-header-actions">
           <div className={`profile-save-state ${savedState ? "is-saved" : ""}`}>
-            {disabled ? (
+            {isSubmitting ? (
+              <span aria-busy="true" className="loading-rocket">🚀</span>
+            ) : disabled ? (
               <Loader2 size={15} className="animate-spin" aria-hidden="true" />
             ) : savedState ? (
               <Cloud size={16} aria-hidden="true" />
@@ -558,10 +667,13 @@ export default function StudentForm() {
             disabled={disabled}
             onClick={() => save()}
             className="profile-save-button"
-            loading={state === "Saving…"}
           >
-            {state !== "Saving…" && <Save size={16} aria-hidden="true" />} Save
-            Draft
+            {isSubmitting ? (
+              <span aria-busy="true" className="loading-rocket mr-1">🚀</span>
+            ) : (
+              <Save size={16} aria-hidden="true" />
+            )}
+            {isSubmitting ? "Saving…" : "Save Draft"}
           </Button>
         </div>
       </header>
@@ -624,6 +736,28 @@ export default function StudentForm() {
             <fieldset disabled={disabled} className="min-w-0 space-y-7">
               {step === 0 && (
                 <>
+                  {recordId && (
+                    <div className="rounded-lg border border-border bg-muted/20 p-3 text-xs text-muted-foreground flex flex-wrap items-center gap-4">
+                      <div>
+                        <span className="font-semibold text-foreground">Reference:</span>{" "}
+                        <span className="font-mono text-primary font-semibold">
+                          {studentUniqueId(form) || form.id}
+                        </span>
+                      </div>
+                      {form.tenantId && (
+                        <div>
+                          <span className="font-semibold text-foreground">Tenant:</span>{" "}
+                          <span className="font-mono">{form.tenantId}</span>
+                        </div>
+                      )}
+                      {form.createdAt && (
+                        <div>
+                          <span className="font-semibold text-foreground">Created:</span>{" "}
+                          <span>{formatDate(form.createdAt)}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <ProfileSection
                     icon={UserRound}
                     title="Student essentials"
@@ -1017,23 +1151,30 @@ export default function StudentForm() {
                 if (await save()) navigate(`/students/${recordId}`);
               }}
             >
+              {isSubmitting && (
+                <span aria-busy="true" className="loading-rocket mr-1">🚀</span>
+              )}
               Save & Open Profile
             </Button>
           )}
           <Button
             disabled={disabled}
             onClick={() => (step < 5 ? save(step + 1) : complete())}
-            loading={state === "Saving…"}
           >
-            {state === "Saving…"
-              ? "Saving…"
-              : step < 5
-                ? "Next"
-                : "Complete Profile"}
-            {step < 5 ? (
-              <ArrowRight size={16} aria-hidden="true" />
+            {isSubmitting ? (
+              <>
+                <span aria-busy="true" className="loading-rocket mr-1">🚀</span>
+                <span>Saving…</span>
+              </>
             ) : (
-              <CheckCircle2 size={16} aria-hidden="true" />
+              <>
+                {step < 5 ? "Next" : "Complete Profile"}
+                {step < 5 ? (
+                  <ArrowRight size={16} aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                )}
+              </>
             )}
           </Button>
         </div>

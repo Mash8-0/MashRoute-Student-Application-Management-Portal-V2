@@ -1,6 +1,6 @@
 // Short screen recordings for the review (webm): the Home stage selector, and one saved application update.
 //   node tests/redesign-recordings.mjs <outDir> [baseUrl]
-// The application update uses a throwaway draft application for the synthetic Bangla-name student and removes it afterwards.
+// The application update uses a throwaway draft application for the synthetic long-name student and removes it afterwards.
 import { createRequire } from 'node:module';
 import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 const require = createRequire(import.meta.url);

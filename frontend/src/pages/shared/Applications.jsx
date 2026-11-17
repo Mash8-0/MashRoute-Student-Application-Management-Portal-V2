@@ -11,6 +11,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import RecordLink from '../../components/common/RecordLink';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
+import Expandable from '../../components/ui/Expandable';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Skeleton, Spinner } from '../../components/ui/loading';
@@ -27,28 +28,151 @@ const PRIORITY = { HIGH: ['High priority', 'bg-amber-500/10 text-amber-700 dark:
 const Priority = ({ value }) => PRIORITY[value] ? <span className={cn('inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold', PRIORITY[value][1])}>{PRIORITY[value][0]}</span> : null;
 const detailLine = (application) => [application.program || 'Course not selected', application.intake || application.intakeYear || 'Intake pending'].join(' · ');
 
+export function getNextAction(application) {
+  const status = application?.status;
+  if (
+    status === 'AWAITING_VERIFICATION' ||
+    application?.missingPassport ||
+    application?.issues?.some((i) => i.field === 'passport' || (i.label && i.label.toLowerCase().includes('passport')))
+  ) {
+    return 'Upload passport page';
+  }
+  if (status === 'DRAFT') return 'Complete and submit';
+  if (status === 'SUBMITTED') return 'Awaiting review';
+  if (status === 'SENT_TO_UNIVERSITY') return 'Waiting for university';
+  if (status === 'AWAITING_OFFER_LETTER') return 'Chase offer letter';
+  if (status === 'OFFER_LETTER_ISSUED') return 'Collect fees';
+  if (status === 'EMGS_PROCESSING') return 'EMGS in progress';
+  if (status === 'COMPLETED') return 'Complete';
+  return formatStatusLabel(status);
+}
+
+function NextActionCell({ application }) {
+  const nextAction = getNextAction(application);
+  if (nextAction === 'Upload passport page') {
+    return (
+      <Link
+        to={`/applications/${application.id}?tab=documents`}
+        className="font-medium text-xs text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-indigo-300"
+      >
+        Upload passport page
+      </Link>
+    );
+  }
+  return <span className="text-xs text-muted-foreground">{nextAction}</span>;
+}
+
+function RequirementsCell({ application, expanded, onToggle }) {
+  const reqs = application?.requirements || application?.conditions || application?.issues || [];
+  if (!reqs.length) return null;
+  const first = typeof reqs[0] === 'string' ? reqs[0] : reqs[0]?.description || reqs[0]?.label || reqs[0]?.name || 'Requirement';
+  const rest = reqs.slice(1);
+  const isOpen = expanded.has(application.id);
+
+  return (
+    <div className="mt-1">
+      <span className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-300">
+        <span>{first}</span>
+        {rest.length > 0 && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle(application.id);
+            }}
+            className="font-semibold text-xs text-primary hover:underline"
+          >
+            +{rest.length} more
+          </button>
+        )}
+      </span>
+      {rest.length > 0 && (
+        <Expandable open={isOpen} id={`reqs-${application.id}`} label={`Requirements for ${application.referenceNo}`}>
+          <ul className="mt-1 space-y-0.5 border-l border-border pl-2 text-xs text-muted-foreground">
+            {rest.map((r, i) => (
+              <li key={i}>{typeof r === 'string' ? r : r?.description || r?.label || r?.name}</li>
+            ))}
+          </ul>
+        </Expandable>
+      )}
+    </div>
+  );
+}
+
 export default function Applications() {
   const user = useAuthStore((state) => state.user);
   const [params, update] = useQueryParams();
   const openRecord = useOpenRecord();
-  const q = params.get('q') || '';
+  const q = params.get('q') || params.get('search') || '';
   const status = params.get('status') || 'all';
+  const university = params.get('university') || params.get('universityId') || 'all';
   const page = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1);
   const canCreate = ['TENANT_ADMIN', 'STAFF', 'REGISTERED_AGENT', 'SUPER_ADMIN'].includes(user?.role);
+  const [expandedReqs, setExpandedReqs] = useState(new Set());
+
+  const toggleReq = (id) => {
+    setExpandedReqs((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   // What is typed follows into the address after a short pause; Back and Clear filters flow the other way.
   const [typed, setTyped] = useState(q);
   useEffect(() => { setTyped(q); }, [q]);
   useEffect(() => {
     if (typed.trim() === q) return undefined;
-    const timer = setTimeout(() => update({ q: typed.trim() || null, page: null }), 300);
+    const timer = setTimeout(() => {
+      const key = params.has('search') && !params.has('q') ? 'search' : 'q';
+      update({ [key]: typed.trim() || null, page: null });
+    }, 300);
     return () => clearTimeout(timer);
-  }, [typed, q, update]);
+  }, [typed, q, update, params]);
 
-  const fetchList = useCallback((signal) => applicationAPI.list({ page, limit: PAGE_SIZE, search: q || undefined, status: status !== 'all' ? status : undefined }, { signal })
-    .then((response) => ({ rows: response.data.data || [], pagination: response.data.pagination })), [page, q, status]);
-  const { data, error, loading, updating, reload } = useScopedQuery(`applications:${user?.tenantId}:${user?.id}:${q}:${status}:${page}`, fetchList, { cache: true });
+  const fetchList = useCallback((signal) => applicationAPI.list({
+    page,
+    limit: PAGE_SIZE,
+    search: q || undefined,
+    status: status !== 'all' ? status : undefined,
+    universityId: university !== 'all' ? university : undefined,
+  }, { signal })
+    .then((response) => ({ rows: response.data.data || [], pagination: response.data.pagination })), [page, q, status, university]);
+  const { data, error, loading, updating, reload } = useScopedQuery(`applications:${user?.tenantId}:${user?.id}:${q}:${status}:${university}:${page}`, fetchList, { cache: true });
   useRestoreOnReturn(!!data);
+
+  // Manual scroll restoration fallback across page reloads / navigation
+  useEffect(() => {
+    const scrollKey = `applications:scroll:${user?.id || 'anon'}`;
+    const handleScroll = () => {
+      const top = window.scrollY || document.getElementById('main-content')?.scrollTop || 0;
+      sessionStorage.setItem(scrollKey, String(top));
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    const main = document.getElementById('main-content');
+    main?.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      main?.removeEventListener('scroll', handleScroll);
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!data) return;
+    const scrollKey = `applications:scroll:${user?.id || 'anon'}`;
+    const saved = sessionStorage.getItem(scrollKey);
+    if (saved && !window.history.state?.restore) {
+      const top = Number(saved);
+      if (top > 0) {
+        requestAnimationFrame(() => {
+          window.scrollTo(0, top);
+          const main = document.getElementById('main-content');
+          if (main) main.scrollTop = top;
+        });
+      }
+    }
+  }, [data, user?.id]);
 
   const [liveUpdate, setLiveUpdate] = useState(false);
   useEffect(() => {
@@ -61,8 +185,8 @@ export default function Applications() {
 
   const rows = data?.rows || [];
   const pagination = data?.pagination;
-  const filtered = !!q || status !== 'all';
-  const clear = () => { setTyped(''); update({ q: null, status: null, page: null }); };
+  const filtered = Boolean(q) || status !== 'all' || (university !== 'all' && Boolean(university));
+  const clear = () => { setTyped(''); update({ q: null, search: null, status: null, university: null, universityId: null, page: null }); };
   const open = (application) => openRecord(`/applications/${application.id}`, { focusKey: `app:${application.id}`, from: 'Applications' });
   const link = (application, children, className) => <RecordLink to={`/applications/${application.id}`} data-focus-key={`app:${application.id}`} onOpen={() => open(application)} className={className}>{children}</RecordLink>;
   const from = pagination ? (pagination.page - 1) * PAGE_SIZE + 1 : 0;
@@ -108,15 +232,20 @@ export default function Applications() {
               <table className="w-full text-sm">
                 <caption className="sr-only">Applications</caption>
                 <thead><tr className="border-b border-border bg-muted/30 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {['Reference', 'Student', 'University', 'Programme and intake', 'Stage', 'Handled by', 'Created'].map((heading) => <th key={heading} scope="col" className="whitespace-nowrap px-4 py-3">{heading}</th>)}
+                  {['Reference', 'Student', 'University', 'Programme and intake', 'Stage', 'Next action', 'Handled by', 'Created'].map((heading) => <th key={heading} scope="col" className="whitespace-nowrap px-4 py-3">{heading}</th>)}
                 </tr></thead>
                 <tbody className="divide-y divide-border">
                   {rows.map((application) => <tr key={application.id} className="transition-colors hover:bg-muted/30">
                     <td className="whitespace-nowrap px-4 py-3">{link(application, application.referenceNo, 'font-mono text-xs font-semibold tabular-nums text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-indigo-300')}</td>
-                    <td className="px-4 py-3"><p className="break-words font-medium">{application.student?.fullName}</p><p className="text-xs text-muted-foreground">{application.student?.nationality}</p></td>
-                    <td className="px-4 py-3"><p>{application.university?.name || '—'}</p><p className="text-xs text-muted-foreground">{application.university?.country}</p></td>
-                    <td className="px-4 py-3"><p className="break-words">{application.program || '—'}</p><p className="text-xs text-muted-foreground">{[application.intake || application.intakeYear, application.campus || application.intakeRecord?.campusName || application.campusCode].filter(Boolean).join(' · ')}</p></td>
+                    <td className="px-4 py-3"><p className="break-words font-medium">{application.student?.fullName || '—'}</p><p className="text-xs text-muted-foreground">{application.student?.nationality}</p></td>
+                    <td className="px-4 py-3"><p>{application.university?.name || (typeof application.university === 'string' ? application.university : '—')}</p><p className="text-xs text-muted-foreground">{application.university?.country}</p></td>
+                    <td className="px-4 py-3">
+                      <p className="break-words">{application.program || '—'}</p>
+                      <p className="text-xs text-muted-foreground">{[application.intake || application.intakeYear, application.campus || application.intakeRecord?.campusName || application.campusCode].filter(Boolean).join(' · ')}</p>
+                      <RequirementsCell application={application} expanded={expandedReqs} onToggle={toggleReq} />
+                    </td>
                     <td className="px-4 py-3"><div className="flex flex-col items-start gap-1"><StatusBadge status={application.status} label={applicationStageLabel(application)} /><Priority value={application.priority} /></div></td>
+                    <td className="px-4 py-3"><NextActionCell application={application} /></td>
                     <td className="px-4 py-3">{application.agent ? `${application.agent.firstName} ${application.agent.lastName}` : <span className="text-muted-foreground">—</span>}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-muted-foreground">{formatDate(application.createdAt)}</td>
                   </tr>)}
@@ -124,13 +253,28 @@ export default function Applications() {
               </table>
             </div>
             <ul className="space-y-3 xl:hidden" data-testid="applications-cards">
-              {rows.map((application) => <li key={application.id}>{link(application, <>
-                <span className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-[11px] font-semibold tabular-nums text-primary dark:text-indigo-300">{application.referenceNo}</span><StatusBadge status={application.status} label={applicationStageLabel(application)} /></span>
-                <span className="mt-2 block break-words text-base font-semibold">{application.student?.fullName || 'Student application'}</span>
-                <span className="block break-words text-sm text-muted-foreground">{application.university?.name || 'University not selected'}</span>
-                <span className="block break-words text-sm text-muted-foreground">{detailLine(application)}</span>
-                <span className="mt-3 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground"><span className="tabular-nums">{formatDate(application.createdAt)}</span><Priority value={application.priority} /></span>
-              </>, 'block rounded-xl border border-border bg-card p-4 shadow-card outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring')}</li>)}
+              {rows.map((application) => <li key={application.id}>
+                <div className="block rounded-xl border border-border bg-card p-4 shadow-card outline-none transition-colors hover:border-primary/40">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {link(application, application.referenceNo, 'font-mono text-[11px] font-semibold tabular-nums text-primary dark:text-indigo-300 underline-offset-4 hover:underline')}
+                    <StatusBadge status={application.status} label={applicationStageLabel(application)} />
+                  </div>
+                  <div className="mt-2 block break-words text-base font-semibold">
+                    {application.student?.fullName || 'Student application'}
+                  </div>
+                  <span className="block break-words text-sm text-muted-foreground">{application.university?.name || (typeof application.university === 'string' ? application.university : 'University not selected')}</span>
+                  <span className="block break-words text-sm text-muted-foreground">{detailLine(application)}</span>
+                  <RequirementsCell application={application} expanded={expandedReqs} onToggle={toggleReq} />
+                  <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-muted-foreground">Next action:</span>
+                    <NextActionCell application={application} />
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
+                    <span className="tabular-nums">{formatDate(application.createdAt)}</span>
+                    <Priority value={application.priority} />
+                  </div>
+                </div>
+              </li>)}
             </ul>
             {pagination?.totalPages > 1 && <nav aria-label="Application pages" className="flex items-center justify-between gap-3">
               <Button variant="outline" size="sm" onClick={() => update({ page: page - 1 <= 1 ? null : page - 1 })} disabled={!pagination.hasPrevPage || loading} aria-label="Previous page"><ChevronLeft size={16} aria-hidden="true" /><span className="max-sm:sr-only">Previous</span></Button>

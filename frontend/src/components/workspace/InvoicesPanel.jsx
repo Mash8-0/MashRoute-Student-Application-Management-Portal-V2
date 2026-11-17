@@ -6,6 +6,8 @@ import { useAuthStore } from "../../store/authStore";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { useConfirm } from '../ui/confirm';
+import KPICard from "../common/KPICard";
+import { CreditCard, CheckCircle2, Clock, AlertCircle } from "lucide-react";
 export default function InvoicesPanel() {
   const ask = useConfirm();
   const user=useAuthStore(s=>s.user),operationStorage=`invoice-operation:${user?.tenantId}:${user?.id}`;
@@ -94,8 +96,47 @@ export default function InvoicesPanel() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(u), 1000);
   };
+  const stats = {
+    total: total || rows.length,
+    paid: rows.filter((r) => r.status === "PAID").length,
+    pending: rows.filter((r) => r.status === "PENDING" || r.status === "DRAFT" || r.status === "ISSUED").length,
+    overdue: rows.filter((r) => r.status === "OVERDUE").length,
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {/* 4 Glowing Invoices KPI Cards (Navy, Green, Orange, Red) matching Image 2 */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4" data-testid="invoices-kpi-cards">
+        <KPICard
+          title="Total Invoices"
+          value={stats.total}
+          icon={CreditCard}
+          color="navy"
+          loading={loading && !rows.length}
+        />
+        <KPICard
+          title="Paid"
+          value={stats.paid}
+          icon={CheckCircle2}
+          color="green"
+          loading={loading && !rows.length}
+        />
+        <KPICard
+          title="Pending"
+          value={stats.pending}
+          icon={Clock}
+          color="orange"
+          loading={loading && !rows.length}
+        />
+        <KPICard
+          title="Overdue"
+          value={stats.overdue}
+          icon={AlertCircle}
+          color="red"
+          loading={loading && !rows.length}
+        />
+      </div>
+
       {loading && <LoadingState label="Loading invoices…" variant={rows.length ? "inline" : "list"} />}
       {error && (
         <p role="alert" className="text-destructive">

@@ -12,7 +12,6 @@ import { toast } from '../../components/ui/toast';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { PasswordInput } from '../../components/ui/PasswordInput';
-import Field from '../../components/ui/Field';
 
 const schema = z.object({
   email: z.string().trim().min(1, 'Enter your email address').email('Enter a valid email address'),
@@ -27,7 +26,7 @@ function describe(error) {
   const message = String(error.response?.data?.message || '').trim();
   if (!error.response) return { kind: 'network', retry: true, text: navigator.onLine === false ? 'You are offline. Reconnect, then try again.' : 'MashRoute could not be reached. Check your connection, then try again.' };
   if (status === 401 && /deactivated/i.test(message)) return { kind: 'blocked', text: message };
-  if (status === 401) return { kind: 'credentials', text: message || 'The email or password is not right.' };
+  if (status === 401) return { kind: 'credentials', text: message || 'Invalid credentials' };
   if (status === 403) return { kind: 'blocked', text: message || 'This account cannot sign in right now. Contact your company administrator.' };
   if (status === 429) return { kind: 'rate', text: message || 'Too many sign-in attempts. Wait a minute, then try again.' };
   return { kind: 'server', retry: true, text: 'Sign-in could not be completed. Try again in a moment.' };
@@ -43,10 +42,35 @@ export default function Login() {
   const [failure, setFailure] = useState(null);
   const attempt = useRef(0);
   const busy = useRef(false);
+  const emailInputRef = useRef(null);
+  const passwordInputRef = useRef(null);
 
-  const { register, handleSubmit, resetField, setFocus, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } });
+  const { register, handleSubmit, resetField, formState: { errors, isSubmitting } } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { email: '', password: '' },
+  });
 
-  useEffect(() => { if (expired || resetDone) setParams({}, { replace: true }); }, [expired, resetDone, setParams]);
+  const { ref: emailRhfRef, ...emailRest } = register('email');
+  const { ref: passwordRhfRef, ...passwordRest } = register('password');
+
+  // Focus the email field on initial page load
+  useEffect(() => {
+    emailInputRef.current?.focus();
+  }, []);
+
+  // Focus the first field with an error when validation fails
+  useEffect(() => {
+    if (errors.email) {
+      emailInputRef.current?.focus();
+    } else if (errors.password) {
+      passwordInputRef.current?.focus();
+    }
+  }, [errors]);
+
+  useEffect(() => {
+    if (expired || resetDone) setParams({}, { replace: true });
+  }, [expired, resetDone, setParams]);
+
   if (isAuthenticated && user) return <Navigate to={roleHome(user)} replace />;
 
   const onSubmit = async ({ email, password }) => {
@@ -64,8 +88,13 @@ export default function Login() {
     } catch (error) {
       const next = { ...describe(error), id: ++attempt.current };
       setFailure(next);
-      if (next.kind === 'credentials') { resetField('password'); setTimeout(() => setFocus('password'), 0); } // the email stays
-    } finally { busy.current = false; }
+      if (next.kind === 'credentials') {
+        resetField('password');
+        setTimeout(() => passwordInputRef.current?.focus(), 0);
+      } // the email stays
+    } finally {
+      busy.current = false;
+    }
   };
 
   return <div className="space-y-6">
@@ -79,13 +108,62 @@ export default function Login() {
     {expired && !failure && <p role="status" className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5 text-sm"><Info size={16} className="mt-0.5 shrink-0 text-primary dark:text-indigo-300" aria-hidden="true" />Your session expired. Sign in again to continue.</p>}
 
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5" aria-describedby={failure ? 'login-failure' : undefined}>
-      <Field label="Email address" error={errors.email?.message}>
-        {(a11y) => <Input {...a11y} {...register('email')} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@company.com" className="h-11" />}
-      </Field>
-      <Field label="Password" error={errors.password?.message}
-        action={<Link to="/forgot-password" className="link-target rounded text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-indigo-300">Forgot password?</Link>}>
-        {(a11y) => <PasswordInput {...a11y} {...register('password')} autoComplete="current-password" className="h-11" />}
-      </Field>
+      {/* Email address field with reserved error space */}
+      <div className="space-y-1">
+        <label htmlFor="email" className="text-sm font-medium text-foreground">Email address</label>
+        <Input
+          id="email"
+          {...emailRest}
+          ref={(el) => {
+            emailRhfRef(el);
+            emailInputRef.current = el;
+          }}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="you@company.com"
+          className="h-11"
+          disabled={isSubmitting}
+          aria-invalid={errors.email ? true : undefined}
+          aria-describedby={errors.email ? 'email-error' : undefined}
+        />
+        <p id="email-error" role="alert" className="text-xs text-destructive min-h-[1.25rem]">
+          {errors.email?.message || ''}
+        </p>
+      </div>
+
+      {/* Password field with Forgot Password link placed after input in DOM for correct Tab order */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+        <label htmlFor="password" className="col-start-1 row-start-1 text-sm font-medium text-foreground">Password</label>
+        <div className="col-span-2 row-start-2 min-w-0">
+          <PasswordInput
+            id="password"
+            {...passwordRest}
+            ref={(el) => {
+              passwordRhfRef(el);
+              passwordInputRef.current = el;
+            }}
+            autoComplete="current-password"
+            className="h-11"
+            disabled={isSubmitting}
+            aria-invalid={errors.password ? true : undefined}
+            aria-describedby={errors.password ? 'password-error' : undefined}
+          />
+        </div>
+        <p id="password-error" role="alert" className="col-span-2 row-start-3 text-xs text-destructive min-h-[1.25rem]">
+          {errors.password?.message || ''}
+        </p>
+        <div className="col-start-2 row-start-1">
+          <Link
+            to="/forgot-password"
+            className="link-target rounded text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-indigo-300"
+          >
+            Forgot password?
+          </Link>
+        </div>
+      </div>
 
       {failure && <div key={failure.id} id="login-failure" role="alert" className="space-y-2 rounded-lg border border-red-500/40 bg-red-500/5 px-3 py-3 text-sm">
         <p className="flex items-start gap-2 font-medium text-red-700 dark:text-red-300"><AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{failure.text}</p>
@@ -93,7 +171,21 @@ export default function Login() {
         {failure.retry && <div className="pl-6"><Button type="button" variant="outline" size="sm" onClick={handleSubmit(onSubmit)}>Try again</Button></div>}
       </div>}
 
-      <Button type="submit" loading={isSubmitting} loadingText="Signing in…" className="h-11 w-full text-[15px]">Sign in</Button>
+      <Button
+        type="submit"
+        disabled={isSubmitting}
+        aria-busy={isSubmitting || undefined}
+        className="h-11 w-full text-[15px]"
+      >
+        {isSubmitting ? (
+          <span className="inline-flex items-center justify-center gap-2">
+            <span className="loading-rocket inline-block" aria-hidden="true">🚀</span>
+            <span>Signing in…</span>
+          </span>
+        ) : (
+          'Sign in'
+        )}
+      </Button>
     </form>
 
     <p className="text-center text-sm text-muted-foreground">New to MashRoute? <Link to="/signup" className="font-medium text-primary underline-offset-4 hover:underline dark:text-indigo-300">Register your agency</Link></p>

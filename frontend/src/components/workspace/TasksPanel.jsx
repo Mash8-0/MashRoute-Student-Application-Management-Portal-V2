@@ -80,6 +80,7 @@ export default function TasksPanel({ studentId, applicationId }) {
       <div className="flex flex-wrap gap-2">
         {[
           ["mine", "My work"],
+          ["deadlines", "Overdue & due soon"],
           ["soon", "Due soon"],
           ["overdue", "Overdue"],
           ["unassigned", "Unassigned"],

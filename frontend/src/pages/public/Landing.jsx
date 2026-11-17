@@ -1,13 +1,16 @@
-import { useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, ClipboardList, CreditCard, FileText, FolderOpen, Mail, MapPin, Phone, ShieldCheck, UserCog, Users, Wallet, Workflow } from 'lucide-react';
+import {
+  ArrowDown, ArrowRight, Building2, Check, ClipboardList, CreditCard,
+  FileText, FolderOpen, Mail, MapPin, Phone, ShieldCheck, UserCog, Users,
+  Wallet, Workflow,
+} from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { useStaticMotion } from '../../hooks/useStaticMotion';
-import JourneyDemo from './home/JourneyDemo';
+import JourneyDemo, { STAGES } from './home/JourneyDemo';
 import SiteHeader, { SECTIONS, Wordmark } from './home/SiteHeader';
+import '../../styles/home.css';
 
-// Home is a product story: one promise, the working sample, who uses it, what it covers, how to get in touch.
-// Only configured or already-published contact details are shown (see frontend/.env.example).
 const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'support@mashroute.com';
 const SUPPORT_PHONE = import.meta.env.VITE_SUPPORT_PHONE || '';
 const OFFICE = import.meta.env.VITE_OFFICE_LOCATION || '';
@@ -29,88 +32,155 @@ const FEATURES = [
 
 export default function Landing() {
   const demoHeading = useRef(null);
+  const story = useRef(null);
+  const visibleChapters = useRef(new Map());
+  const [activeStage, setActiveStage] = useState(0);
   const still = useStaticMotion();
-  // Jump to a section, then move keyboard focus to its heading so the next Tab continues from there.
-  const goTo = (id) => {
+
+  const goTo = useCallback((id, updateHistory = true) => {
     const section = document.getElementById(id);
     if (!section) return;
+    if (updateHistory && window.location.hash !== `#${id}`) window.history.pushState(null, '', `#${id}`);
     section.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
     (id === 'workflow' ? demoHeading.current : section.querySelector('h2'))?.focus({ preventScroll: true });
+  }, [still]);
+
+  useEffect(() => {
+    const chapters = story.current?.querySelectorAll('[data-journey-step]');
+    if (!chapters?.length || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const index = Number(entry.target.dataset.journeyStep);
+        if (entry.isIntersecting) visibleChapters.current.set(index, entry.intersectionRatio);
+        else visibleChapters.current.delete(index);
+      });
+      const visible = [...visibleChapters.current.entries()].sort((a, b) => b[1] - a[1]);
+      if (visible.length) setActiveStage(visible[0][0]);
+    }, { rootMargin: '-18% 0px -48% 0px', threshold: [0, 0.2, 0.45, 0.7] });
+    chapters.forEach((chapter) => observer.observe(chapter));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const restoreAnchor = () => {
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      if (!id) return;
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+    };
+    restoreAnchor();
+    window.addEventListener('popstate', restoreAnchor);
+    return () => window.removeEventListener('popstate', restoreAnchor);
+  }, []);
+
+  const previewChapter = (index) => {
+    setActiveStage(index);
+    goTo('workflow');
   };
 
-  return <div className="min-h-dvh bg-background text-foreground">
+  return <div className="public-home min-h-dvh bg-background text-foreground">
     <a href="#main-content" className="skip-link sr-only fixed left-3 top-3 z-[200] rounded-lg bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only">Skip to main content</a>
     <SiteHeader goTo={goTo} />
 
     <main id="main-content" tabIndex={-1} className="outline-none">
-      <section aria-labelledby="home-title" className="mx-auto grid max-w-6xl gap-10 px-4 pb-14 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-14 lg:pb-20">
-        <div>
-          <h1 id="home-title" className="text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl">Manage student applications from first enquiry to arrival.</h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">MashRoute gives education consultancies one record for every student: enquiry, documents, offer, EMGS, payments and arrival, with a clear next step for the whole team.</p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg"><Link to="/signup">Register your agency</Link></Button>
-            <Button size="lg" variant="outline" onClick={() => goTo('workflow')}>Explore the workflow</Button>
+      <section ref={story} aria-labelledby="home-title" className="home-story">
+        <div className="home-ambient" aria-hidden="true"><span /><span /><span /></div>
+        <div className="home-story-grid">
+          <div className="home-hero-copy">
+            <div>
+              <p className="home-eyebrow"><span aria-hidden="true" /> Admissions, connected end to end</p>
+              <h1 id="home-title">Manage student applications from <span>first enquiry to arrival.</span></h1>
+              <p className="home-lede">MashRoute gives education consultancies one record for every student: enquiry, documents, offer, EMGS, payments and arrival, with a clear next step for the whole team.</p>
+              <div className="home-actions">
+                <Button asChild size="lg"><Link to="/signup">Register your agency<ArrowRight size={17} aria-hidden="true" /></Link></Button>
+                <Button size="lg" variant="outline" onClick={() => goTo('workflow')}>Explore the workflow<ArrowDown size={16} aria-hidden="true" /></Button>
+              </div>
+              <p className="home-signin">Already registered? <Link to="/login">Sign in</Link></p>
+              <ul className="home-proof" aria-label="Product principles">
+                {['One shared case', 'Clear next actions', 'Private by design'].map((item) => <li key={item}><Check size={13} aria-hidden="true" />{item}</li>)}
+              </ul>
+            </div>
+            <a className="home-scroll-cue" href="#journey-application" onClick={(event) => { event.preventDefault(); goTo('journey-application'); }}>
+              <span>Follow Aisha’s journey</span><ArrowDown size={15} aria-hidden="true" />
+            </a>
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">Already registered? <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline dark:text-indigo-300">Sign in</Link></p>
+
+          <div className="home-preview-column">
+            <div className="home-preview-sticky"><JourneyDemo headingRef={demoHeading} index={activeStage} onIndexChange={setActiveStage} /></div>
+          </div>
+
+          <div className="home-chapters" aria-labelledby="journey-chapters-title">
+            <div className="home-chapters-intro">
+              <p className="home-section-kicker">The MashRoute journey</p>
+              <h2 id="journey-chapters-title" tabIndex={-1} className="outline-none">Four stages.<br />One continuous record.</h2>
+              <p>Every chapter adds context to the same application—not another disconnected tool.</p>
+            </div>
+            {STAGES.map((stage, index) => <article
+              key={stage.key}
+              id={`journey-${stage.key}`}
+              data-journey-step={index}
+              className={`home-chapter scroll-mt-24 ${activeStage === index ? 'is-active' : ''}`}
+              aria-labelledby={`journey-${stage.key}-title`}
+            >
+              <div className="home-chapter-marker" aria-hidden="true"><span>{String(index + 1).padStart(2, '0')}</span></div>
+              <div className="home-chapter-copy">
+                <p className="home-chapter-label">{stage.label} <span>·</span> {stage.date}</p>
+                <h3 id={`journey-${stage.key}-title`}>{stage.chapterTitle}</h3>
+                <p className="home-chapter-body">{stage.chapterBody}</p>
+                <dl className="home-chapter-facts">
+                  <div><dt>Document</dt><dd>{stage.document}</dd></div>
+                  <div><dt>Next action</dt><dd>{stage.next}</dd></div>
+                </dl>
+                <button type="button" className="home-chapter-preview" onClick={() => previewChapter(index)} aria-label={`Preview ${stage.label} stage`}>
+                  Preview {stage.label} stage <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </div>
+            </article>)}
+          </div>
         </div>
-        <JourneyDemo headingRef={demoHeading} />
       </section>
 
-      <section id="teams" aria-labelledby="teams-title" className="scroll-mt-20 border-y border-border bg-muted/30">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 id="teams-title" tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none sm:text-3xl">One record, three ways to work</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Each role starts from its own first task and only sees what it is allowed to see.</p>
-          <ul className="mt-8 grid gap-4 md:grid-cols-3">
-            {TEAMS.map(({ icon: Icon, title, body }) => <li key={title} className="rounded-xl border border-border bg-card p-5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-indigo-300"><Icon size={20} aria-hidden="true" /></span>
-              <h3 className="mt-4 text-base font-semibold">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
+      <section id="teams" aria-labelledby="teams-title" className="home-section home-teams scroll-mt-20">
+        <div className="home-section-inner">
+          <p className="home-section-kicker">Built around real admissions work</p>
+          <h2 id="teams-title" tabIndex={-1} className="outline-none">One record, three ways to work</h2>
+          <p className="home-section-lede">Each role starts from its own first task and only sees what it is allowed to see.</p>
+          <ul className="home-team-grid">
+            {TEAMS.map(({ icon: Icon, title, body }, index) => <li key={title}>
+              <div className="home-card-top"><span className="home-feature-icon"><Icon size={20} aria-hidden="true" /></span><span className="home-card-number">0{index + 1}</span></div>
+              <h3>{title}</h3><p>{body}</p>
             </li>)}
           </ul>
         </div>
       </section>
 
-      <section id="features" aria-labelledby="features-title" className="scroll-mt-20">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 id="features-title" tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none sm:text-3xl">What it covers</h2>
-          <ul className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ icon: Icon, title, body }) => <li key={title} className="flex gap-3">
-              <Icon size={20} className="mt-0.5 shrink-0 text-primary dark:text-indigo-300" aria-hidden="true" />
-              <div><h3 className="text-sm font-semibold">{title}</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">{body}</p></div>
-            </li>)}
+      <section id="features" aria-labelledby="features-title" className="home-section scroll-mt-20">
+        <div className="home-section-inner">
+          <div className="home-feature-heading"><div><p className="home-section-kicker">Less chasing. More moving forward.</p><h2 id="features-title" tabIndex={-1} className="outline-none">What it covers</h2></div><p className="home-section-lede">The tools staff need to keep a case complete, compliant and easy to hand over.</p></div>
+          <ul className="home-feature-grid">
+            {FEATURES.map(({ icon: Icon, title, body }) => <li key={title}><Icon size={20} aria-hidden="true" /><div><h3>{title}</h3><p>{body}</p></div></li>)}
           </ul>
-          <p className="mt-8 flex items-center gap-2 text-sm text-muted-foreground"><ShieldCheck size={16} aria-hidden="true" />Access is role-based and every agency's data is kept separate.</p>
+          <p className="home-privacy"><ShieldCheck size={17} aria-hidden="true" />Access is role-based and every agency&apos;s data is kept separate.</p>
         </div>
       </section>
 
-      <section id="contact" aria-labelledby="contact-title" className="scroll-mt-20 border-t border-border bg-muted/30">
-        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h2 id="contact-title" tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none sm:text-3xl">Talk to us</h2>
-            <ul className="mt-4 space-y-2 text-sm">
-              <li className="flex items-center gap-2"><Mail size={16} className="text-muted-foreground" aria-hidden="true" /><a href={`mailto:${SUPPORT_EMAIL}`} className="link-target font-medium text-primary underline-offset-4 hover:underline dark:text-indigo-300">{SUPPORT_EMAIL}</a></li>
-              {SUPPORT_PHONE && <li className="flex items-center gap-2"><Phone size={16} className="text-muted-foreground" aria-hidden="true" /><a href={`tel:${SUPPORT_PHONE.replace(/[^+\d]/g, '')}`} className="font-medium">{SUPPORT_PHONE}</a></li>}
-              {OFFICE && <li className="flex items-center gap-2"><MapPin size={16} className="text-muted-foreground" aria-hidden="true" />{OFFICE}</li>}
-            </ul>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg"><Link to="/signup">Register your agency</Link></Button>
+      <section id="contact" aria-labelledby="contact-title" className="home-contact scroll-mt-20">
+        <div className="home-contact-panel">
+          <div><p className="home-section-kicker">Your next application can be clearer</p><h2 id="contact-title" tabIndex={-1} className="outline-none">Bring every journey into focus.</h2><p>Register your agency, or talk to us about your admissions workflow.</p></div>
+          <div className="home-contact-actions">
+            <Button asChild size="lg"><Link to="/signup">Register your agency<ArrowRight size={16} aria-hidden="true" /></Link></Button>
             <Button asChild size="lg" variant="outline"><Link to="/login">Sign in</Link></Button>
           </div>
+          <ul className="home-contact-details">
+            <li><Mail size={16} aria-hidden="true" /><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></li>
+            {SUPPORT_PHONE && <li><Phone size={16} aria-hidden="true" /><a href={`tel:${SUPPORT_PHONE.replace(/[^+\d]/g, '')}`}>{SUPPORT_PHONE}</a></li>}
+            {OFFICE && <li><MapPin size={16} aria-hidden="true" />{OFFICE}</li>}
+          </ul>
         </div>
       </section>
     </main>
 
-    <footer className="border-t border-border">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
-        <Wordmark />
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-          <Link to="/login" className="link-target rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Sign in</Link>
-          <Link to="/signup" className="link-target rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Register your agency</Link>
-          {SECTIONS.map(({ id, label }) => <a key={id} href={`#${id}`} onClick={(event) => { event.preventDefault(); goTo(id); }} className="link-target rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{label}</a>)}
-        </nav>
-        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} MashRoute</p>
-      </div>
+    <footer className="home-footer">
+      <div><Wordmark /><nav aria-label="Footer"><Link to="/login">Sign in</Link><Link to="/signup">Register your agency</Link>{SECTIONS.map(({ id, label }) => <a key={id} href={`#${id}`} onClick={(event) => { event.preventDefault(); goTo(id); }}>{label}</a>)}</nav><p>© {new Date().getFullYear()} MashRoute</p></div>
     </footer>
   </div>;
 }

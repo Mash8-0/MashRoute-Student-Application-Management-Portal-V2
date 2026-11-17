@@ -1,4 +1,5 @@
 import { LoadingState } from '../ui/loading';
+import FinanceSnapshot from '../dashboard/FinanceSnapshot';
 import FinanceStatement from '../finance/FinanceStatement';
 import ClaimRegister from '../finance/ClaimRegister';
 import NeedsAttention from '../finance/NeedsAttention';
@@ -15,6 +16,8 @@ export default function FinanceOverview({ report, workspace, filters, range, onR
   const draftTotal = decimalAmount(drafts.reduce((sum, claim) => sum + (claim.lines || []).reduce((inner, line) => inner + minorUnits(line.amount), 0n), 0n));
   const cashIn = decimalAmount((report?.cashFlow || []).filter((row) => row.currency === currency).reduce((sum, row) => sum + minorUnits(row.cashIn), 0n));
   return <div className="space-y-5">
+    {/* Executive Finance Snapshot with glowing statement cards */}
+    <FinanceSnapshot />
     <FinanceStatement report={report} filters={filters} range={range} onRecords={onRecords} cashIn={cashIn} readyTotal={readyTotal} draftTotal={draftTotal} workspaceLoaded={!!workspace} />
     <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <ClaimRegister workspace={workspace} state={queries?.workspace} currency={currency} canAction={canAction} onAction={onAction} pending={pending} />

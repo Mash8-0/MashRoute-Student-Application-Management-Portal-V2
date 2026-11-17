@@ -141,6 +141,7 @@ test.describe('Home', () => {
     for (const theme of ['light', 'dark']) {
       await page.addInitScript((value) => localStorage.setItem('mashroute-theme', value), theme);
       await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(theme === 'dark');
       await expectNoHorizontalScroll(page);
       const levels = await page.locator('h1, h2, h3').evaluateAll((nodes) => nodes.map((node) => Number(node.tagName[1])));

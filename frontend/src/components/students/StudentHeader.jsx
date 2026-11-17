@@ -4,7 +4,7 @@ import StudentAvatar from '../common/StudentAvatar';
 import { Button } from '../ui/button';
 import { studentUniqueId } from '../../lib/utils';
 
-// Who the student is, at a glance, and the few things you can do with them. The name may be long (Bangla names often are), so it
+// Who the student is, at a glance, and the few things you can do with them. The name may be long (full legal names often are), so it
 // wraps instead of being cut off, and the actions drop below the name on a phone instead of squeezing it.
 export const SOURCE_LABEL = {
   DIRECT_STUDENT: 'Direct / walk-in',

@@ -1,5 +1,5 @@
 // Applications: the list (search first), the create form, and the case workspace with its route.
-// Real-API checks use the disposable local tenant (including the synthetic Bangla-name student's two applications).
+// Real-API checks use the disposable local tenant (including the synthetic long-name student's two applications).
 import { test, expect } from '@playwright/test';
 import { apiURL, expectNoHorizontalScroll, signInAs } from './redesign-helpers.js';
 import { json } from './finance-fixtures.js';

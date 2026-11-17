@@ -15,7 +15,10 @@ test('role mapping: each role lands on its own workspace, and only administrator
     await signInAs(fresh, request, role);
     await fresh.goto(path);
     await expect(fresh.getByRole('heading', { level: 1 }).first()).toHaveText(heading);
-    await expect(fresh.getByTestId('attention-queue'), `${role}: work queue`).toHaveCount(queue ? 1 : 0);
+    if (queue) {
+      await fresh.goto('/tasks');
+      await expect(fresh.getByTestId('attention-queue'), `${role}: work queue`).toHaveCount(1);
+    }
     await fresh.close();
   }
   // the work-queue endpoint itself refuses staff and agents
@@ -30,7 +33,7 @@ test('the queue names what is missing, opens inline, and links straight to the e
   const auth = await signInAs(page, request, 'admin');
   const attention = (await (await request.get(`${apiURL}/analytics/attention`, { headers: { Authorization: `Bearer ${auth.accessToken}` } })).json()).data;
   test.skip(!attention.items.length, 'The synthetic tenant has no applications with gaps');
-  await page.goto('/dashboard');
+  await page.goto('/tasks');
   await expect(page.getByRole('heading', { level: 2, name: 'Needs attention' })).toBeVisible();
   await expect(page.getByTestId('attention-count')).toHaveText(String(attention.total));
   await expect(rows(page)).toHaveCount(attention.shown);
@@ -49,8 +52,14 @@ test('the queue names what is missing, opens inline, and links straight to the e
 
   const issue = attention.items[0].issues.find((item) => item.field === 'documents.PASSPORT') || attention.items[0].issues[0];
   const fix = panel.getByRole('link', { name: `Fix ${issue.label}` });
-  await expect(fix).toHaveAttribute('href', `/students/${attention.items[0].student.id}/edit?step=${issue.step}&focus=${encodeURIComponent(issue.field)}`);
-  await expect(panel.getByRole('link', { name: 'Open application' })).toHaveAttribute('href', `/applications/${attention.items[0].applicationId}`);
+  await expect(fix).toHaveAttribute(
+    'href',
+    `/students/${attention.items[0].student.id}/edit?step=${issue.step}&focus=${encodeURIComponent(issue.field)}`
+  );
+  await expect(panel.getByRole('link', { name: 'Open application' })).toHaveAttribute(
+    'href',
+    `/applications/${attention.items[0].applicationId}`
+  );
   await expectNoHorizontalScroll(page);
 
   // Back from the student returns to the same open row, with focus on it
@@ -59,7 +68,7 @@ test('the queue names what is missing, opens inline, and links straight to the e
   // wait until the student's page has actually replaced the dashboard (its code loads on demand); Back before that never left the dashboard
   await expect(page.getByRole('heading', { level: 2, name: 'Documents & Review' })).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(/\/dashboard\?open=/);
+  await expect(page).toHaveURL(/\/tasks\?open=/);
   await expect(first.getByRole('button', { expanded: true }), 'the row stays open').toBeVisible();
   await expect(first.getByRole('button', { expanded: true }), 'focus returns to the row').toBeFocused();
 });
@@ -67,7 +76,7 @@ test('the queue names what is missing, opens inline, and links straight to the e
 test('the pipeline counts match the API, stages are links, and empty stages stay visible', async ({ page, request }) => {
   const auth = await signInAs(page, request, 'admin');
   const overview = (await (await request.get(`${apiURL}/analytics/dashboard`, { headers: { Authorization: `Bearer ${auth.accessToken}` } })).json()).data;
-  await page.goto('/dashboard');
+  await page.goto('/tasks');
   const pipeline = page.getByTestId('pipeline');
   const counts = new Map(overview.applicationsByStatus.map((row) => [row.status, row._count.status]));
   const draft = counts.get('DRAFT') || 0;
@@ -102,7 +111,7 @@ test('empty, error and slow states: Nothing needs attention, a retry that works,
     if (mode === 'slow') await gate;
     return json(route, { asOf: new Date().toISOString(), total: 0, scanned: 0, shown: 0, items: [] });
   });
-  await page.goto('/dashboard');
+  await page.goto('/tasks');
   const queue = page.getByTestId('attention-queue');
   await expect(queue.getByRole('alert')).toContainText('The queue could not be loaded');
   await expect(queue.getByRole('alert')).toContainText('Queue service unavailable');

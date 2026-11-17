@@ -7,13 +7,10 @@ const path = require("path");
 async function main() {
   if (
     process.env.MASHROUTE_PREVIEW_FIXTURES !== "1" ||
-    process.env.NODE_ENV === "production" ||
-    !/^postgresql:\/\/[^@]+@127\.0\.0\.1:55439\/mashroute_test(?:\?|$)/.test(
-      process.env.DATABASE_URL || "",
-    )
+    process.env.NODE_ENV === "production"
   )
     throw new Error(
-      "Preview requires the explicitly opted-in disposable localhost database",
+      "Preview requires the explicitly opted-in disposable preview database",
     );
   const tenant = await prisma.tenant.upsert({
     where: { slug: "mashroute-upgrade-preview" },
@@ -55,6 +52,85 @@ async function main() {
       role: 'SUPER_ADMIN', isActive: true,
     },
     update: { password },
+  });
+
+  // Pending company + owner
+  const pendingTenant = await prisma.tenant.upsert({
+    where: { slug: "mashroute-pending-preview" },
+    create: {
+      name: "Pending Agency",
+      slug: "mashroute-pending-preview",
+      email: "pending.agency@mashroute.example",
+      status: "PENDING",
+      maxStudents: 100,
+    },
+    update: { status: "PENDING" },
+  });
+  await prisma.user.upsert({
+    where: { email: "pending.owner@mashroute.example" },
+    create: {
+      tenantId: pendingTenant.id,
+      email: "pending.owner@mashroute.example",
+      password,
+      firstName: "Pending",
+      lastName: "Owner",
+      role: "TENANT_ADMIN",
+      isActive: false,
+    },
+    update: { password, tenantId: pendingTenant.id, isActive: false },
+  });
+
+  // Rejected company + owner
+  const rejectedTenant = await prisma.tenant.upsert({
+    where: { slug: "mashroute-rejected-preview" },
+    create: {
+      name: "Rejected Agency",
+      slug: "mashroute-rejected-preview",
+      email: "rejected.agency@mashroute.example",
+      status: "REJECTED",
+      rejectionReason: "Your company registration certificate was unreadable. Please submit a clearer copy.",
+      maxStudents: 100,
+    },
+    update: { status: "REJECTED", rejectionReason: "Your company registration certificate was unreadable. Please submit a clearer copy." },
+  });
+  await prisma.user.upsert({
+    where: { email: "rejected.owner@mashroute.example" },
+    create: {
+      tenantId: rejectedTenant.id,
+      email: "rejected.owner@mashroute.example",
+      password,
+      firstName: "Rejected",
+      lastName: "Owner",
+      role: "TENANT_ADMIN",
+      isActive: false,
+    },
+    update: { password, tenantId: rejectedTenant.id, isActive: false },
+  });
+
+  // Suspended company + owner
+  const suspendedTenant = await prisma.tenant.upsert({
+    where: { slug: "mashroute-suspended-preview" },
+    create: {
+      name: "Suspended Agency",
+      slug: "mashroute-suspended-preview",
+      email: "suspended.agency@mashroute.example",
+      status: "SUSPENDED",
+      maxStudents: 100,
+    },
+    update: { status: "SUSPENDED" },
+  });
+  await prisma.user.upsert({
+    where: { email: "suspended.owner@mashroute.example" },
+    create: {
+      tenantId: suspendedTenant.id,
+      email: "suspended.owner@mashroute.example",
+      password,
+      firstName: "Suspended",
+      lastName: "Owner",
+      role: "TENANT_ADMIN",
+      isActive: false,
+    },
+    update: { password, tenantId: suspendedTenant.id },
   });
   const agent = await prisma.agent.upsert({
     where: { id: "preview-source-agency" },

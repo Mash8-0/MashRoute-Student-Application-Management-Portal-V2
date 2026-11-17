@@ -3,8 +3,9 @@ import { ArrowRightLeft, CheckCircle2 } from 'lucide-react';
 import api from '../../api/axios';
 import { currentWorkflowStage, WORKFLOW_OPTIONS } from '../../lib/applicationFlow';
 import { Button } from '../ui/button';
+import { toast } from '../ui/toast';
 
-export default function WorkflowStatusControl({ application, onChanged, onCancel, onSaved }) {
+export default function WorkflowStatusControl({ application, setStatus, onChanged, onCancel, onSaved }) {
   const current = currentWorkflowStage(application);
   const [selected, setSelected] = useState(current);
   const [saving, setSaving] = useState(false);
@@ -16,14 +17,22 @@ export default function WorkflowStatusControl({ application, onChanged, onCancel
     if (saving || selected === current) return;
     setSaving(true); setError(''); setNotice('');
     try {
+      // Stage advance must only happen AFTER a successful API save (no optimistic update).
       await api.post(`/workspace/applications/${application.id}/workflow-stage`, { stage: selected, version: application.admissionVersion });
-      await onChanged();
-      const message = `Current step updated to ${WORKFLOW_OPTIONS.find(([value]) => value === selected)?.[1]}.`;
+      if (typeof setStatus === 'function') {
+        setStatus(selected);
+      }
+      await onChanged?.();
+      const message = `Current step updated to ${WORKFLOW_OPTIONS.find(([value]) => value === selected)?.[1] || selected}.`;
       setNotice(message);
       onSaved?.(message);
     } catch (err) {
-      if (err.response?.data?.code === 'STALE_VERSION') await onChanged().catch(() => {});
-      setError(err.response?.data?.message || 'The step could not be updated. Please try again.');
+      if (err.response?.data?.code === 'STALE_VERSION') await onChanged?.().catch(() => {});
+      const errorMessage = err.response?.data?.message || 'The step could not be updated. Please try again.';
+      setError(errorMessage);
+      toast.error(errorMessage);
+      // Keep current status if API fails
+      setSelected(current);
     } finally { setSaving(false); }
   };
   return <section className="workflow-status-control" aria-label="Admin status control">

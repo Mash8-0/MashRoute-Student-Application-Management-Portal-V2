@@ -96,12 +96,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 930,
+                  "duration": 1250,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:21:51.919Z",
+                  "startTime": "2026-11-11T22:05:49.211Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -111,7 +111,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-4233c687bfc96508eeb7",
           "file": "review-regressions.spec.js",
-          "line": 31,
+          "line": 32,
           "column": 3
         },
         {
@@ -130,12 +130,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 861,
+                  "duration": 1393,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:21:52.973Z",
+                  "startTime": "2026-11-11T22:05:50.620Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -145,7 +145,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-195d953840ac7dbc5060",
           "file": "review-regressions.spec.js",
-          "line": 31,
+          "line": 32,
           "column": 3
         },
         {
@@ -164,12 +164,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 736,
+                  "duration": 1111,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:21:53.839Z",
+                  "startTime": "2026-11-11T22:05:52.021Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -179,7 +179,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-cdbf1efb9361a56207bd",
           "file": "review-regressions.spec.js",
-          "line": 31,
+          "line": 32,
           "column": 3
         },
         {
@@ -198,12 +198,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1051,
+                  "duration": 1561,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:21:54.579Z",
+                  "startTime": "2026-11-11T22:05:53.139Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -213,7 +213,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-c52c354867d689d657f0",
           "file": "review-regressions.spec.js",
-          "line": 31,
+          "line": 32,
           "column": 3
         },
         {
@@ -232,12 +232,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 611,
+                  "duration": 740,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:21:55.639Z",
+                  "startTime": "2026-11-11T22:05:54.708Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -247,7 +247,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-da0191d4e2913ed5baf0",
           "file": "review-regressions.spec.js",
-          "line": 54,
+          "line": 55,
           "column": 1
         },
         {
@@ -266,12 +266,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 416,
+                  "duration": 703,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:21:56.256Z",
+                  "startTime": "2026-11-11T22:05:55.456Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -281,7 +281,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-002ee88557b2f4a748f2",
           "file": "review-regressions.spec.js",
-          "line": 67,
+          "line": 68,
           "column": 1
         },
         {
@@ -300,12 +300,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 734,
+                  "duration": 1680,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:21:56.676Z",
+                  "startTime": "2026-11-11T22:05:56.168Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -315,7 +315,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-67bf91fbe0fcff978fdb",
           "file": "review-regressions.spec.js",
-          "line": 85,
+          "line": 86,
           "column": 1
         },
         {
@@ -334,12 +334,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 707,
+                  "duration": 747,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:21:57.415Z",
+                  "startTime": "2026-11-11T22:05:57.856Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -349,7 +349,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-7e7588c30939b36f66de",
           "file": "review-regressions.spec.js",
-          "line": 99,
+          "line": 100,
           "column": 1
         },
         {
@@ -368,12 +368,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1131,
+                  "duration": 837,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:21:58.127Z",
+                  "startTime": "2026-11-11T22:05:58.609Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -383,42 +383,8 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-f29c7d621decaaf34e18",
           "file": "review-regressions.spec.js",
-          "line": 113,
+          "line": 114,
           "column": 1
-        },
-        {
-          "title": "FinanceMovements: evidence uses student route with loading, retry, empty and success states",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 45000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "desktop",
-              "projectName": "desktop",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 1000,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-11-11T11:21:59.263Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "5eede9dd97fbdfa0d62d-ebd3404df0bca189f6ad",
-          "file": "review-regressions.spec.js",
-          "line": 148,
-          "column": 3
         },
         {
           "title": "EntitlementsPanel: evidence uses student route with loading, retry, empty and success states",
@@ -436,12 +402,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1046,
+                  "duration": 1515,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:00.267Z",
+                  "startTime": "2026-11-11T22:05:59.453Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -451,7 +417,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-4c64f8c957d9ee2d19e9",
           "file": "review-regressions.spec.js",
-          "line": 148,
+          "line": 149,
           "column": 3
         },
         {
@@ -470,12 +436,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 427,
+                  "duration": 1758,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:01.317Z",
+                  "startTime": "2026-11-11T22:06:00.980Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -485,7 +451,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-27b08f03f34b8838ddb1",
           "file": "review-regressions.spec.js",
-          "line": 148,
+          "line": 149,
           "column": 3
         },
         {
@@ -504,12 +470,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 805,
+                  "duration": 2322,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:01.748Z",
+                  "startTime": "2026-11-11T22:06:02.749Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -519,7 +485,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-b9b3738aaad662dd82d8",
           "file": "review-regressions.spec.js",
-          "line": 175,
+          "line": 176,
           "column": 1
         },
         {
@@ -538,12 +504,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1292,
+                  "duration": 2649,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:02.557Z",
+                  "startTime": "2026-11-11T22:06:05.083Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -553,7 +519,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-0b8ed560af5990859905",
           "file": "review-regressions.spec.js",
-          "line": 199,
+          "line": 201,
           "column": 1
         },
         {
@@ -572,12 +538,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2135,
+                  "duration": 4191,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:03.855Z",
+                  "startTime": "2026-11-11T22:06:07.740Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -587,7 +553,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-7134dfc4c8391363062b",
           "file": "review-regressions.spec.js",
-          "line": 224,
+          "line": 226,
           "column": 1
         },
         {
@@ -606,12 +572,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 700,
+                  "duration": 1103,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:05.995Z",
+                  "startTime": "2026-11-11T22:06:11.941Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -621,7 +587,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-b0c4c0afb942e010a29a",
           "file": "review-regressions.spec.js",
-          "line": 250,
+          "line": 254,
           "column": 1
         },
         {
@@ -640,12 +606,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 951,
+                  "duration": 3074,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:06.700Z",
+                  "startTime": "2026-11-11T22:06:13.058Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -655,7 +621,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-79cc01b561847755d44a",
           "file": "review-regressions.spec.js",
-          "line": 265,
+          "line": 269,
           "column": 1
         },
         {
@@ -674,12 +640,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 440,
+                  "duration": 752,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:07.656Z",
+                  "startTime": "2026-11-11T22:06:16.140Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -689,7 +655,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-57081ff1aad76dda74c1",
           "file": "review-regressions.spec.js",
-          "line": 288,
+          "line": 294,
           "column": 3
         },
         {
@@ -708,12 +674,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 480,
+                  "duration": 768,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:08.100Z",
+                  "startTime": "2026-11-11T22:06:16.902Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -723,7 +689,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-73d1dcc672ae9d242254",
           "file": "review-regressions.spec.js",
-          "line": 307,
+          "line": 313,
           "column": 3
         },
         {
@@ -742,12 +708,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 480,
+                  "duration": 933,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:08.585Z",
+                  "startTime": "2026-11-11T22:06:17.680Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -757,7 +723,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-21c810fb12a4a3ae0562",
           "file": "review-regressions.spec.js",
-          "line": 288,
+          "line": 294,
           "column": 3
         },
         {
@@ -776,12 +742,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 795,
+                  "duration": 1152,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:09.071Z",
+                  "startTime": "2026-11-11T22:06:18.635Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -791,11 +757,11 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-27f34efe5ab955765f18",
           "file": "review-regressions.spec.js",
-          "line": 307,
+          "line": 313,
           "column": 3
         },
         {
-          "title": "legacy revenue recording and adjustment both offer explicit second-review submission",
+          "title": "legacy revenue recording offers explicit second-review submission",
           "ok": true,
           "tags": [],
           "tests": [
@@ -810,12 +776,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1266,
+                  "duration": 1336,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:09.871Z",
+                  "startTime": "2026-11-11T22:06:19.799Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -823,13 +789,13 @@
               "status": "expected"
             }
           ],
-          "id": "5eede9dd97fbdfa0d62d-5d67371d13e10679666f",
+          "id": "5eede9dd97fbdfa0d62d-50a85ebb66d90810642e",
           "file": "review-regressions.spec.js",
-          "line": 334,
+          "line": 340,
           "column": 1
         },
         {
-          "title": "legacy movement includes its selected cash account when submitted for second approval",
+          "title": "company logos use authenticated private bytes, isolate tenants, and preserve public previews",
           "ok": true,
           "tags": [],
           "tests": [
@@ -844,12 +810,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 388,
+                  "duration": 1620,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:11.144Z",
+                  "startTime": "2026-11-11T22:06:21.150Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -857,9 +823,43 @@
               "status": "expected"
             }
           ],
-          "id": "5eede9dd97fbdfa0d62d-f364297447b24acbd9b3",
+          "id": "5eede9dd97fbdfa0d62d-55e3050f360506a33717",
           "file": "review-regressions.spec.js",
-          "line": 358,
+          "line": 355,
+          "column": 1
+        },
+        {
+          "title": "create-company form requires the existing twelve-character admin password and supported logo formats",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2330,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T22:06:22.793Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5eede9dd97fbdfa0d62d-4f6565f4032df5bbde84",
+          "file": "review-regressions.spec.js",
+          "line": 407,
           "column": 1
         },
         {
@@ -878,12 +878,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1684,
+                  "duration": 2699,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:11.873Z",
+                  "startTime": "2026-11-11T22:06:26.149Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -893,7 +893,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-e9fbbd4b88262956524e",
           "file": "review-regressions.spec.js",
-          "line": 31,
+          "line": 32,
           "column": 3
         },
         {
@@ -912,12 +912,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1639,
+                  "duration": 2718,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:13.657Z",
+                  "startTime": "2026-11-11T22:06:29.036Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -927,7 +927,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-5f90faf98acccfaad4c6",
           "file": "review-regressions.spec.js",
-          "line": 31,
+          "line": 32,
           "column": 3
         },
         {
@@ -946,12 +946,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1098,
+                  "duration": 1949,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:15.305Z",
+                  "startTime": "2026-11-11T22:06:31.765Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -961,7 +961,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-b667e237ae35b8248f8a",
           "file": "review-regressions.spec.js",
-          "line": 31,
+          "line": 32,
           "column": 3
         },
         {
@@ -980,12 +980,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1111,
+                  "duration": 2128,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:16.409Z",
+                  "startTime": "2026-11-11T22:06:33.725Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -995,7 +995,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-f2baddb77a92da31c232",
           "file": "review-regressions.spec.js",
-          "line": 31,
+          "line": 32,
           "column": 3
         },
         {
@@ -1014,12 +1014,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 718,
+                  "duration": 950,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:17.525Z",
+                  "startTime": "2026-11-11T22:06:35.868Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1029,45 +1029,11 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-c76ec50cbcf93ddd0d68",
           "file": "review-regressions.spec.js",
-          "line": 54,
+          "line": 55,
           "column": 1
         },
         {
           "title": "expired authenticated requests share one refresh and queued retries stop after one attempt",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 45000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "mobile",
-              "projectName": "mobile",
-              "results": [
-                {
-                  "workerIndex": 1,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 406,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-11-11T11:22:18.248Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "5eede9dd97fbdfa0d62d-2ea333712daa69ba9346",
-          "file": "review-regressions.spec.js",
-          "line": 67,
-          "column": 1
-        },
-        {
-          "title": "failed refresh clears the session and returns to sign-in",
           "ok": true,
           "tags": [],
           "tests": [
@@ -1087,7 +1053,41 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:18.658Z",
+                  "startTime": "2026-11-11T22:06:36.828Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5eede9dd97fbdfa0d62d-2ea333712daa69ba9346",
+          "file": "review-regressions.spec.js",
+          "line": 68,
+          "column": 1
+        },
+        {
+          "title": "failed refresh clears the session and returns to sign-in",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile",
+              "projectName": "mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1690,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T22:06:37.526Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1097,7 +1097,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-492d5fa3c46a69f474e6",
           "file": "review-regressions.spec.js",
-          "line": 85,
+          "line": 86,
           "column": 1
         },
         {
@@ -1116,12 +1116,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 681,
+                  "duration": 893,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:19.352Z",
+                  "startTime": "2026-11-11T22:06:39.223Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1131,7 +1131,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-b01ec5d47a32367043a2",
           "file": "review-regressions.spec.js",
-          "line": 99,
+          "line": 100,
           "column": 1
         },
         {
@@ -1150,12 +1150,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 751,
+                  "duration": 1190,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:20.039Z",
+                  "startTime": "2026-11-11T22:06:40.124Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1165,42 +1165,8 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-a3e64459e8e5e7c5c4df",
           "file": "review-regressions.spec.js",
-          "line": 113,
+          "line": 114,
           "column": 1
-        },
-        {
-          "title": "FinanceMovements: evidence uses student route with loading, retry, empty and success states",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 45000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "mobile",
-              "projectName": "mobile",
-              "results": [
-                {
-                  "workerIndex": 1,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 1068,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-11-11T11:22:20.795Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "5eede9dd97fbdfa0d62d-10d83baf41f71eb7cb35",
-          "file": "review-regressions.spec.js",
-          "line": 148,
-          "column": 3
         },
         {
           "title": "EntitlementsPanel: evidence uses student route with loading, retry, empty and success states",
@@ -1218,12 +1184,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1077,
+                  "duration": 1355,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:21.867Z",
+                  "startTime": "2026-11-11T22:06:41.322Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1233,7 +1199,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-691338a6cb456c7b26e4",
           "file": "review-regressions.spec.js",
-          "line": 148,
+          "line": 149,
           "column": 3
         },
         {
@@ -1252,12 +1218,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 570,
+                  "duration": 848,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:22.949Z",
+                  "startTime": "2026-11-11T22:06:42.688Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1267,7 +1233,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-b65a49841e4ab5873ded",
           "file": "review-regressions.spec.js",
-          "line": 148,
+          "line": 149,
           "column": 3
         },
         {
@@ -1286,12 +1252,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1079,
+                  "duration": 1454,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:23.524Z",
+                  "startTime": "2026-11-11T22:06:43.551Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1301,7 +1267,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-1f9708404d6b8f16f37c",
           "file": "review-regressions.spec.js",
-          "line": 175,
+          "line": 176,
           "column": 1
         },
         {
@@ -1320,12 +1286,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1742,
+                  "duration": 1550,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:24.608Z",
+                  "startTime": "2026-11-11T22:06:45.016Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1335,7 +1301,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-3b66ba1ef1bf4a7ac21b",
           "file": "review-regressions.spec.js",
-          "line": 199,
+          "line": 201,
           "column": 1
         },
         {
@@ -1354,12 +1320,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2066,
+                  "duration": 2181,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:26.355Z",
+                  "startTime": "2026-11-11T22:06:46.573Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1369,7 +1335,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-206f279bcb7797e3bd84",
           "file": "review-regressions.spec.js",
-          "line": 224,
+          "line": 226,
           "column": 1
         },
         {
@@ -1388,12 +1354,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 596,
+                  "duration": 1457,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:28.426Z",
+                  "startTime": "2026-11-11T22:06:48.761Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1403,7 +1369,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-50ca2b3448ab8c04916f",
           "file": "review-regressions.spec.js",
-          "line": 250,
+          "line": 254,
           "column": 1
         },
         {
@@ -1422,12 +1388,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 997,
+                  "duration": 1725,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:29.027Z",
+                  "startTime": "2026-11-11T22:06:50.229Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1437,7 +1403,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-f6d937ab77c7c88444f8",
           "file": "review-regressions.spec.js",
-          "line": 265,
+          "line": 269,
           "column": 1
         },
         {
@@ -1456,12 +1422,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 359,
+                  "duration": 719,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:30.028Z",
+                  "startTime": "2026-11-11T22:06:51.965Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1471,7 +1437,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-c1597159956e80cd7a08",
           "file": "review-regressions.spec.js",
-          "line": 288,
+          "line": 294,
           "column": 3
         },
         {
@@ -1490,12 +1456,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 483,
+                  "duration": 576,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:30.391Z",
+                  "startTime": "2026-11-11T22:06:52.693Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1505,7 +1471,7 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-368abc1b72e91bf15ea3",
           "file": "review-regressions.spec.js",
-          "line": 307,
+          "line": 313,
           "column": 3
         },
         {
@@ -1524,12 +1490,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 416,
+                  "duration": 584,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:30.879Z",
+                  "startTime": "2026-11-11T22:06:53.276Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1539,45 +1505,11 @@
           ],
           "id": "5eede9dd97fbdfa0d62d-ceecfd5190ba75f4eee7",
           "file": "review-regressions.spec.js",
-          "line": 288,
+          "line": 294,
           "column": 3
         },
         {
           "title": "SECTION_TRANSACTION: verification requiring another person submits reviewed amounts without marking paid",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 45000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "mobile",
-              "projectName": "mobile",
-              "results": [
-                {
-                  "workerIndex": 1,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 817,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-11-11T11:22:31.299Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "5eede9dd97fbdfa0d62d-8856803afe9fff083c0a",
-          "file": "review-regressions.spec.js",
-          "line": 307,
-          "column": 3
-        },
-        {
-          "title": "legacy revenue recording and adjustment both offer explicit second-review submission",
           "ok": true,
           "tags": [],
           "tests": [
@@ -1597,7 +1529,7 @@
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:32.121Z",
+                  "startTime": "2026-11-11T22:06:53.866Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1605,13 +1537,13 @@
               "status": "expected"
             }
           ],
-          "id": "5eede9dd97fbdfa0d62d-3772dd1313794a67267a",
+          "id": "5eede9dd97fbdfa0d62d-8856803afe9fff083c0a",
           "file": "review-regressions.spec.js",
-          "line": 334,
-          "column": 1
+          "line": 313,
+          "column": 3
         },
         {
-          "title": "legacy movement includes its selected cash account when submitted for second approval",
+          "title": "legacy revenue recording offers explicit second-review submission",
           "ok": true,
           "tags": [],
           "tests": [
@@ -1626,12 +1558,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 409,
+                  "duration": 963,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-11T11:22:33.152Z",
+                  "startTime": "2026-11-11T22:06:54.899Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -1639,9 +1571,77 @@
               "status": "expected"
             }
           ],
-          "id": "5eede9dd97fbdfa0d62d-7517c151b1617b0f6686",
+          "id": "5eede9dd97fbdfa0d62d-20fe9fcdf480fde5a76d",
           "file": "review-regressions.spec.js",
-          "line": 358,
+          "line": 340,
+          "column": 1
+        },
+        {
+          "title": "company logos use authenticated private bytes, isolate tenants, and preserve public previews",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile",
+              "projectName": "mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1022,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T22:06:55.868Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5eede9dd97fbdfa0d62d-6eaa234b6825261750b3",
+          "file": "review-regressions.spec.js",
+          "line": 355,
+          "column": 1
+        },
+        {
+          "title": "create-company form requires the existing twelve-character admin password and supported logo formats",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile",
+              "projectName": "mobile",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 853,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-11T22:06:56.898Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5eede9dd97fbdfa0d62d-d529265c74d5b14e271e",
+          "file": "review-regressions.spec.js",
+          "line": 407,
           "column": 1
         }
       ]
@@ -1649,8 +1649,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-11T11:21:51.556Z",
-    "duration": 42074.202000000005,
+    "startTime": "2026-11-11T22:05:48.670Z",
+    "duration": 69183.367,
     "expected": 46,
     "skipped": 0,
     "unexpected": 0,

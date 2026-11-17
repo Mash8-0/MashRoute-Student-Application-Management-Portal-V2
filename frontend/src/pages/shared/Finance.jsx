@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { RotateCcw } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuthStore } from '../../store/authStore';
 import { LoadingState } from '../../components/ui/loading';
@@ -12,7 +13,7 @@ import CompanyFinance from '../../components/workspace/CompanyFinance';
 import EntitlementsPanel from '../../components/workspace/EntitlementsPanel';
 import InvoicesPanel from '../../components/workspace/InvoicesPanel';
 import MyEarnings from '../../components/finance/MyEarnings';
-import { financeTabs, tabSearch } from '../../components/finance/tabs';
+import { FINANCE_TABS, financeTabs, tabSearch } from '../../components/finance/tabs';
 import { cn } from '../../lib/utils';
 
 const COMPANY_SECTIONS = ['overview', 'claims', 'expenses', 'accounts', 'reports'];
@@ -34,11 +35,19 @@ function TabStrip({ tabs, active, search }) {
   useLayoutEffect(() => {
     const element = strip.current;
     if (!element) return undefined;
-    const current = element.querySelector('[aria-current="page"]');
-    if (current) element.scrollLeft = Math.max(0, current.offsetLeft - (element.clientWidth - current.offsetWidth) / 2);
-    measure();
+    const centerCurrent = () => {
+      const current = element.querySelector('[aria-current="page"]');
+      if (current) {
+        element.scrollLeft = Math.max(0, current.offsetLeft - (element.clientWidth - current.offsetWidth) / 2);
+      }
+      measure();
+    };
+    centerCurrent();
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(centerCurrent);
+    }
     if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(centerCurrent);
     observer.observe(element);
     return () => observer.disconnect();
   }, [active, tabs.length, measure]);
@@ -62,6 +71,7 @@ function TabStrip({ tabs, active, search }) {
 function FinanceWorkspace() {
   const role = useAuthStore((state) => state.user?.role);
   const admin = ['TENANT_ADMIN', 'SUPER_ADMIN'].includes(role);
+  const isRegisteredAgent = role === 'REGISTERED_AGENT';
   const [params, setParams] = useSearchParams();
   const [actionSlot, setActionSlot] = useState(null);
 
@@ -76,7 +86,26 @@ function FinanceWorkspace() {
 
   const companyAccess = admin || !!permissions?.includes('READ');
   const checkingAccess = !admin && permissions === null;
-  const tabs = useMemo(() => financeTabs({ admin, companyAccess }), [admin, companyAccess]);
+
+  const tabs = useMemo(() => {
+    let t = financeTabs({ admin, companyAccess });
+    // Tab for Agents (MyEarnings) must only be visible to REGISTERED_AGENT role.
+    if (companyAccess && !isRegisteredAgent) {
+      t = t.filter((tab) => tab.slug !== 'my');
+    }
+    // Verify all core company tabs render: overview, claims, expenses, accounts, reports
+    if (companyAccess && !admin) {
+      const core = ['overview', 'claims', 'expenses', 'accounts', 'reports', 'invoices'];
+      for (const slug of core) {
+        if (!t.some((tab) => tab.slug === slug)) {
+          const found = FINANCE_TABS.find((tab) => tab.slug === slug);
+          if (found) t.push(found);
+        }
+      }
+    }
+    return t;
+  }, [admin, companyAccess, isRegisteredAgent]);
+
   const requested = params.get('tab');
   const current = tabs.find((tab) => tab.slug === requested) || tabs[0];
   // A link straight to a company section must wait for the access check rather than flash the personal view first.
@@ -92,7 +121,31 @@ function FinanceWorkspace() {
       {waiting && <LoadingState label="Checking finance access…" variant="cards" rows={3} />}
       {!waiting && current.slug === 'my' && <MyEarnings />}
       {!waiting && current.slug === 'earnings' && <EntitlementsPanel onPay={() => setParams(new URLSearchParams(tabSearch(params, 'expenses')))} />}
-      {!waiting && current.slug === 'invoices' && <><AccountDocuments /><InvoicesPanel /></>}
+      {!waiting && current.slug === 'invoices' && (
+        <div className="space-y-6" data-testid="invoices-folios-reversals-section">
+          <AccountDocuments />
+          <InvoicesPanel />
+          {/* Reversals reachability */}
+          <section className="rounded-xl border border-border bg-card p-5 shadow-card" data-testid="reversals-portal-card">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold flex items-center gap-2">
+                  <RotateCcw size={16} className="text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                  Journal and payment reversals
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Audit trail corrections: reverse verified student payments, invoices, or journal postings with a mandatory reason.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/finance?tab=accounts">Review account reconciliations →</Link>
+                </Button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
       {!waiting && current.slug === 'student-payments' && <AccountDocuments />}
       {!waiting && admin && current.slug === 'accounts' && <PaymentAccountsSettings />}
       {!waiting && companyAccess && COMPANY_SECTIONS.includes(current.slug) && <CompanyFinance key={current.slug} section={current.label} actionSlot={actionSlot} />}

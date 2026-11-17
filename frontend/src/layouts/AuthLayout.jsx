@@ -4,7 +4,7 @@ import { Toaster } from '../components/ui/toast';
 import ThemeToggle from '../components/common/ThemeToggle';
 import RouteLine from '../components/brand/RouteLine';
 
-function WordmarkText({ onNavy = false }) {
+export function WordmarkText({ onNavy = false }) {
   return <>
     <img src="/logo-icon.png" alt="" className="h-10 w-10 shrink-0 object-contain" />
     <span className="flex flex-col gap-1">
@@ -13,7 +13,12 @@ function WordmarkText({ onNavy = false }) {
     </span>
   </>;
 }
-const Wordmark = () => <Link to="/" aria-label="MashRoute home" className="inline-flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"><WordmarkText /></Link>;
+
+export const Wordmark = () => (
+  <Link to="/" aria-label="MashRoute home" className="inline-flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <WordmarkText />
+  </Link>
+);
 
 // Sign-in, recovery and company-status screens share one frame: a quiet single column for the form, and on wide screens
 // a narrow navy panel showing the journey, complete. On phones the form comes first.

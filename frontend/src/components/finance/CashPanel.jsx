@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { ArrowLeftRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeftRight, Building2, ChevronLeft, ChevronRight, GraduationCap } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { compactNumber, decimalAmount, kualaLumpurDay, minorUnits, money, shortDate, weekdayDate } from '../../lib/financeFormat';
@@ -7,6 +7,8 @@ import { compactNumber, decimalAmount, kualaLumpurDay, minorUnits, money, shortD
 // Cash in = solid indigo line with round markers; cash out = dashed slate line with square markers.
 // Both encodings (line style + marker shape) mean colour is never the only signal. Exact values never depend on hover: a
 // persistent readout follows the keyboard (←/→/Home/End), touch and pointer, and a table lists every day.
+//
+// Student payments to university (e.g. tuition paid direct) are kept strictly separate from agency cash and agency income.
 const HEIGHT = 168;
 const MARGIN = { top: 12, right: 14, bottom: 24, left: 46 };
 const IN = 'hsl(var(--primary))', OUT = 'hsl(var(--chart-slate))';
@@ -23,7 +25,7 @@ function LineKey({ dashed }) {
   </svg>;
 }
 
-export default function CashPanel({ report, currency, periodLabel, updating = false, className }) {
+export default function CashPanel({ report, currency, periodLabel, className }) {
   const id = useId();
   const [wrapRef, width] = useElementWidth();
   const [picked, setPicked] = useState(null);
@@ -34,6 +36,10 @@ export default function CashPanel({ report, currency, periodLabel, updating = fa
   }), [rows]);
   const active = rows.length ? Math.min(picked ?? rows.length - 1, rows.length - 1) : 0;
   const hasActivity = rows.some((row) => minorUnits(row.cashIn) !== 0n || minorUnits(row.cashOut) !== 0n);
+
+  // Student direct-to-university payment balance
+  const bucket = report?.currencies?.find((row) => row.currency === currency);
+  const directUniversityPayments = bucket?.directUniversityPayments || report?.directUniversityPayments || '0.00';
 
   // The line covers every day of the reporting period, with zero on days nothing moved, so a quiet stretch reads as quiet rather
   // than as a ramp between two events. Markers, the readout and keyboard stepping stay on the days that had activity.
@@ -78,17 +84,22 @@ export default function CashPanel({ report, currency, periodLabel, updating = fa
   const xTicks = model ? [...new Set([0, Math.floor(last / 3), Math.floor((last * 2) / 3), last])] : [];
 
   return <section aria-label="Recorded cash movements" data-testid="cash-flow-chart" className={cn('rounded-2xl border border-border bg-card p-4 sm:p-5', className)}>
+    {/* Agency Income and Cash Movement Header */}
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
       <div className="min-w-0">
-        <h3 className="text-base font-semibold">Cash in and out</h3>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">Money received and paid, by day{periodLabel ? `, ${periodLabel}` : ''}. Transfers between company accounts cancel out.</p>
+        <div className="flex items-center gap-2">
+          <Building2 size={16} className="text-primary" aria-hidden="true" />
+          <h3 className="text-base font-semibold">Agency income & cash movements</h3>
+        </div>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">Company cash received and paid, by day{periodLabel ? `, ${periodLabel}` : ''}. Transfers between company accounts cancel out.</p>
       </div>
       <span className="rounded-md border border-border bg-muted/40 px-2 py-1 text-[10px] font-semibold tracking-wider text-muted-foreground">{currency}</span>
     </div>
 
-    <div className="mt-4 grid grid-cols-1 gap-3 border-b border-border/70 pb-4 min-[420px]:grid-cols-2" role="group" aria-label="Exact period totals">
+    {/* Agency Income & Cash Out Totals */}
+    <div className="mt-4 grid grid-cols-1 gap-3 border-b border-border/70 pb-4 min-[420px]:grid-cols-2" role="group" aria-label="Agency income and cash totals">
       <div className="min-w-0" data-testid="cash-flow-cash-in">
-        <p className="flex items-center gap-2 text-xs text-muted-foreground"><LineKey />Cash in</p>
+        <p className="flex items-center gap-2 text-xs text-muted-foreground"><LineKey />Agency income (Cash in)</p>
         <p className="financial-value mt-1 text-base font-semibold tabular-nums">{money(totals.in, currency)}</p>
       </div>
       <div className="min-w-0" data-testid="cash-flow-cash-out">
@@ -98,10 +109,10 @@ export default function CashPanel({ report, currency, periodLabel, updating = fa
     </div>
 
     {model ? <>
-      <div ref={wrapRef} role="group" tabIndex={0} onKeyDown={onKeyDown} aria-describedby={`${id}-readout`}
-        aria-label={`Cash in and cash out by day in ${currency}, ${rows.length} days with activity. Use the left and right arrow keys to read each day.`}
-        className={cn('mt-3 rounded-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none', updating && 'opacity-60')}>
-        <svg width={w} height={HEIGHT} viewBox={`0 0 ${w} ${HEIGHT}`} className="block max-w-full select-none" style={{ touchAction: 'pan-y' }} aria-hidden="true">
+      <div ref={wrapRef} tabIndex={0} role="group" aria-label={`Cash in and cash out by day in ${currency}. Use arrow keys to step between days.`}
+        aria-describedby={`${id}-readout`} onKeyDown={onKeyDown}
+        className="mt-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+        <svg width="100%" height={HEIGHT} viewBox={`0 0 ${w} ${HEIGHT}`} preserveAspectRatio="none" className="overflow-visible select-none">
           {ticks.map((tick) => <g key={tick}>
             <line x1={MARGIN.left} x2={w - MARGIN.right} y1={y(tick)} y2={y(tick)} stroke="hsl(var(--border))" strokeWidth="1" />
             <text x={MARGIN.left - 8} y={y(tick) + 3.5} textAnchor="end" fontSize="10" style={{ fill: 'hsl(var(--muted-foreground))' }}>{compactNumber(tick)}</text>
@@ -120,7 +131,7 @@ export default function CashPanel({ report, currency, periodLabel, updating = fa
 
       <div id={`${id}-readout`} role="status" aria-live="polite" data-testid="cash-readout" className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 text-xs">
         <span className="font-semibold">{weekdayDate(selected.date)}</span>
-        <span className="flex items-center gap-1.5"><LineKey />Cash in <strong className="financial-value tabular-nums">{money(selected.cashIn, currency)}</strong></span>
+        <span className="flex items-center gap-1.5"><LineKey />Agency income <strong className="financial-value tabular-nums">{money(selected.cashIn, currency)}</strong></span>
         <span className="flex items-center gap-1.5"><LineKey dashed />Cash out <strong className="financial-value tabular-nums">{money(selected.cashOut, currency)}</strong></span>
         <span className="ml-auto flex items-center gap-1">
           <button type="button" onClick={() => move(-1)} disabled={active === 0} aria-label="Previous day with activity" className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"><ChevronLeft size={14} aria-hidden="true" /></button>
@@ -133,7 +144,7 @@ export default function CashPanel({ report, currency, periodLabel, updating = fa
         <div className="mt-1 max-h-56 overflow-auto rounded-lg border border-border">
           <table className="w-full text-left">
             <caption className="sr-only">Cash in and cash out by day in {currency}</caption>
-            <thead className="sticky top-0 bg-card"><tr className="border-b border-border"><th className="px-3 py-2 font-medium">Date</th><th className="px-3 py-2 text-right font-medium">Cash in</th><th className="px-3 py-2 text-right font-medium">Cash out</th></tr></thead>
+            <thead className="sticky top-0 bg-card"><tr className="border-b border-border"><th className="px-3 py-2 font-medium">Date</th><th className="px-3 py-2 text-right font-medium">Agency cash in</th><th className="px-3 py-2 text-right font-medium">Cash out</th></tr></thead>
             <tbody>{rows.map((row) => <tr key={row.date} className="border-b border-border last:border-0"><th scope="row" className="whitespace-nowrap px-3 py-1.5 font-normal">{row.date}</th><td className="financial-value px-3 py-1.5 text-right tabular-nums">{money(row.cashIn, currency)}</td><td className="financial-value px-3 py-1.5 text-right tabular-nums">{money(row.cashOut, currency)}</td></tr>)}</tbody>
           </table>
         </div>
@@ -143,5 +154,50 @@ export default function CashPanel({ report, currency, periodLabel, updating = fa
       <p className="text-sm font-medium">No cash movements recorded for this period.</p>
       <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">Received and paid amounts appear here once they are recorded.</p>
     </div>}
+
+    {/* CLEAR VISUAL SEPARATOR */}
+    <div className="my-6 border-t-2 border-dashed border-border" aria-hidden="true" />
+
+    {/* SEPARATE SECTION: Student payments to university vs Agency income */}
+    <div className="rounded-xl border border-border/80 bg-muted/20 p-4 sm:p-5" data-testid="student-university-payments-section">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h4 className="text-sm font-semibold flex items-center gap-2 text-foreground">
+            <GraduationCap size={17} className="text-primary" aria-hidden="true" />
+            Student payments to university vs Agency income
+          </h4>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Payments made directly from students to university bank accounts are kept strictly separate from agency cash and agency income.
+          </p>
+        </div>
+        <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+          Zero impact on agency profit
+        </span>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 mt-4">
+        {/* Student payments to university card */}
+        <div className="rounded-lg border border-border bg-card p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Student payments to university</p>
+          <p className="financial-value mt-2 text-xl font-bold tabular-nums text-foreground" data-testid="student-direct-university-total">
+            {money(directUniversityPayments, currency)}
+          </p>
+          <p className="mt-1.5 text-xs text-muted-foreground leading-4">
+            Direct institutional fee remittance (tuition, EMGS fees paid direct). Bypasses agency accounts and is excluded from company income.
+          </p>
+        </div>
+
+        {/* Agency income card */}
+        <div className="rounded-lg border border-border bg-card p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Agency income</p>
+          <p className="financial-value mt-2 text-xl font-bold tabular-nums text-foreground" data-testid="agency-income-total">
+            {money(totals.in, currency)}
+          </p>
+          <p className="mt-1.5 text-xs text-muted-foreground leading-4">
+            Earned university commissions, service fees and payments collected directly by the agency into company bank accounts.
+          </p>
+        </div>
+      </div>
+    </div>
   </section>;
 }

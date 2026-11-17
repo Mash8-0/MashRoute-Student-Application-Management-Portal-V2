@@ -1,4 +1,4 @@
-// Student profile: a person's record. Uses the synthetic student with a long Bangla name and two applications
+// Student profile: a person's record. Uses the synthetic student with a long name and two applications
 // (backend/scripts/seed-review-student.js) in the disposable local tenant.
 import { test, expect } from '@playwright/test';
 import { apiURL, expectNoHorizontalScroll, expectNothingClipped, signInAs } from './redesign-helpers.js';
@@ -7,12 +7,12 @@ async function fixture(request, auth) {
   const headers = { Authorization: `Bearer ${auth.accessToken}` };
   const students = (await (await request.get(`${apiURL}/students?limit=100`, { headers })).json()).data;
   const student = students.find((row) => row.fullName.includes('(Synthetic review)'));
-  test.skip(!student, 'Run backend/scripts/seed-review-student.js to create the synthetic Bangla-name student');
+  test.skip(!student, 'Run backend/scripts/seed-review-student.js to create the synthetic long-name student');
   const applications = (await (await request.get(`${apiURL}/applications?studentId=${student.id}&limit=50`, { headers })).json()).data;
   return { student, applications, headers };
 }
 
-test('identity header: a long Bangla name wraps, nothing is clipped, every action is reachable', async ({ page, request }) => {
+test('identity header: a long name wraps, nothing is clipped, every action is reachable', async ({ page, request }) => {
   const auth = await signInAs(page, request, 'admin');
   const { student } = await fixture(request, auth);
   await page.goto(`/students/${student.id}`);

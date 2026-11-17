@@ -443,20 +443,39 @@ function CompanyFinanceWorkspace({ section, actionSlot }) {
             ))}
           </select>
         ) : (
-          <Input
-            required={required}
-            type={
-              /At$|Date$|effectiveFrom|lockedThrough/.test(key)
-                ? 'date'
-                : /amount|Charges|withholding|eligibleBase|Threshold/i.test(key)
-                  ? 'number'
-                  : 'text'
-            }
-            step="0.01"
-            min="0"
-            value={form[key] || ''}
-            onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-          />
+          <>
+            <Input
+              required={required}
+              type={
+                /At$|Date$|effectiveFrom|lockedThrough/.test(key)
+                  ? 'date'
+                  : /amount|Charges|withholding|eligibleBase|Threshold/i.test(key)
+                    ? 'number'
+                    : 'text'
+              }
+              step="0.01"
+              min="0"
+              list={key === 'category' ? 'expense-categories-list' : undefined}
+              placeholder={key === 'category' ? 'e.g. Facebook ad, Office rent, Staff salary' : undefined}
+              value={form[key] || ''}
+              onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+            />
+            {key === 'category' && (
+              <datalist id="expense-categories-list">
+                <option value="Facebook ad" />
+                <option value="Airport pickup" />
+                <option value="Staff salary" />
+                <option value="Office rent" />
+                <option value="Electricity bills" />
+                <option value="Air ticket subsidy" />
+                <option value="Accommodation deposit" />
+                <option value="EMGS / visa waiver fee" />
+                <option value="Marketing & promotions" />
+                <option value="Office supplies & utilities" />
+                <option value="Internet & telecom" />
+              </datalist>
+            )}
+          </>
         )}
       </label>
     );

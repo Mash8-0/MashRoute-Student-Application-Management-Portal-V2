@@ -14,12 +14,13 @@ export const JOURNEY = [
 //   Login – the same journey, complete
 //   Applications – the current stage of a case
 // Interactive routes are a radiogroup (arrow keys, Home/End, one tab stop); static ones are an ordered list.
-export default function RouteLine({ stops = JOURNEY, index = 0, complete = false, onSelect, label = 'Student journey', draw = false, onNavy = false, size = 'md', className }) {
+export default function RouteLine({ stops = JOURNEY, index = 0, complete = false, showComplete = false, onSelect, label = 'Student journey', draw = false, onNavy = false, size = 'md', className }) {
   const refs = useRef([]);
   const n = stops.length;
   const last = Math.max(n - 1, 1);
   const active = complete ? n - 1 : index;
-  const fill = complete ? 1 : index / last;
+  const fill = complete || showComplete ? 1 : index / last;
+  const markerFill = complete ? 1 : index / last;
   const interactive = typeof onSelect === 'function';
   const node = size === 'sm' ? 'h-4 w-4' : 'h-5 w-5';
   const textSize = size === 'sm' ? 'text-[11px]' : 'text-xs';
@@ -55,7 +56,7 @@ export default function RouteLine({ stops = JOURNEY, index = 0, complete = false
     <div aria-hidden="true" className={cn('absolute top-[calc(0.25rem+9px)] h-[3px]', size === 'sm' && 'top-[calc(0.25rem+7px)]')} style={{ left: `${50 / n}%`, right: `${50 / n}%` }}>
       <div className={cn('absolute inset-0 rounded-full', onNavy ? 'bg-white/15' : 'bg-border', draw && 'route-draw')} />
       <div className="absolute inset-0 origin-left rounded-full transition-transform duration-[220ms] ease-out [background:var(--brand-gradient)]" style={{ transform: `scaleX(${fill})` }} />
-      {interactive && <span aria-hidden="true" className={cn('pointer-events-none absolute top-1/2 z-20 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-[left] duration-[220ms] ease-out', onNavy ? 'border-white/80' : 'border-primary shadow-[0_0_0_4px_hsl(var(--primary)/0.14)]')} style={{ left: `${fill * 100}%` }} data-testid="route-marker" />}
+      {interactive && <span aria-hidden="true" className={cn('pointer-events-none absolute top-1/2 z-20 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-[left] duration-[220ms] ease-out', onNavy ? 'border-white/80' : 'border-primary shadow-[0_0_0_4px_hsl(var(--primary)/0.14)]')} style={{ left: `${markerFill * 100}%` }} data-testid="route-marker" />}
     </div>
     <Wrapper role={interactive ? 'radiogroup' : undefined} aria-label={label} className="relative m-0 grid list-none p-0 pt-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
       {stops.map((stop, i) => renderStop(stop, i))}

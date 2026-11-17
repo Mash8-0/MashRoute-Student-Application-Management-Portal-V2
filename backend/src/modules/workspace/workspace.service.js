@@ -657,6 +657,8 @@ async function listTasks(actor, tenantId, query = {}) {
   if (query.view === "overdue") where.dueAt = { lt: new Date() };
   if (query.view === "soon")
     where.dueAt = { gte: new Date(), lte: new Date(Date.now() + 7 * 86400000) };
+  if (query.view === "deadlines")
+    where.dueAt = { lte: new Date(Date.now() + 7 * 86400000) };
   if (query.applicationId) where.AND = [{ applicationId: query.applicationId }];
   const [rows, total] = await Promise.all([
     prisma.paymentWorkflowTask.findMany({

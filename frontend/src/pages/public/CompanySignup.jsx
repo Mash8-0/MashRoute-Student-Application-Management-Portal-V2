@@ -1,25 +1,35 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { motion, AnimatePresence } from 'framer-motion';
+import { isPossiblePhoneNumber, isValidPhoneNumber } from 'libphonenumber-js';
 import {
-  Building2, Upload, Loader2, CheckCircle2, ArrowLeft, ArrowRight,
+  Building2, Upload, CheckCircle2, ArrowLeft, ArrowRight,
   AlertCircle, User, FileText, Lock,
 } from 'lucide-react';
 import { registrationAPI } from '../../api/endpoints';
 import { toast } from '../../components/ui/toast';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import { PasswordInput } from '../../components/ui/PasswordInput';
 import ThemeToggle from '../../components/common/ThemeToggle';
+
+const phoneValidator = z
+  .string()
+  .optional()
+  .refine(
+    (v) => !v || v.trim() === '' || isPossiblePhoneNumber(v) || isValidPhoneNumber(v),
+    'Enter a valid phone number (with country code, e.g. +1 555 000 0000)',
+  );
 
 const schema = z
   .object({
     // 1) Company Information
-    companyName: z.string().min(1, 'Company name is required'),
-    companyEmail: z.string().min(1, 'Company email is required').email('Enter a valid email'),
-    companyPhone: z.string().optional(),
+    companyName: z.string().trim().min(1, 'Company name is required'),
+    companyEmail: z.string().trim().min(1, 'Company email is required').email('Enter a valid email address'),
+    companyPhone: phoneValidator,
     companyAddress: z.string().optional(),
     country: z.string().optional(),
     website: z.string().optional(),
@@ -28,14 +38,14 @@ const schema = z
     contactPersonEmail: z
       .string()
       .optional()
-      .refine((v) => !v || z.string().email().safeParse(v).success, 'Enter a valid email'),
-    contactPersonPhone: z.string().optional(),
+      .refine((v) => !v || z.string().email().safeParse(v).success, 'Enter a valid email address'),
+    contactPersonPhone: phoneValidator,
     // 3) Verification
     verificationType: z.enum(['license', 'passport']),
     // 4) Account Owner / Login
-    ownerFullName: z.string().min(1, 'Owner full name is required'),
-    ownerEmail: z.string().min(1, 'Owner email is required').email('Enter a valid email'),
-    ownerPhone: z.string().optional(),
+    ownerFullName: z.string().trim().min(1, 'Owner full name is required'),
+    ownerEmail: z.string().trim().min(1, 'Owner email is required').email('Enter a valid email address'),
+    ownerPhone: phoneValidator,
     ownerPassword: z.string().regex(
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/,
       'Use at least 8 characters with uppercase, lowercase, a number, and one of @$!%*?&.',
@@ -63,15 +73,18 @@ const STEP_FIELDS = {
   4: ['ownerFullName', 'ownerEmail', 'ownerPhone', 'ownerPassword', 'confirmPassword'],
 };
 
-function Field({ label, error, children, required }) {
+function Field({ id, label, error, children, required, hint }) {
   return (
-    <div className="space-y-1.5">
-      <label className="text-sm font-medium text-foreground/80">
+    <div className="space-y-1">
+      <label htmlFor={id} className="text-sm font-medium text-foreground">
         {label}
         {required && <span className="ml-0.5 text-destructive">*</span>}
       </label>
       {children}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      <p role="alert" className="text-xs text-destructive min-h-[1.25rem]">
+        {error || ''}
+      </p>
     </div>
   );
 }
@@ -82,8 +95,10 @@ export default function CompanySignup() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [verificationDoc, setVerificationDoc] = useState(null);
+  const [docError, setDocError] = useState(null);
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState(null);
+  const stepContainerRef = useRef(null);
 
   const {
     register,
@@ -91,6 +106,7 @@ export default function CompanySignup() {
     watch,
     trigger,
     getValues,
+    setFocus,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(schema),
@@ -100,9 +116,20 @@ export default function CompanySignup() {
 
   const verificationType = watch('verificationType');
 
+  // Focus management: focus the first field of the current step
+  useEffect(() => {
+    if (step === 1) setFocus('companyName');
+    else if (step === 2) setFocus('contactPersonName');
+    else if (step === 4) setFocus('ownerFullName');
+  }, [step, setFocus]);
+
   const handleLogoChange = (e) => {
     const file = e.target.files?.[0];
-    if (!file) { setLogoFile(null); setLogoPreview(null); return; }
+    if (!file) {
+      setLogoFile(null);
+      setLogoPreview(null);
+      return;
+    }
     setLogoFile(file);
     const reader = new FileReader();
     reader.onload = () => setLogoPreview(reader.result);
@@ -112,11 +139,22 @@ export default function CompanySignup() {
   const next = async () => {
     const fields = STEP_FIELDS[step] || [];
     const ok = await trigger(fields);
-    if (!ok) return;
+    if (!ok) {
+      // Focus first error field in this step
+      for (const field of fields) {
+        if (errors[field]) {
+          setFocus(field);
+          break;
+        }
+      }
+      return;
+    }
     if (step === 3 && !verificationDoc) {
+      setDocError('Please upload a verification document');
       toast.error('Please upload a verification document');
       return;
     }
+    setDocError(null);
     setStep((s) => Math.min(5, s + 1));
   };
 
@@ -234,7 +272,7 @@ export default function CompanySignup() {
                 })}
               </div>
 
-              <form onSubmit={handleSubmit(onSubmit)} noValidate>
+              <form ref={stepContainerRef} onSubmit={handleSubmit(onSubmit)} noValidate>
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={step}
@@ -245,45 +283,45 @@ export default function CompanySignup() {
                   >
                     {/* STEP 1 — Company */}
                     {step === 1 && (
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 sm:gap-x-4">
                         <div className="sm:col-span-2">
-                          <Field label="Company name" error={errors.companyName?.message} required>
-                            <Input {...register('companyName')} placeholder="Acme Education Agency" />
+                          <Field id="companyName" label="Company name" error={errors.companyName?.message} required>
+                            <Input id="companyName" {...register('companyName')} placeholder="Acme Education Agency" disabled={submitting} />
                           </Field>
                         </div>
-                        <Field label="Company email" error={errors.companyEmail?.message} required>
-                          <Input {...register('companyEmail')} type="email" placeholder="info@company.com" />
+                        <Field id="companyEmail" label="Company email" error={errors.companyEmail?.message} required>
+                          <Input id="companyEmail" {...register('companyEmail')} type="email" placeholder="info@company.com" disabled={submitting} />
                         </Field>
-                        <Field label="Company phone" error={errors.companyPhone?.message}>
-                          <Input {...register('companyPhone')} placeholder="+1 555 000 0000" />
+                        <Field id="companyPhone" label="Company phone" error={errors.companyPhone?.message}>
+                          <Input id="companyPhone" {...register('companyPhone')} placeholder="+1 555 000 0000" disabled={submitting} />
                         </Field>
                         <div className="sm:col-span-2">
-                          <Field label="Company address" error={errors.companyAddress?.message}>
-                            <Input {...register('companyAddress')} placeholder="123 Main St, Suite 100" />
+                          <Field id="companyAddress" label="Company address" error={errors.companyAddress?.message}>
+                            <Input id="companyAddress" {...register('companyAddress')} placeholder="123 Main St, Suite 100" disabled={submitting} />
                           </Field>
                         </div>
-                        <Field label="Country" error={errors.country?.message}>
-                          <Input {...register('country')} placeholder="e.g. United Arab Emirates" />
+                        <Field id="country" label="Country" error={errors.country?.message}>
+                          <Input id="country" {...register('country')} placeholder="e.g. United Arab Emirates" disabled={submitting} />
                         </Field>
-                        <Field label="Website / Facebook page" error={errors.website?.message}>
-                          <Input {...register('website')} placeholder="https://company.com" />
+                        <Field id="website" label="Website / Facebook page" error={errors.website?.message}>
+                          <Input id="website" {...register('website')} placeholder="https://company.com" disabled={submitting} />
                         </Field>
                       </div>
                     )}
 
                     {/* STEP 2 — Contact person */}
                     {step === 2 && (
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 sm:gap-x-4">
                         <div className="sm:col-span-2">
-                          <Field label="Contact person name" error={errors.contactPersonName?.message}>
-                            <Input {...register('contactPersonName')} placeholder="Jane Doe" />
+                          <Field id="contactPersonName" label="Contact person name" error={errors.contactPersonName?.message}>
+                            <Input id="contactPersonName" {...register('contactPersonName')} placeholder="Jane Doe" disabled={submitting} />
                           </Field>
                         </div>
-                        <Field label="Contact person email" error={errors.contactPersonEmail?.message}>
-                          <Input {...register('contactPersonEmail')} type="email" placeholder="jane@company.com" />
+                        <Field id="contactPersonEmail" label="Contact person email" error={errors.contactPersonEmail?.message}>
+                          <Input id="contactPersonEmail" {...register('contactPersonEmail')} type="email" placeholder="jane@company.com" disabled={submitting} />
                         </Field>
-                        <Field label="Contact person phone" error={errors.contactPersonPhone?.message}>
-                          <Input {...register('contactPersonPhone')} placeholder="+1 555 000 0000" />
+                        <Field id="contactPersonPhone" label="Contact person phone" error={errors.contactPersonPhone?.message}>
+                          <Input id="contactPersonPhone" {...register('contactPersonPhone')} placeholder="+1 555 000 0000" disabled={submitting} />
                         </Field>
                       </div>
                     )}
@@ -292,9 +330,12 @@ export default function CompanySignup() {
                     {step === 3 && (
                       <div className="space-y-4">
                         <div>
-                          <p className="mb-2 text-sm font-medium text-foreground/80">Document type</p>
+                          <p className="mb-2 text-sm font-medium text-foreground">Document type</p>
                           <div className="grid grid-cols-2 gap-3">
-                            {[{ value: 'license', label: 'Company License' }, { value: 'passport', label: 'Passport' }].map((opt) => (
+                            {[
+                              { value: 'license', label: 'Company License' },
+                              { value: 'passport', label: 'Passport' },
+                            ].map((opt) => (
                               <label
                                 key={opt.value}
                                 className={`flex cursor-pointer items-center gap-2.5 rounded-lg border p-3 text-sm transition-colors ${
@@ -303,7 +344,13 @@ export default function CompanySignup() {
                                     : 'border-border bg-muted/40 text-muted-foreground hover:border-primary/40'
                                 }`}
                               >
-                                <input type="radio" value={opt.value} {...register('verificationType')} className="h-4 w-4 accent-primary" />
+                                <input
+                                  type="radio"
+                                  value={opt.value}
+                                  {...register('verificationType')}
+                                  className="h-4 w-4 accent-primary"
+                                  disabled={submitting}
+                                />
                                 {opt.label}
                               </label>
                             ))}
@@ -317,33 +364,69 @@ export default function CompanySignup() {
                           </p>
                         </div>
 
-                        <div>
-                          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/40 px-4 py-5 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground">
+                        <div className="space-y-1">
+                          <span className="text-sm font-medium text-foreground">
+                            Verification document <span className="text-destructive">*</span>
+                          </span>
+                          <label
+                            htmlFor="verification-doc-input"
+                            className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/40 px-4 py-5 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                          >
                             <Upload className="h-4 w-4" />
-                            {verificationDoc ? 'Change document' : 'Upload verification document'}
-                            <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={(e) => setVerificationDoc(e.target.files?.[0] || null)} />
+                            <span>{verificationDoc ? 'Change document' : 'Upload verification document'}</span>
                           </label>
+                          <input
+                            id="verification-doc-input"
+                            aria-label="Upload verification document"
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            className="sr-only"
+                            disabled={submitting}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0] || null;
+                              setVerificationDoc(f);
+                              if (f) setDocError(null);
+                            }}
+                          />
                           {verificationDoc && (
-                            <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-500">
+                            <p className="mt-1 flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               {verificationDoc.name}
                             </p>
                           )}
+                          <p role="alert" className="text-xs text-destructive min-h-[1.25rem]">
+                            {docError || ''}
+                          </p>
                         </div>
 
                         <div className="border-t border-border pt-4">
-                          <p className="mb-2 text-sm font-medium text-foreground/80">
+                          <p className="mb-2 text-sm font-medium text-foreground">
                             Company logo <span className="text-xs font-normal text-muted-foreground">(optional)</span>
                           </p>
                           <div className="flex items-center gap-5">
                             <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted/40">
-                              {logoPreview ? <img src={logoPreview} alt="Logo preview" className="h-full w-full object-cover" /> : <Building2 className="h-7 w-7 text-muted-foreground/50" />}
+                              {logoPreview ? (
+                                <img src={logoPreview} alt="Logo preview" className="h-full w-full object-cover" />
+                              ) : (
+                                <Building2 className="h-7 w-7 text-muted-foreground/50" />
+                              )}
                             </div>
-                            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-muted/40 px-4 py-2 text-sm text-foreground/80 transition-colors hover:border-primary/50 hover:text-foreground">
+                            <label
+                              htmlFor="logo-file-input"
+                              className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-muted/40 px-4 py-2 text-sm text-foreground/80 transition-colors hover:border-primary/50 hover:text-foreground"
+                            >
                               <Upload className="h-4 w-4" />
-                              {logoFile ? 'Change logo' : 'Upload logo'}
-                              <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleLogoChange} />
+                              <span>{logoFile ? 'Change logo' : 'Upload logo'}</span>
                             </label>
+                            <input
+                              id="logo-file-input"
+                              aria-label="Upload logo"
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="sr-only"
+                              disabled={submitting}
+                              onChange={handleLogoChange}
+                            />
                           </div>
                           <p className="mt-2 text-xs text-muted-foreground">PNG, JPG or WEBP up to 10 MB.</p>
                         </div>
@@ -352,24 +435,41 @@ export default function CompanySignup() {
 
                     {/* STEP 4 — Login password */}
                     {step === 4 && (
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <Field label="Owner full name" error={errors.ownerFullName?.message} required>
-                          <Input {...register('ownerFullName')} placeholder="John Smith" />
+                      <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 sm:gap-x-4">
+                        <Field id="ownerFullName" label="Owner full name" error={errors.ownerFullName?.message} required>
+                          <Input id="ownerFullName" {...register('ownerFullName')} placeholder="John Smith" disabled={submitting} />
                         </Field>
-                        <Field label="Owner email (login)" error={errors.ownerEmail?.message} required>
-                          <Input {...register('ownerEmail')} type="email" placeholder="owner@company.com" autoComplete="email" />
+                        <Field id="ownerEmail" label="Owner email (login)" error={errors.ownerEmail?.message} required>
+                          <Input id="ownerEmail" {...register('ownerEmail')} type="email" placeholder="owner@company.com" autoComplete="email" disabled={submitting} />
                         </Field>
                         <div className="sm:col-span-2">
-                          <Field label="Owner phone" error={errors.ownerPhone?.message}>
-                            <Input {...register('ownerPhone')} placeholder="+1 555 000 0000" />
+                          <Field id="ownerPhone" label="Owner phone" error={errors.ownerPhone?.message}>
+                            <Input id="ownerPhone" {...register('ownerPhone')} placeholder="+1 555 000 0000" disabled={submitting} />
                           </Field>
                         </div>
-                        <Field label="Password" error={errors.ownerPassword?.message} required>
-                          <Input {...register('ownerPassword')} type="password" placeholder="••••••••" autoComplete="new-password" aria-describedby="signup-password-guidance" />
-                          <p id="signup-password-guidance" className="text-xs text-muted-foreground">At least 8 characters, including uppercase, lowercase, a number, and one of @$!%*?&.</p>
+                        <Field
+                          id="ownerPassword"
+                          label="Password"
+                          error={errors.ownerPassword?.message}
+                          hint="At least 8 characters, including uppercase, lowercase, a number, and one of @$!%*?&."
+                          required
+                        >
+                          <PasswordInput
+                            id="ownerPassword"
+                            {...register('ownerPassword')}
+                            placeholder="••••••••"
+                            autoComplete="new-password"
+                            disabled={submitting}
+                          />
                         </Field>
-                        <Field label="Confirm password" error={errors.confirmPassword?.message} required>
-                          <Input {...register('confirmPassword')} type="password" placeholder="••••••••" autoComplete="new-password" />
+                        <Field id="confirmPassword" label="Confirm password" error={errors.confirmPassword?.message} required>
+                          <PasswordInput
+                            id="confirmPassword"
+                            {...register('confirmPassword')}
+                            placeholder="••••••••"
+                            autoComplete="new-password"
+                            disabled={submitting}
+                          />
                         </Field>
                       </div>
                     )}
@@ -409,7 +509,7 @@ export default function CompanySignup() {
 
                 {/* Nav buttons */}
                 <div className="mt-8 flex items-center justify-between gap-3">
-                  <Button type="button" variant="ghost" onClick={back} disabled={step === 1} className="gap-1.5">
+                  <Button type="button" variant="ghost" onClick={back} disabled={step === 1 || submitting} className="gap-1.5">
                     <ArrowLeft className="h-4 w-4" /> Back
                   </Button>
                   {step < 5 ? (
@@ -417,8 +517,21 @@ export default function CompanySignup() {
                       Next <ArrowRight className="h-4 w-4" />
                     </Button>
                   ) : (
-                    <Button key="submit-registration" type="submit" disabled={submitting} className="gap-1.5">
-                      {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting...</> : 'Submit for approval'}
+                    <Button
+                      key="submit-registration"
+                      type="submit"
+                      disabled={submitting}
+                      aria-busy={submitting || undefined}
+                      className="gap-1.5"
+                    >
+                      {submitting ? (
+                        <>
+                          <span className="loading-rocket inline-block" aria-hidden="true">🚀</span>
+                          <span>Submitting...</span>
+                        </>
+                      ) : (
+                        'Submit for approval'
+                      )}
                     </Button>
                   )}
                 </div>

@@ -5,6 +5,9 @@ const ApiResponse = require('../../utils/apiResponse');
 const asyncHandler = require('../../utils/asyncHandler');
 const { authenticate, authorize } = require('../../middleware/auth.middleware');
 const { tenantContext } = require('../../middleware/tenant.middleware');
+const workspaceService = require('../workspace/workspace.service');
+const financeReports = require('../finance/ledger/reports');
+const access = require('../../security/access');
 
 router.use(authenticate, tenantContext);
 
@@ -21,6 +24,10 @@ router.get('/dashboard', authorize('SUPER_ADMIN','TENANT_ADMIN'), asyncHandler(a
     recentApplications,
     paymentStats,
     agentPerformance,
+    invoiceTotal,
+    invoicePaid,
+    invoicePending,
+    invoiceOverdue,
     monthlyApplications,
   ] = await Promise.all([
     prisma.student.count({ where: { ...t, deletedAt: null } }),
@@ -53,6 +60,10 @@ router.get('/dashboard', authorize('SUPER_ADMIN','TENANT_ADMIN'), asyncHandler(a
         _count: { select: { assignedApplications: { where: { deletedAt: null, status: { notIn: ['COMPLETED', 'REJECTED'] } } } } },
       },
     }),
+    prisma.invoice.count({ where: { ...t } }),
+    prisma.invoice.count({ where: { ...t, status: 'PAID' } }),
+    prisma.invoice.count({ where: { ...t, status: { in: ['DRAFT', 'ISSUED', 'UNPAID', 'DUE'] } } }),
+    prisma.invoice.count({ where: { ...t, status: { in: ['ISSUED', 'UNPAID', 'DUE'] }, dueDate: { lt: new Date() } } }),
     // Last 6 months application volume (tenant-scoped when applicable)
     tenantId
       ? prisma.$queryRaw`
@@ -92,6 +103,13 @@ router.get('/dashboard', authorize('SUPER_ADMIN','TENANT_ADMIN'), asyncHandler(a
       approved: statusMap.VISA_APPROVED || 0,
       completed: statusMap.COMPLETED || 0,
       rejected: statusMap.REJECTED || 0,
+      arrival: (statusMap.AIRPORT_CLEARANCE || 0) + (statusMap.COMPLETED || 0),
+      invoices: {
+        total: invoiceTotal,
+        paid: invoicePaid,
+        pending: invoicePending,
+        overdue: invoiceOverdue,
+      },
     },
     applicationsByStatus,
     recentApplications,
@@ -185,6 +203,68 @@ router.get('/activity-logs', authorize('TENANT_ADMIN', 'SUPER_ADMIN'), asyncHand
   });
 
   return ApiResponse.success(res, logs);
+}));
+
+// Upcoming deadlines for the signed-in user (tasks due soon, overdue, etc.)
+router.get('/upcoming-deadlines', authorize('SUPER_ADMIN', 'TENANT_ADMIN', 'STAFF'), asyncHandler(async (req, res) => {
+  const viewer = req.user;
+  const tenantId = req.tenantId;
+  const { view = 'deadlines', limit = 10 } = req.query;
+  if (!['deadlines', 'soon', 'overdue'].includes(view)) access.fail('Choose a valid deadline view', 400);
+
+  // Use the existing task list logic from workspace service
+  const result = await workspaceService.listTasks(viewer, tenantId, {
+    view,
+    limit: parseInt(limit),
+    page: 1,
+  });
+
+  // Resolve labels under the same ownership rules as the task list, including
+  // legacy task records whose student/application references may disagree.
+  const scope = access.tenantScope(viewer, tenantId);
+  const [applications, students] = await Promise.all([
+    prisma.application.findMany({ where: { ...scope, deletedAt: null,
+      id: { in: result.rows.map(row => row.applicationId).filter(Boolean) }, AND: [access.applicationScope(viewer)] },
+      select: { id: true, referenceNo: true } }),
+    prisma.student.findMany({ where: { ...scope, deletedAt: null,
+      id: { in: result.rows.map(row => row.studentId).filter(Boolean) }, AND: [access.studentScope(viewer)] },
+      select: { id: true, fullName: true } }),
+  ]);
+  const applicationNames = new Map(applications.map(row => [row.id, row.referenceNo]));
+  const studentNames = new Map(students.map(row => [row.id, row.fullName]));
+  const items = result.rows.map(row => ({ ...row,
+    applicationRef: applicationNames.get(row.applicationId) || null,
+    studentRef: studentNames.get(row.studentId) || null,
+  }));
+
+  return ApiResponse.success(res, {
+    asOf: new Date(),
+    total: result.pagination.total,
+    shown: items.length,
+    items,
+  });
+}));
+
+// Finance snapshot for dashboard (earned revenue + outstanding commissions)
+router.get('/finance-snapshot', authorize('SUPER_ADMIN', 'TENANT_ADMIN'), asyncHandler(async (req, res) => {
+  const tenantId = req.tenantId;
+  const user = req.user;
+  const { currency = 'MYR' } = req.query;
+
+  // Reuse the canonical ledger: advances are not earned revenue, and university
+  // receivables are distinct from amounts the company owes to its agents.
+  const report = await financeReports.report(user, tenantId, { currency });
+  const summary = report.currencies.find(row => row.currency === currency);
+  return ApiResponse.success(res, {
+    asOf: report.to,
+    currency,
+    companyRevenue: summary.companyRevenue,
+    netOperatingProfit: summary.netOperatingProfit,
+    commissionReceivable: summary.commissionReceivable,
+    earnedUnbilled: summary.earnedUnbilled,
+    overdueCommissionReceivable: summary.overdueCommissionReceivable,
+    basis: report.basis,
+  });
 }));
 
 module.exports = router;

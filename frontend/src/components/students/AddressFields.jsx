@@ -196,6 +196,11 @@ export default function AddressFields({
               value={value.line1 || ""}
               onChange={(e) => set("line1", e.target.value)}
             />
+            {errors[`${key}.line1`] && (
+              <p id={`${key}.line1-error`} role="alert" className="text-sm text-destructive">
+                {errors[`${key}.line1`]}
+              </p>
+            )}
           </div>
           <Field
             label="Postcode (optional)"

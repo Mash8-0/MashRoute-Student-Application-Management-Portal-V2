@@ -269,4 +269,6 @@ export const analyticsAPI = {
   markNotificationRead: (id) => api.patch(`/analytics/notifications/${id}/read`),
   markAllRead: () => api.patch('/analytics/notifications/read-all'),
   activityLogs: (params) => api.get('/analytics/activity-logs', { params }),
+  upcomingDeadlines: (config) => api.get('/analytics/upcoming-deadlines', config),
+  financeSnapshot: (config) => api.get('/analytics/finance-snapshot', config),
 };

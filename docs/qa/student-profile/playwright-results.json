@@ -1,7 +1,7 @@
 {
   "config": {
-    "configFile": "/Users/macminim2/MashRoute-Student-Application-Management-Portal-V2-main/frontend/playwright.profile.config.js",
-    "rootDir": "/Users/macminim2/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+    "configFile": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/playwright.profile.config.js",
+    "rootDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
     "forbidOnly": false,
     "fullyParallel": false,
     "globalSetup": null,
@@ -16,7 +16,7 @@
     "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "/Users/macminim2/MashRoute-Student-Application-Management-Portal-V2-main/frontend/test-results",
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -24,7 +24,7 @@
         },
         "id": "desktop",
         "name": "desktop",
-        "testDir": "/Users/macminim2/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
         "testIgnore": [],
         "testMatch": [
           "student-profile.spec.js"
@@ -32,7 +32,7 @@
         "timeout": 120000
       },
       {
-        "outputDir": "/Users/macminim2/MashRoute-Student-Application-Management-Portal-V2-main/frontend/test-results",
+        "outputDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -40,7 +40,7 @@
         },
         "id": "mobile",
         "name": "mobile",
-        "testDir": "/Users/macminim2/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
+        "testDir": "/Users/user/MashRoute-Student-Application-Management-Portal-V2-main/frontend/tests",
         "testIgnore": [],
         "testMatch": [
           "student-profile.spec.js"
@@ -96,12 +96,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 14483,
+                  "duration": 19806,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-02T23:35:17.401Z",
+                  "startTime": "2026-11-11T21:57:31.331Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -130,12 +130,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 11699,
+                  "duration": 16363,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-02T23:35:32.368Z",
+                  "startTime": "2026-11-11T21:57:52.066Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -153,8 +153,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-02T23:35:16.760Z",
-    "duration": 27473.751,
+    "startTime": "2026-11-11T21:57:30.828Z",
+    "duration": 37928.579,
     "expected": 2,
     "skipped": 0,
     "unexpected": 0,
